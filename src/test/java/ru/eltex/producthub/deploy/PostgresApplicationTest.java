@@ -20,6 +20,10 @@ import ru.eltex.producthub.dashboard.service.DashboardService;
 import ru.eltex.producthub.feedback.service.CommentInput;
 import ru.eltex.producthub.feedback.service.FeedbackService;
 import ru.eltex.producthub.importer.SeedImportService;
+import ru.eltex.producthub.scheme.service.SavedSchemeService;
+import ru.eltex.producthub.scheme.service.SchemeGraph;
+import ru.eltex.producthub.scheme.service.SchemeGraph.Block;
+import ru.eltex.producthub.scheme.service.SchemeGraph.Diagram;
 import ru.eltex.producthub.search.service.SearchIndexer;
 import ru.eltex.producthub.search.service.SearchService;
 import ru.eltex.producthub.security.HubUserDetails;
@@ -53,6 +57,8 @@ class PostgresApplicationTest {
     @Autowired
     FeedbackService feedback;
     @Autowired
+    SavedSchemeService schemes;
+    @Autowired
     HubUserDetailsService users;
     @Autowired
     JdbcTemplate jdbc;
@@ -78,6 +84,14 @@ class PostgresApplicationTest {
                 null, null, null, "1x1", "BUG", "Проверка на PostgreSQL", null), product);
         assertTrue(feedback.exportMarkdown(null, "/catalog", null, product).contains("Проверка на PostgreSQL"));
         assertEquals(1, feedback.forPage("/catalog", head).stream().filter(c -> c.id() == comment.id()).count());
+
+        var graph = new SchemeGraph(new Diagram(
+                List.of(new Block("1", "head", "Офис", "", "", "", "", 10.0, 20.0)), List.of()),
+                new Diagram(List.of(new Block("2", "person", "Анна", "", "", "1", "", 15.0, 25.0)), List.of()));
+        var saved = schemes.create(product, "0123456789abcdef0123456789abcdef", "Схема", graph);
+        assertEquals(graph, schemes.get(product, saved.id()).graph());
+        assertTrue(schemes.list(product).stream().anyMatch(item -> item.id().equals(saved.id())));
+        assertFalse(schemes.list(head).stream().anyMatch(item -> item.id().equals(saved.id())));
 
         List<String> owners = jdbc.queryForList("select u.login from sku_owner so join sku s on s.id = so.sku_id"
                 + " join app_user u on u.id = so.user_id where s.model = 'WEP-550K'", String.class);

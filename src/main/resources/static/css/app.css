@@ -83,6 +83,108 @@ form.inline { display: inline; margin: 0; }
 .content { flex: 1; width: 100%; max-width: 1180px; margin: 0 auto; padding: 28px 28px 40px; }
 .content.wide { max-width: 1320px; }
 .content.narrow { max-width: 720px; }
+
+.content.scheme-builder { max-width: 1600px; }
+.scheme-builder {
+    --scheme-card: var(--bg);
+    --scheme-group: var(--bg-soft);
+    --scheme-border: #8c98a2;
+    --scheme-arrow: #4a5967;
+}
+.scheme-builder [hidden] { display: none; }
+.scheme-heading, .scheme-toolbar, .scheme-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.scheme-heading { margin-bottom: 20px; }
+.scheme-heading > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+.scheme-heading p, .scheme-footer p { margin: 0; }
+.scheme-modes { display: flex; gap: 4px; padding: 3px; width: fit-content; max-width: 100%; margin-bottom: 14px; }
+.scheme-modes button { border-color: transparent; background: transparent; }
+.scheme-modes button:hover { background: var(--bg-hover); }
+.scheme-modes button[aria-pressed="true"] { color: var(--text); border-color: var(--line); background: var(--accent-soft); }
+.scheme-workspace {
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--bg);
+    overflow: hidden;
+}
+.scheme-toolbar, .scheme-footer { padding: 10px 14px; }
+.scheme-toolbar { border-bottom: 1px solid var(--line); }
+.scheme-footer { min-height: 40px; border-top: 1px solid var(--line); }
+.scheme-zoom output { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; }
+.scheme-builder button:disabled { opacity: .48; cursor: default; }
+.scheme-viewport {
+    position: relative;
+    height: clamp(360px, 60vh, 880px);
+    overflow: auto;
+    background-color: var(--bg-soft);
+    background-image: radial-gradient(var(--line-strong) 1px, transparent 1px);
+    background-size: 20px 20px;
+}
+.scheme-empty {
+    position: absolute;
+    top: 38%;
+    left: 50%;
+    width: min(320px, 80%);
+    margin: 0;
+    transform: translateX(-50%);
+    text-align: center;
+    pointer-events: none;
+}
+.scheme-canvas { display: block; max-width: none; user-select: none; }
+.scheme-canvas [data-block] { cursor: grab; touch-action: none; }
+.scheme-canvas.is-dragging, .scheme-canvas.is-dragging [data-block] { cursor: grabbing; }
+.scheme-canvas [data-link], .scheme-canvas [data-link-label] { cursor: pointer; }
+.scheme-canvas [data-block]:focus-visible, .scheme-canvas [data-link]:focus-visible { outline: none; }
+.scheme-canvas [data-block]:focus-visible [data-outline] { stroke: var(--accent); stroke-width: 2.5; }
+.scheme-canvas [data-link]:focus-visible [data-link-line] { stroke: var(--accent); stroke-width: 3; }
+.scheme-guides { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.scheme-dialog {
+    box-sizing: border-box;
+    width: min(440px, calc(100vw - 32px));
+    max-height: calc(100dvh - 32px);
+    padding: 20px;
+    overflow: auto;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+}
+.scheme-dialog::backdrop { background: rgb(34 42 51 / 45%); }
+.scheme-dialog h2 { margin-bottom: 16px; }
+.scheme-dialog .field { min-width: 0; }
+.scheme-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.scheme-dialog-actions .scheme-delete { margin-right: auto; color: var(--danger); }
+.scheme-library { width: min(660px, calc(100vw - 32px)); }
+.scheme-library-list { list-style: none; margin: 0; padding: 0; }
+.scheme-library-list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+}
+.scheme-library-entry { display: grid; min-width: 0; gap: 3px; }
+.scheme-library-entry button {
+    height: auto;
+    padding: 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.scheme-library-list li .actions { margin-left: auto; }
+
+@media (max-width: 600px) {
+    .content.scheme-builder { padding-right: 14px; padding-left: 14px; }
+    .scheme-modes { flex-wrap: wrap; }
+    .scheme-toolbar, .scheme-footer { padding: 8px 10px; }
+}
 .page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 18px; }
 .page-head h1 { margin: 0; }
 .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
