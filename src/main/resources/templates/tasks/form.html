@@ -22,6 +22,10 @@
                 <select id="assigneeId" name="assigneeId" th:disabled="${!canPickAssignee}">
                     <option th:each="u : ${assignees}" th:value="${u.id}" th:text="${u.fullName}" th:selected="${u.id == form.assigneeId}"></option></select>
                 <span class="error" th:if="${errors != null and errors.containsKey('assigneeId')}" th:text="#{${errors['assigneeId']}}"></span></div>
+            <div class="field"><label for="dueMode" th:text="#{crm.task.dueMode}">Тип срока</label>
+                <select id="dueMode" name="dueMode" data-plain>
+                    <option value="ON_DAY" th:selected="${form.dueMode == 'ON_DAY'}" th:text="#{crm.task.onDay}">В день</option>
+                    <option value="BEFORE" th:selected="${form.dueMode != 'ON_DAY'}" th:text="#{crm.task.before}">До</option></select></div>
             <div class="field"><label for="dueDate" th:text="#{tasks.dueDate}">Срок</label>
                 <input type="date" id="dueDate" name="dueDate" th:value="${form.dueDate}">
                 <span class="error" th:if="${errors != null and errors.containsKey('dueDate')}" th:text="#{${errors['dueDate']}}"></span></div>

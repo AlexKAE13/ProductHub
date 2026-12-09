@@ -121,12 +121,15 @@ public class TaskService {
 
     /** Создавать входящие задачи вручную. */
     public boolean canCreate(HubUserDetails user) {
-        return has(user, Role.PRODUCT, Role.ADMIN, Role.SERVICE_CENTER);
+        return has(user, Role.PRODUCT, Role.ADMIN, Role.SERVICE_CENTER, Role.HEAD);
     }
 
-    /** Назначать входящую задачу любому исполнителю. */
+    /**
+     * Назначать входящую задачу любому исполнителю. Отдельной иерархии подчинения в системе нет: руководитель (роль HEAD)
+     * видит входящие задачи всех и ставит их сотрудникам PRODUCT и SERVICE_CENTER.
+     */
     public boolean canAssignAny(HubUserDetails user) {
-        return has(user, Role.PRODUCT, Role.ADMIN);
+        return has(user, Role.PRODUCT, Role.ADMIN, Role.HEAD);
     }
 
     // ------------------------------------------------------------------ создание (триггеры)
@@ -228,6 +231,7 @@ public class TaskService {
         t.setDescription(form.getDescription() == null || form.getDescription().isBlank() ? null : form.getDescription().trim());
         t.setPriority(priority);
         t.setDueDate(due);
+        t.setDueMode(form.getDueMode());
         t.setSourceEvent("MANUAL");
         t.setBoard(board);
         if (sku != null) {
@@ -279,7 +283,7 @@ public class TaskService {
         List<Task> tasks = queries.board(null, archived, assigneeId, type, filter.sku(), filter.line(),
                 LocalDateTime.now().minusDays(props.doneVisibleDays()));
         Map<TaskStatus, List<Task>> columns = new EnumMap<>(TaskStatus.class);
-        for (TaskStatus s : TaskStatus.values()) {
+        for (TaskStatus s : TaskStatus.core()) {
             columns.put(s, new ArrayList<>());
         }
         for (Task t : tasks) {
@@ -442,8 +446,8 @@ public class TaskService {
             if (!board.hasMember(user.getId()) || !board.hasMember(assigneeId)) {
                 throw new AccessDeniedException("Исполнителем может быть только участник доски");
             }
-        } else if (!canAssignAny(user) || !(canManageAll(user) || t.getAssignee().getId().equals(user.getId()))) {
-            throw new AccessDeniedException("Переназначать входящие задачи могут PRODUCT (свои) и ADMIN");
+        } else if (!canAssignAny(user) || !(canManageAll(user) || has(user, Role.HEAD) || t.getAssignee().getId().equals(user.getId()))) {
+            throw new AccessDeniedException("Переназначать входящие задачи могут PRODUCT (свои), HEAD и ADMIN");
         }
         User assignee = users.findById(assigneeId).filter(User::isActive).orElseThrow(
                 () -> new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST));

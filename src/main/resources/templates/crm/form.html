@@ -11,7 +11,7 @@
             <a th:href="@{/crm/companies/{id}(id=${matchingCompany.id})}" th:text="${matchingCompany.name}"></a>
         </p>
         <p th:if="${#fields.hasAnyErrors()}" class="error" role="alert" th:text="#{crm.error.fields}"></p>
-        <div class="field">
+        <div class="field" th:unless="${formKind == 'profile'}">
             <label for="name" th:text="#{crm.name}"></label>
             <input th:field="*{name}" maxlength="200" required>
         </div>
@@ -41,11 +41,37 @@
                     <input type="checkbox" th:field="*{confirmInn}"> <span th:text="#{crm.confirmInn}"></span>
                 </label>
             </th:block>
+            <th:block th:case="'profile'">
+                <input type="hidden" th:field="*{version}">
+                <div class="field"><label for="fullName" th:text="#{crm.fullName}"></label><input th:field="*{fullName}" maxlength="500"></div>
+                <div class="field"><label for="shortName" th:text="#{crm.shortName}"></label><input th:field="*{shortName}" maxlength="200"></div>
+                <div class="field-row">
+                    <div class="field"><label for="kpp" th:text="#{crm.kpp}"></label>
+                        <input th:field="*{kpp}" maxlength="9" inputmode="numeric" pattern="\d{9}" th:attrappend="aria-invalid=${#fields.hasErrors('kpp')} ? 'true'"></div>
+                    <div class="field"><label for="ogrn" th:text="#{crm.ogrn}"></label>
+                        <input th:field="*{ogrn}" maxlength="15" inputmode="numeric" pattern="(\d{13}|\d{15})" th:attrappend="aria-invalid=${#fields.hasErrors('ogrn')} ? 'true'"></div>
+                </div>
+                <p class="muted small" th:text="#{crm.requisites.hint}"></p>
+                <div class="field-row">
+                    <div class="field"><label for="country" th:text="#{crm.country}"></label><input th:field="*{country}" maxlength="100"></div>
+                    <div class="field"><label for="macroregion" th:text="#{crm.macroregion}"></label><input th:field="*{macroregion}" maxlength="100"></div>
+                    <div class="field"><label for="locality" th:text="#{crm.locality}"></label><input th:field="*{locality}" maxlength="120"></div>
+                </div>
+                <div class="field-row">
+                    <div class="field"><label for="activityType" th:text="#{crm.activityType}"></label><input th:field="*{activityType}" maxlength="100"></div>
+                    <div class="field"><label for="priceLevel" th:text="#{crm.priceLevel}"></label><input th:field="*{priceLevel}" maxlength="100"></div>
+                </div>
+                <div class="field"><label for="workTerms" th:text="#{crm.workTerms}"></label><textarea th:field="*{workTerms}" maxlength="2000" rows="4"></textarea></div>
+            </th:block>
             <th:block th:case="'legal'">
                 <div class="field-row">
                     <div class="field"><label for="country" th:text="#{crm.country}"></label><input th:field="*{country}" maxlength="2" pattern="[A-Za-z]{2}" required></div>
                     <div class="field"><label for="identifierType" th:text="#{crm.identifierType}"></label><input th:field="*{identifierType}" maxlength="40" required></div>
                     <div class="field"><label for="identifierNumber" th:text="#{crm.identifierNumber}"></label><input th:field="*{identifierNumber}" maxlength="80" required></div>
+                </div>
+                <div class="field-row">
+                    <div class="field"><label for="kpp" th:text="#{crm.kpp}"></label><input th:field="*{kpp}" maxlength="9" inputmode="numeric" pattern="\d{9}"></div>
+                    <div class="field"><label for="ogrn" th:text="#{crm.ogrn}"></label><input th:field="*{ogrn}" maxlength="15" inputmode="numeric" pattern="(\d{13}|\d{15})"></div>
                 </div>
                 <div class="field"><label for="address" th:text="#{crm.address}"></label><input th:field="*{address}" maxlength="300"></div>
             </th:block>
@@ -58,6 +84,7 @@
                         </select>
                     </div>
                     <div class="field"><label for="city" th:text="#{crm.city}"></label><input th:field="*{city}" maxlength="120"></div>
+                    <div class="field"><label for="kpp" th:text="#{crm.kpp}"></label><input th:field="*{kpp}" maxlength="9" inputmode="numeric" pattern="\d{9}"></div>
                 </div>
                 <div class="field"><label for="address" th:text="#{crm.address}"></label><input th:field="*{address}" maxlength="300"></div>
             </th:block>
@@ -67,6 +94,22 @@
                 <div class="field-row">
                     <div class="field"><label for="email" th:text="#{crm.email}"></label><input type="email" th:field="*{email}" maxlength="200"></div>
                     <div class="field"><label for="phone" th:text="#{crm.phone}"></label><input type="tel" th:field="*{phone}" maxlength="80"></div>
+                </div>
+                <div class="field-row">
+                    <div class="field"><label for="prospect" th:text="#{crm.prospect}"></label>
+                        <select th:field="*{prospect}">
+                            <option value="" th:text="#{crm.prospect.none}"></option>
+                            <option value="HOT" th:text="#{crm.prospect.HOT}"></option>
+                            <option value="WARM" th:text="#{crm.prospect.WARM}"></option>
+                            <option value="COLD" th:text="#{crm.prospect.COLD}"></option>
+                        </select>
+                    </div>
+                    <div class="field" th:unless="${people.isEmpty()}"><label for="personId" th:text="#{crm.person.same}"></label>
+                        <select th:field="*{personId}">
+                            <option value="" th:text="#{crm.person.new}"></option>
+                            <option th:each="p : ${people}" th:value="${p.id}" th:text="${p.label}"></option>
+                        </select>
+                    </div>
                 </div>
                 <fieldset th:unless="${sites.isEmpty()}">
                     <legend th:text="#{crm.sites}"></legend>

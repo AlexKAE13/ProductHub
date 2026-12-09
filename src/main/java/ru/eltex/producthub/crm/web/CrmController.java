@@ -29,7 +29,9 @@ import ru.eltex.producthub.crm.domain.CrmForms.AssignmentForm;
 import ru.eltex.producthub.crm.domain.CrmForms.CompanyForm;
 import ru.eltex.producthub.crm.domain.CrmForms.ContactForm;
 import ru.eltex.producthub.crm.domain.CrmForms.Filter;
+import ru.eltex.producthub.crm.domain.CrmForms.FlagsForm;
 import ru.eltex.producthub.crm.domain.CrmForms.LegalForm;
+import ru.eltex.producthub.crm.domain.CrmForms.ProfileForm;
 import ru.eltex.producthub.crm.domain.CrmForms.SiteForm;
 import ru.eltex.producthub.crm.service.CompanyMapService;
 import ru.eltex.producthub.crm.service.CrmAccess;
@@ -101,17 +103,28 @@ public class CrmController {
     public String detail(@AuthenticationPrincipal HubUserDetails user, @PathVariable long id,
                          @RequestParam(defaultValue = "false") boolean edit,
                          @RequestParam(defaultValue = "overview") String tab,
-                         @RequestParam(defaultValue = "company") String context, Model model) {
+                         @RequestParam(defaultValue = "company") String context,
+                         @RequestParam(defaultValue = "0") int historyPage, Model model) {
+        var merged = companies.mergedTarget(user, id);
+        if (merged.isPresent()) {
+            return "redirect:" + keepRegistry(path(merged.get(), ""), (String) model.getAttribute("registryReturn"));
+        }
         String activeTab = switch (tab) {
-            case "structure", "people" -> tab;
+            case "structure", "people", "history" -> tab;
             default -> "overview";
         };
         boolean overview = "overview".equals(activeTab);
+        boolean leading = access.require(user).leading();
+        model.addAttribute("leading", leading);
         if (overview) {
             var detail = companies.detail(user, id);
             model.addAttribute("detail", detail);
             model.addAttribute("company", detail.company());
             model.addAttribute("activeDeals", maps.activeDeals(user, id));
+            model.addAttribute("otherCompanies", edit && leading ? companies.otherCompanies(user, id) : List.of());
+        } else if ("history".equals(activeTab)) {
+            model.addAttribute("company", companies.company(user, id));
+            model.addAttribute("historyPage", companies.history(user, id, Math.max(historyPage, 0)));
         } else {
             model.addAttribute("company", companies.company(user, id));
         }
@@ -125,6 +138,7 @@ public class CrmController {
         model.addAttribute("overviewAddress", keepRegistry(cardAddress(id, edit, "overview", "company"), from));
         model.addAttribute("structureAddress", keepRegistry(cardAddress(id, edit, "structure", "company"), from));
         model.addAttribute("peopleAddress", keepRegistry(cardAddress(id, edit, "people", "company"), from));
+        model.addAttribute("historyAddress", keepRegistry(cardAddress(id, edit, "history", "company"), from));
         model.addAttribute("companyTab", activeTab);
         model.addAttribute("editing", edit);
         model.addAttribute("canAssign", canAssign);
@@ -191,6 +205,103 @@ public class CrmController {
         model.addAttribute("dictionaries", companies.dictionaries(user));
         model.addAttribute("extendDictionaries", companies.canExtendDictionaries(user));
         return form(model, company, "company", title, action);
+    }
+
+    @GetMapping("/companies/{id}/profile")
+    public String editProfile(@AuthenticationPrincipal HubUserDetails user, @PathVariable long id, Model model) {
+        var p = companies.profile(user, id);
+        model.addAttribute("form", new ProfileForm(p.fullName(), p.shortName(), p.kpp(), p.ogrn(), p.country(),
+                p.macroregion(), p.locality(), p.activityType(), p.priceLevel(), p.workTerms(), p.version()));
+        return form(model, companies.company(user, id), "profile", "crm.profile.edit", path(id, "/profile"));
+    }
+
+    @PostMapping("/companies/{id}/profile")
+    public String saveProfile(@AuthenticationPrincipal HubUserDetails user, @PathVariable long id,
+                              @Valid @ModelAttribute("form") ProfileForm data, BindingResult result, Model model) {
+        Company company = companies.company(user, id);
+        if (!result.hasErrors()) {
+            try {
+                companies.editProfile(user, id, data);
+                return "redirect:" + keepRegistry(editingPath(id), (String) model.getAttribute("registryReturn"));
+            } catch (CrmRuleException error) {
+                ruleError(model, error);
+            }
+        }
+        return form(model, company, "profile", "crm.profile.edit", path(id, "/profile"));
+    }
+
+    @PostMapping("/companies/{id}/flags")
+    public String saveFlags(@AuthenticationPrincipal HubUserDetails user, @PathVariable long id,
+                            @Valid @ModelAttribute FlagsForm data, BindingResult result,
+                            @RequestParam(name = "from", required = false) String from, RedirectAttributes redirect) {
+        if (result.hasErrors()) {
+            requireLead(user, id);
+            redirect.addFlashAttribute("holdingError", "crm.error.fields");
+        } else {
+            holdingAction(redirect, () -> companies.editFlags(user, id, data));
+        }
+        return "redirect:" + keepRegistry(editingPath(id), registryReturn(from));
+    }
+
+    @PostMapping("/companies/{id}/parent")
+    public String setParent(@AuthenticationPrincipal HubUserDetails user, @PathVariable long id,
+                            @RequestParam(required = false) Long parentId,
+                            @RequestParam(name = "from", required = false) String from, RedirectAttributes redirect) {
+        holdingAction(redirect, () -> companies.setParent(user, id, parentId));
+        return "redirect:" + keepRegistry(editingPath(id), registryReturn(from));
+    }
+
+    @PostMapping("/companies/{id}/related")
+    public String addRelated(@AuthenticationPrincipal HubUserDetails user, @PathVariable long id,
+                             @RequestParam long otherId,
+                             @RequestParam(name = "from", required = false) String from, RedirectAttributes redirect) {
+        holdingAction(redirect, () -> companies.addRelated(user, id, otherId));
+        return "redirect:" + keepRegistry(editingPath(id), registryReturn(from));
+    }
+
+    @PostMapping("/companies/{id}/related/{otherId}/remove")
+    public String removeRelated(@AuthenticationPrincipal HubUserDetails user, @PathVariable long id,
+                                @PathVariable long otherId,
+                                @RequestParam(name = "from", required = false) String from, RedirectAttributes redirect) {
+        holdingAction(redirect, () -> companies.removeRelated(user, id, otherId));
+        return "redirect:" + keepRegistry(editingPath(id), registryReturn(from));
+    }
+
+    @PostMapping("/companies/{id}/merge")
+    public String merge(@AuthenticationPrincipal HubUserDetails user, @PathVariable long id,
+                        @RequestParam long targetId, @RequestParam long version,
+                        @RequestParam(name = "from", required = false) String from, RedirectAttributes redirect) {
+        try {
+            companies.merge(user, id, targetId, version);
+        } catch (CrmRuleException error) {
+            redirect.addFlashAttribute("holdingError", error.code());
+            return "redirect:" + keepRegistry(editingPath(id), registryReturn(from));
+        }
+        return "redirect:" + keepRegistry(path(targetId, ""), registryReturn(from));
+    }
+
+    @GetMapping("/prospects")
+    public String prospects(@AuthenticationPrincipal HubUserDetails user,
+                            @RequestParam(defaultValue = "") String level, Model model) {
+        String safe = List.of("HOT", "WARM", "COLD").contains(level) ? level : "";
+        model.addAttribute("rows", companies.prospects(user, safe));
+        model.addAttribute("level", safe);
+        return "crm/prospects";
+    }
+
+    private void requireLead(HubUserDetails user, long id) {
+        if (!access.require(user).leading()) {
+            throw new org.springframework.security.access.AccessDeniedException("CRM team lead required");
+        }
+        companies.company(user, id);
+    }
+
+    private static void holdingAction(RedirectAttributes redirect, Runnable action) {
+        try {
+            action.run();
+        } catch (CrmRuleException error) {
+            redirect.addFlashAttribute("holdingError", error.code());
+        }
     }
 
     @GetMapping("/companies/{id}/legal/new")
@@ -268,6 +379,7 @@ public class CrmController {
 
     private String contactForm(HubUserDetails user, long id, Long contactId, Model model) {
         model.addAttribute("sites", companies.sites(user, id));
+        model.addAttribute("people", companies.peopleElsewhere(user, id));
         return form(model, companies.company(user, id), "contact", contactId == null ? "crm.contact.new" : "crm.contact.edit",
                 path(id, contactId == null ? "/contacts" : "/contacts/" + contactId + "/edit"));
     }
@@ -316,6 +428,7 @@ public class CrmController {
         parameters.put("industry", filter.industry());
         parameters.put("channel", filter.channel());
         parameters.put("owner", filter.owner() == null ? "" : filter.owner().toString());
+        parameters.put("status", filter.status());
         parameters.put("descending", descending ? "true" : "");
         parameters.put("page", page > 0 ? Integer.toString(page) : "");
         String query = parameters.entrySet().stream().filter(entry -> !entry.getValue().isEmpty())

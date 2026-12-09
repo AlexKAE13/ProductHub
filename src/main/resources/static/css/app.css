@@ -1407,3 +1407,9 @@ td .inline .link-btn.danger { margin-left: 12px; }
 @media (prefers-reduced-motion: reduce) { .hub-toast { animation: none; } .hub-toast.is-leaving { transition: none; } }
 .page-head > .notify-follow { order: 1; margin-left: auto; }
 .page-head > .notify-follow ~ :not(h1) { order: 2; }
+.chat-msg.deleted .chat-bubble { opacity: .75; }
+
+/* Задачи: фильтры - кнопка в правом краю строки вкладок */
+.task-tabs { align-items: center; }
+.task-tabs > form.filters.in-tabs { margin: 0 0 2px auto; padding: 0; border: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; flex: none; }
+.task-tabs > form.filters.in-tabs .list-filter-panel { max-width: calc(100vw - 48px); }

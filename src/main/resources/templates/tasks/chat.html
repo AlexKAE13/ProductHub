@@ -5,7 +5,7 @@
 <div class="chat-list" th:fragment="list" th:attr="id=${chatId},hx-get=${chatUrl + '/messages'}"
      hx-trigger="every 8s" hx-swap="outerHTML">
     <p class="muted chat-empty" th:if="${chatMessages.isEmpty()}" th:text="#{chat.empty}">Сообщений пока нет</p>
-    <div class="chat-msg" th:each="m : ${chatMessages}" th:classappend="${m.mine} ? 'mine'">
+    <div class="chat-msg" th:each="m : ${chatMessages}" th:classappend="(${m.mine} ? 'mine' : '') + (${m.deleted} ? ' deleted' : '')">
         <span class="av" th:attr="data-name=${m.author}" th:title="${m.author}" aria-hidden="true">&nbsp;</span>
         <div class="chat-bubble">
             <div class="chat-meta">
@@ -15,7 +15,8 @@
                         th:attr="hx-post=@{/chat/{id}/delete(id=${m.id})},hx-confirm=#{chat.delete.confirm},hx-target='#' + ${chatId}"
                         hx-swap="outerHTML">Удалить</button>
             </div>
-            <div class="chat-body" th:text="${m.body}">Текст</div>
+            <div class="chat-body" th:if="${!m.deleted}" th:text="${m.body}">Текст</div>
+            <div class="chat-body muted" th:if="${m.deleted}"><em th:text="#{chat.deleted}">сообщение удалено</em></div>
         </div>
     </div>
 </div>

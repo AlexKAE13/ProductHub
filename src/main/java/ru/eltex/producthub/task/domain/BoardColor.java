@@ -19,6 +19,7 @@ public final class BoardColor {
             case IN_PROGRESS -> "cyan";
             case REVIEW -> "amber";
             case DONE -> "green";
+            default -> "violet";
         };
     }
 }

@@ -28,7 +28,7 @@ import ru.eltex.producthub.task.repo.TaskRepository;
 
 /**
  * Чат своих досок: общий чат доски и обсуждение внутри карточки. Читают и пишут только участники доски.
- * На системной доске "Входящие запросы" чата нет. Удалить сообщение может автор или владелец доски (мягко).
+ * На системной доске "Входящие запросы" чата нет. Удалить сообщение может только его автор (мягко): в ленте остается пометка "сообщение удалено".
  */
 @Service
 public class BoardChatService {
@@ -52,7 +52,7 @@ public class BoardChatService {
     }
 
     public record ChatMessage(Long id, Long authorId, String author, String body, LocalDateTime at, boolean mine,
-                              boolean canDelete) {
+                              boolean canDelete, boolean deleted) {
     }
 
     /** Где находится сообщение: нужно, чтобы после удаления показать нужный чат. */
@@ -75,13 +75,13 @@ public class BoardChatService {
     }
 
     private List<ChatMessage> toView(List<TaskMessage> newestFirst, Long boardId, HubUserDetails user) {
-        boolean owner = boards.isOwner(boardId, user.getId());
         List<TaskMessage> ordered = new ArrayList<>(newestFirst);
         Collections.reverse(ordered);
         return ordered.stream().map(m -> {
             boolean mine = m.getAuthor().getId().equals(user.getId());
-            return new ChatMessage(m.getId(), m.getAuthor().getId(), m.getAuthor().getFullName(), m.getBody(),
-                    m.getCreatedAt(), mine, mine || owner);
+            boolean gone = m.isDeleted();
+            return new ChatMessage(m.getId(), m.getAuthor().getId(), m.getAuthor().getFullName(),
+                    gone ? "" : m.getBody(), m.getCreatedAt(), mine, mine && !gone, gone);
         }).toList();
     }
 
@@ -135,8 +135,8 @@ public class BoardChatService {
     public Scope delete(Long messageId, HubUserDetails user) {
         TaskMessage m = messages.findWithAuthor(messageId).orElseThrow(() -> new TaskNotFoundException(messageId));
         requireMember(m.getBoardId(), user);
-        if (!m.getAuthor().getId().equals(user.getId()) && !boards.isOwner(m.getBoardId(), user.getId())) {
-            throw new AccessDeniedException("Удалить сообщение может автор или владелец доски");
+        if (!m.getAuthor().getId().equals(user.getId())) {
+            throw new AccessDeniedException("Удалить сообщение может только его автор");
         }
         m.markDeleted();
         return new Scope(m.getBoardId(), m.getTaskId());

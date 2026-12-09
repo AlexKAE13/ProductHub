@@ -478,6 +478,9 @@ public class DealService {
     private void checkForm(Scope scope, DealForm f, Deal original) {
         if (original == null || f.companyId() != original.companyId()) {
             companies.company(scope, f.companyId()).orElseThrow(DealService::notFound);
+            if (companies.projectsForbidden(f.companyId())) {
+                throw new CrmRuleException("crm.deal.error.projectsForbidden");
+            }
         }
         if (f.siteId() != null && companies.sites(f.companyId()).stream().noneMatch(s -> s.id() == f.siteId())) {
             throw new CrmRuleException("crm.error.site");

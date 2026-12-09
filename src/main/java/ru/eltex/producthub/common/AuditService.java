@@ -46,6 +46,16 @@ public class AuditService {
         return repository.findHistory(entityType, entityId, PageRequest.of(0, limit));
     }
 
+    @Transactional(readOnly = true)
+    public List<AuditLog> history(String entityType, Long entityId, int page, int size) {
+        return repository.findHistory(entityType, entityId, PageRequest.of(page, size));
+    }
+
+    @Transactional(readOnly = true)
+    public long count(String entityType, Long entityId) {
+        return repository.countByEntityTypeAndEntityId(entityType, entityId);
+    }
+
     private static String text(Object value) {
         if (value == null) {
             return null;

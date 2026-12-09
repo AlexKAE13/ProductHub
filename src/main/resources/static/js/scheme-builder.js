@@ -517,7 +517,10 @@ function zoom(action) {
 
 async function download(format) {
     exporting = true;
-    const filename = 'scheme-' + mode + '.' + format;
+    const kindName = messages['exportFile' + (mode === 'people' ? 'People' : 'Organization')];
+    const company = root.dataset.companyName;
+    const base = company ? company + ' - ' + kindName : kindName.charAt(0).toUpperCase() + kindName.slice(1);
+    const filename = base.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim() + '.' + format;
     status.textContent = messages.exporting;
     updateControls();
     try {

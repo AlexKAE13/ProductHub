@@ -90,7 +90,7 @@ public class TaskController {
         Board board = service.board(filter, user, archived);
         model.addAttribute("board", board);
         model.addAttribute("filter", filter);
-        model.addAttribute("statuses", TaskStatus.values());
+        model.addAttribute("statuses", TaskStatus.core());
         model.addAttribute("movable", movable(board, user));
         model.addAttribute("today", java.time.LocalDate.now());
         model.addAttribute("activeMenu", "tasks");
@@ -128,7 +128,7 @@ public class TaskController {
         Task t = service.detail(id, user);
         model.addAttribute("t", t);
         model.addAttribute("attachments", attachments.list(id, user));
-        model.addAttribute("statuses", TaskStatus.values());
+        model.addAttribute("statuses", TaskStatus.core());
         boolean canMove = service.canMove(user, t);
         model.addAttribute("canMove", canMove);
         model.addAttribute("canEditCard", canMove && t.getBoard() != null);
@@ -138,6 +138,7 @@ public class TaskController {
         if (t.getBoard() != null) {
             BoardInfo info = boards.info(t.getBoard().getId(), user);
             model.addAttribute("boardInfo", info);
+            model.addAttribute("statuses", TaskStatus.ordered(info.titles().keySet()));
             model.addAttribute("canAssign", true);
             model.addAttribute("assignees", info.members());
             model.addAttribute("backUrl", "/boards/" + info.id());
@@ -148,7 +149,7 @@ public class TaskController {
             model.addAttribute("events", activity.forTask(id, user));
         } else {
             model.addAttribute("canAssign", service.canAssignAny(user)
-                    && (service.canManageAll(user) || t.getAssignee().getId().equals(user.getId())));
+                    && (service.canManageAll(user) || service.canSeeAll(user) || t.getAssignee().getId().equals(user.getId())));
             model.addAttribute("assignees", service.assignableUsers());
             model.addAttribute("backUrl", "/tasks");
         }

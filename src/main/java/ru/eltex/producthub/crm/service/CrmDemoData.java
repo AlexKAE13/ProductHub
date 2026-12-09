@@ -59,6 +59,7 @@ public class CrmDemoData implements ApplicationRunner {
         long site = repo.addSite(company, new SiteForm(SiteKind.SITE, "Площадка Северная", "Новосибирск", ""));
         long contact = repo.addContact(company, new ContactForm("Тестовый контакт", "Руководитель ИТ",
                 "contact@example.test", "", List.of(), null));
+        repo.setContactPerson(company, contact, repo.addPerson(TEAM, "Тестовый контакт"));
         repo.replaceContactSites(company, contact, List.of(branch, site));
         repo.addAssignment(company, 0, "Wi-Fi", first);
         repo.addAssignment(company, 0, "ШПД", second);

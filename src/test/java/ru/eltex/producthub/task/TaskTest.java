@@ -445,7 +445,13 @@ class TaskTest {
     @Test
     void manualTaskRules() {
         assertThrows(AccessDeniedException.class, () -> tasks.createManual(manual("x"), sales));
-        assertThrows(AccessDeniedException.class, () -> tasks.createManual(manual("x"), head));
+        // руководитель ставит входящие задачи сотрудникам (подчиненных в системе нет, это роль HEAD)
+        TaskForm byHead = manual("От руководителя " + marker());
+        byHead.setAssigneeId(kuznetsov.getId());
+        byHead.setDueMode("ON_DAY");
+        Task created = tasks.createManual(byHead, head);
+        assertEquals(kuznetsov.getId(), created.getAssignee().getId());
+        assertEquals("ON_DAY", tasks.detail(created.getId(), head).getDueMode());
         // сервисный центр может создать задачу только себе
         TaskForm f = manual("СЦ себе " + marker());
         f.setAssigneeId(kuznetsov.getId());

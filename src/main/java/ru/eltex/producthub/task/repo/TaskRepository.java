@@ -14,6 +14,9 @@ import ru.eltex.producthub.task.domain.TaskType;
 
 public interface TaskRepository extends JpaRepository<Task, Long> {
 
+    @Query("select count(t) from Task t where t.board.id = :boardId and t.status = :status")
+    long countByBoardIdAndStatus(@Param("boardId") Long boardId, @Param("status") TaskStatus status);
+
     @Query("select t from Task t join fetch t.assignee left join fetch t.sku left join fetch t.board where t.id = :id")
     Optional<Task> findDetailed(@Param("id") Long id);
 
