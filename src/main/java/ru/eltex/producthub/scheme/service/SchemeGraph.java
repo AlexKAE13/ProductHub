@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.Set;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -16,7 +16,7 @@ public record SchemeGraph(@NotNull @Valid Diagram organization, @NotNull @Valid 
 
     private static final String ID = "[1-9][0-9]{0,14}";
     private static final Set<String> ORGANIZATION_KINDS = Set.of(
-            "head", "branch", "office", "site", "department", "organization", "legal", "partner", "group");
+            "", "head", "branch", "office", "site", "department", "organization", "legal", "partner", "group");
     private static final double MAX_COORDINATE = 1_000_000;
 
     public record Diagram(
@@ -26,8 +26,8 @@ public record SchemeGraph(@NotNull @Valid Diagram organization, @NotNull @Valid 
 
     public record Block(
             @NotNull @Pattern(regexp = ID) String id,
-            @NotBlank @Size(max = 20) String kind,
-            @NotBlank @Size(max = 160) String title,
+            @NotNull @Size(max = 20) String kind,
+            @NotNull @Size(max = 160) String title,
             @NotNull @Size(max = 160) String detail,
             @NotNull @Pattern(regexp = "(?:" + ID + ")?") String group,
             @NotNull @Pattern(regexp = "(?:" + ID + ")?") String unit,
@@ -36,7 +36,9 @@ public record SchemeGraph(@NotNull @Valid Diagram organization, @NotNull @Valid 
             @NotNull Double y,
             @Pattern(regexp = "(?:company|legal|site|contact):[1-9][0-9]{0,18}") String source,
             @Size(max = 120) String role,
-            @Pattern(regexp = "LOW|MEDIUM|HIGH") String influence) {
+            @Pattern(regexp = "LOW|MEDIUM|HIGH") String influence,
+            @Email @Size(max = 200) String email,
+            @Size(max = 80) String phone) {
 
         public Block(String id, String kind, String title, String detail, String group, String unit,
                      String manualUnit, Double x, Double y) {
@@ -45,7 +47,11 @@ public record SchemeGraph(@NotNull @Valid Diagram organization, @NotNull @Valid 
 
         public Block(String id, String kind, String title, String detail, String group, String unit,
                      String manualUnit, Double x, Double y, String source) {
-            this(id, kind, title, detail, group, unit, manualUnit, x, y, source, null, null);
+            this(id, kind, title, detail, group, unit, manualUnit, x, y, source, null, null, null, null);
+        }
+
+        public Block withContacts(String email, String phone) {
+            return new Block(id, kind, title, detail, group, unit, manualUnit, x, y, source, role, influence, email, phone);
         }
     }
 
@@ -84,11 +90,12 @@ public record SchemeGraph(@NotNull @Valid Diagram organization, @NotNull @Valid 
 
     private static boolean validBlock(Block block, Map<String, String> units, boolean people) {
         if (people) {
-            return "person".equals(block.kind) && block.group.isEmpty()
+            return "person".equals(block.kind) && !block.title.isBlank() && block.group.isEmpty()
                     && (block.unit.isEmpty() || (units.containsKey(block.unit) && !"group".equals(units.get(block.unit))
                     && block.manualUnit.isEmpty()));
         }
-        return block.role == null && block.influence == null && ORGANIZATION_KINDS.contains(block.kind) && block.unit.isEmpty() && block.manualUnit.isEmpty()
+        return block.role == null && block.influence == null && block.email == null && block.phone == null
+                && ORGANIZATION_KINDS.contains(block.kind) && block.unit.isEmpty() && block.manualUnit.isEmpty()
                 && (block.group.isEmpty() || (!"group".equals(block.kind) && "group".equals(units.get(block.group))));
     }
 

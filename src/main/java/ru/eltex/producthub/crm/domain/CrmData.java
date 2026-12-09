@@ -16,8 +16,28 @@ public final class CrmData {
     public record Scope(long userId, String team, boolean leading) {
     }
 
-    public record Company(long id, String name, String category, String region, String industry, String channel,
-                          long version) {
+    public record Company(long id, String name, String inn, String category, String region, String industry,
+                          String channel, long version) {
+    }
+
+    /** Справочные поля компании. Значения ведет руководитель, остальные выбирают из списка. */
+    public enum DictionaryKind {
+        CATEGORY, REGION, INDUSTRY, CHANNEL
+    }
+
+    public record Dictionaries(List<String> categories, List<String> regions, List<String> industries,
+                               List<String> channels) {
+        public static final Dictionaries EMPTY = new Dictionaries(List.of(), List.of(), List.of(), List.of());
+
+        /** Список для выпадающего поля: значения справочника и текущее значение, если его там нет. */
+        public List<String> including(List<String> values, String current) {
+            if (current == null || current.isBlank() || values.stream().anyMatch(current::equalsIgnoreCase)) {
+                return values;
+            }
+            var result = new java.util.ArrayList<>(values);
+            result.add(current);
+            return result;
+        }
     }
 
     public record LegalEntity(long id, long companyId, String name, String country, String identifierType,

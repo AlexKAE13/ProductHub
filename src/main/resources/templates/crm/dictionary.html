@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Фильтр реестра по справочному полю. Значение из адреса, которого нет в справочнике, тоже остается в списке. -->
+<label th:fragment="filter(name, label, values, current)">
+    <span th:text="${label}"></span>
+    <select th:name="${name}" th:id="${'filter-' + name}">
+        <option value="" th:text="#{crm.anyValue}"></option>
+        <option th:each="value : ${values}" th:value="${value}" th:text="${value}"
+                th:selected="${#strings.equalsIgnoreCase(value, current)}"></option>
+    </select>
+</label>
+
+<!-- Поле формы компании. Руководитель может ввести новое значение, остальные выбирают из списка. -->
+<div class="field" th:fragment="field(name, label, values, current, extend)">
+    <label th:for="${name}" th:text="${label}"></label>
+    <th:block th:if="${extend}">
+        <input th:id="${name}" th:name="${name}" th:value="${current}" maxlength="100"
+               th:attr="list=${name + '-values'}" aria-describedby="dictionary-hint">
+        <datalist th:id="${name + '-values'}">
+            <option th:each="value : ${values}" th:value="${value}"></option>
+        </datalist>
+    </th:block>
+    <select th:unless="${extend}" th:id="${name}" th:name="${name}">
+        <option value="" th:text="#{crm.notSelected}"></option>
+        <option th:each="value : ${values}" th:value="${value}" th:text="${value}"
+                th:selected="${#strings.equalsIgnoreCase(value, current)}"></option>
+    </select>
+</div>
+</body>
+</html>

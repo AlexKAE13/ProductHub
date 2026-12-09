@@ -20,11 +20,26 @@ public final class CrmForms {
 
     public record CompanyForm(
             @NotBlank @Size(max = 200) String name,
+            @Pattern(regexp = "|[0-9]{10}|[0-9]{12}") String inn,
             @Size(max = 100) String category, @Size(max = 100) String region,
             @Size(max = 100) String industry, @Size(max = 100) String channel,
-            @PositiveOrZero Long version, Boolean confirmName) {
+            @PositiveOrZero Long version, Boolean confirmName, Boolean confirmInn) {
+        public CompanyForm withDictionaryValues(String category, String region, String industry, String channel) {
+            return new CompanyForm(name, inn, category, region, industry, channel, version, confirmName, confirmInn);
+        }
+
+        public String value(CrmData.DictionaryKind kind) {
+            return switch (kind) {
+                case CATEGORY -> category;
+                case REGION -> region;
+                case INDUSTRY -> industry;
+                case CHANNEL -> channel;
+            };
+        }
+
         public CompanyForm {
             name = clean(name);
+            inn = identifier(inn);
             category = clean(category);
             region = clean(region);
             industry = clean(industry);

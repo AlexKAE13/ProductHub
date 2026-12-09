@@ -51,6 +51,7 @@
             <div class="field" id="scheme-kind-field">
                 <label for="scheme-kind" th:text="#{scheme.kind}"></label>
                 <select id="scheme-kind" name="kind">
+                    <option value="" th:text="#{scheme.kind.none}"></option>
                     <option value="head" th:text="#{scheme.kind.head}"></option>
                     <option value="branch" th:text="#{scheme.kind.branch}"></option>
                     <option value="office" th:text="#{scheme.kind.office}"></option>
@@ -63,7 +64,7 @@
             </div>
             <div class="field">
                 <label for="scheme-name" id="scheme-name-label" th:text="#{scheme.name}"></label>
-                <input type="text" id="scheme-name" name="title" maxlength="160" required autofocus>
+                <input type="text" id="scheme-name" name="title" maxlength="160" autofocus>
             </div>
             <div class="field" id="scheme-detail-field">
                 <label for="scheme-detail" id="scheme-detail-label" th:text="#{scheme.detail}"></label>
@@ -80,6 +81,18 @@
                     <option value="HIGH" th:text="#{crm.map.influenceHigh}"></option>
                 </select>
             </div>
+            <div class="field-row" th:if="${crmMap == true and companyTab == 'people'}">
+                <div class="field">
+                    <label for="scheme-contact-email" th:text="#{crm.email}"></label>
+                    <input type="email" id="scheme-contact-email" name="email" maxlength="200" aria-describedby="scheme-contact-note">
+                </div>
+                <div class="field">
+                    <label for="scheme-contact-phone" th:text="#{crm.phone}"></label>
+                    <input type="tel" id="scheme-contact-phone" name="phone" maxlength="80" aria-describedby="scheme-contact-note">
+                </div>
+            </div>
+            <p class="muted small" id="scheme-contact-note" th:if="${crmMap == true and companyTab == 'people'}"
+               th:text="#{crm.map.contactFromCard}" hidden></p>
             <div class="field" id="scheme-group-field">
                 <label for="scheme-group" th:text="#{scheme.group}"></label>
                 <select id="scheme-group" name="group"></select>
@@ -174,6 +187,10 @@
         <span data-key="emptyOrganization" th:text="#{scheme.empty.organization}"></span>
         <span data-key="emptyPeople" th:text="#{scheme.empty.people}"></span>
         <span data-key="emptyName" th:text="#{scheme.empty.name}"></span>
+        <span data-key="untitled" th:text="#{scheme.untitled}"></span>
+        <span data-key="linkDrop" th:text="#{scheme.link.drop}"></span>
+        <span data-key="linkAdded" th:text="#{scheme.link.added}"></span>
+        <span data-key="linkExists" th:text="#{scheme.link.exists}"></span>
         <span data-key="duplicateLink" th:text="#{scheme.link.duplicate}"></span>
         <span data-key="removeBlock" th:text="#{scheme.remove.block}"></span>
         <span data-key="removeGroup" th:text="#{scheme.remove.group}"></span>
@@ -193,6 +210,8 @@
             <span data-key="mapUnassigned" th:text="#{crm.map.unassigned}"></span>
             <span data-key="mapNoNext" th:text="#{crm.deal.nextMissing}"></span>
             <span data-key="mapNext" th:text="#{crm.deal.next}"></span>
+            <span data-key="mapEmail" th:text="#{crm.email}"></span>
+            <span data-key="mapPhone" th:text="#{crm.phone}"></span>
             <span data-key="mapInfluenceLOW" th:text="#{crm.map.influenceLow}"></span>
             <span data-key="mapInfluenceMEDIUM" th:text="#{crm.map.influenceMedium}"></span>
             <span data-key="mapInfluenceHIGH" th:text="#{crm.map.influenceHigh}"></span>

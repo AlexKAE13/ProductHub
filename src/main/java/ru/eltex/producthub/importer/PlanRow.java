@@ -28,6 +28,8 @@ public class PlanRow {
     private Action action;
     private Long existingId;
     private String note;
+    /** Дубль внутри загрузки (то же название, язык, тип и SKU): такая строка не импортируется, пока его не разрешат. */
+    private String conflict;
     private boolean skuFound;
     private final List<PlanFile> files = new ArrayList<>();
     private final List<String> warnings = new ArrayList<>();
@@ -167,6 +169,14 @@ public class PlanRow {
 
     public void setNote(String note) {
         this.note = note;
+    }
+
+    public String getConflict() {
+        return conflict;
+    }
+
+    public void setConflict(String conflict) {
+        this.conflict = conflict;
     }
 
     public boolean isSkuFound() {

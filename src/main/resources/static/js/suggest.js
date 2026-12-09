@@ -1,5 +1,7 @@
-// Подсказки в полях ввода: артикулы (можно несколько через запятую) и линейки.
-// Поле помечается атрибутом data-suggest="sku" или "line". Стрелки выбирают, Enter или Tab подставляют, Esc закрывает.
+// Подсказки в полях ввода: артикулы (можно несколько через запятую), линейки и теги из справочника.
+// Поле помечается атрибутом data-suggest="sku", "line" или "tag". Стрелки выбирают, Enter или Tab подставляют, Esc закрывает.
+// Линейки и теги показывают список сразу при фокусе или щелчке по полю. Пока в списке ничего не выбрано стрелкой,
+// Tab просто переходит к следующему полю и ничего не подставляет.
 (function () {
     var drop = null;
     var current = null;
@@ -25,6 +27,11 @@
         }
         return drop;
     }
+
+    function kindOf(input) { return input.getAttribute('data-suggest'); }
+
+    // Поля, где список полезен и без набранного текста: короткие справочники
+    function listy(input) { return kindOf(input) === 'line' || kindOf(input) === 'tag'; }
 
     function multi(input) { return (input.getAttribute('data-suggest') === 'sku' || input.getAttribute('data-suggest') === 'tag') && !input.hasAttribute('data-single'); }
 
@@ -52,9 +59,12 @@
 
     function place(input) {
         var r = input.getBoundingClientRect();
-        drop.style.left = Math.round(r.left + window.scrollX) + 'px';
-        drop.style.top = Math.round(r.bottom + window.scrollY + 4) + 'px';
         drop.style.minWidth = Math.max(260, Math.round(r.width)) + 'px';
+        // у правого края окна (последние столбцы широкой таблицы) список сдвигается влево, чтобы не уходить за экран
+        var room = document.documentElement.clientWidth - drop.offsetWidth - 8;
+        var left = Math.max(8, Math.min(r.left, room));
+        drop.style.left = Math.round(left + window.scrollX) + 'px';
+        drop.style.top = Math.round(r.bottom + window.scrollY + 4) + 'px';
     }
 
     function render() {
@@ -96,20 +106,40 @@
         current.dispatchEvent(new Event('change', {bubbles: true}));
         close();
         input.focus();
+        // в поле тегов сразу предлагаем следующий тег из оставшихся
+        if (multi(input) && listy(input)) { query(input, true); }
     }
 
-    function query(input) {
+    // Уже выбранные значения в поле со списком через запятую (кроме слова под курсором)
+    function chosen(input, t) {
+        if (!multi(input)) { return {}; }
+        var rest = input.value.slice(0, t.start) + ',' + input.value.slice(t.end);
+        var seen = {};
+        rest.split(/[,;\n]/).forEach(function (s) { s = s.trim().toLowerCase(); if (s) { seen[s] = true; } });
+        return seen;
+    }
+
+    // browse: список открыт фокусом или щелчком. Для линейки показываем весь справочник, даже если поле заполнено,
+    // чтобы ее можно было сменить; ничего не выбрано заранее, чтобы Tab не подставил значение случайно.
+    function query(input, browse) {
         var t = token(input);
-        if (!t.text) { if (input.getAttribute('data-suggest') === 'sku') { close(); return; } }
-        var kind = input.getAttribute('data-suggest') === 'line' ? 'lines' : input.getAttribute('data-suggest') === 'tag' ? 'tags' : 'skus';
+        if (!t.text && !listy(input)) { close(); return; }
+        var text = browse && !multi(input) ? '' : t.text;
+        var kind = kindOf(input) === 'line' ? 'lines' : kindOf(input) === 'tag' ? 'tags' : 'skus';
         var mine = ++seq;
-        fetch('/suggest/' + kind + '?q=' + encodeURIComponent(t.text), {headers: {'Accept': 'application/json'}, credentials: 'same-origin'})
+        current = input;
+        fetch('/suggest/' + kind + '?q=' + encodeURIComponent(text), {headers: {'Accept': 'application/json'}, credentials: 'same-origin'})
             .then(function (r) { return r.ok ? r.json() : []; })
             .then(function (list) {
                 if (mine !== seq || current !== input) { return; }
-                // не предлагаем то, что уже введено целиком
-                items = list.filter(function (it) { return it.value.toLowerCase() !== t.text.toLowerCase(); });
-                active = items.length ? 0 : -1;
+                var skip = chosen(input, t);
+                var typed = t.text.toLowerCase();
+                // не предлагаем то, что уже выбрано, и то, что уже введено целиком (кроме просмотра всего списка)
+                items = list.filter(function (it) {
+                    var v = it.value.toLowerCase();
+                    return !skip[v] && (text === '' && browse || v !== typed);
+                });
+                active = items.length && text ? 0 : -1;
                 render();
             })
             .catch(function () { if (mine === seq) { close(); } });
@@ -125,9 +155,17 @@
 
     document.addEventListener('focusin', function (e) {
         var el = e.target;
-        if (el.hasAttribute && el.hasAttribute('data-suggest') && (el.getAttribute('data-suggest') === 'line' || el.getAttribute('data-suggest') === 'tag') && !el.value) {
-            current = el;
-            query(el);
+        if (el.hasAttribute && el.hasAttribute('data-suggest') && listy(el) && !el.disabled) {
+            query(el, true);
+        }
+    });
+
+    // Щелчок по уже активному полю снова открывает закрытый список (например, после Esc)
+    document.addEventListener('mousedown', function (e) {
+        var el = e.target;
+        if (el.hasAttribute && el.hasAttribute('data-suggest') && listy(el) && !el.disabled
+                && document.activeElement === el && (!drop || drop.hidden)) {
+            setTimeout(function () { query(el, true); }, 0);
         }
     });
 

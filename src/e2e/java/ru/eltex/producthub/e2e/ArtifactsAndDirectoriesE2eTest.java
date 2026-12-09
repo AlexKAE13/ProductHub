@@ -47,6 +47,54 @@ class ArtifactsAndDirectoriesE2eTest extends E2eBase {
         assertThat(page.locator("main")).containsText("Очень длинное название");
     }
 
+    /** Предпросмотр импорта (правки Алекса #4-#8): подсказки линеек и тегов, Tab и Enter ничего не портят, контур из двух вариантов. */
+    @Test
+    void importPreviewSuggestsLinesAndTagsWithoutAccidentalSubmit() {
+        loginAs("product");
+        open("/artifacts/upload");
+        page.locator("#upload-input").setInputFiles(pdf("e2e preview " + System.nanoTime() + "_EN.pdf"));
+        page.locator("#upload-form button[type=submit]").click();
+        page.waitForURL("**/artifacts/import/**");
+        String previewUrl = page.url();
+
+        assertEquals(java.util.List.of("Только внутренний", "Внешний и внутренний"),
+                page.locator("select[name='rows[0].contour'] option").allInnerTexts());
+
+        var drop = page.locator(".suggest-drop:not([hidden]) .suggest-item");
+        var line = page.locator("input[name='rows[0].line']");
+        line.click();
+        assertThat(drop.first()).isVisible();
+        assertTrue(drop.count() > 1, "по фокусу виден список линеек");
+        drop.filter(new com.microsoft.playwright.Locator.FilterOptions().setHasText("WEP")).first().click();
+        assertEquals("WEP", line.inputValue());
+
+        // Tab проходит через поле тегов и ничего не подставляет
+        var tags = page.locator("input[name='rows[0].tags']");
+        line.focus();
+        page.keyboard().press("Tab");
+        assertThat(drop.first()).isVisible();
+        page.keyboard().press("Tab");
+        assertEquals("", tags.inputValue());
+
+        // Тег щелчком, следующий - набором и Enter; Enter не отправляет форму импорта
+        tags.click();
+        drop.first().click();
+        assertTrue(tags.inputValue().endsWith(", "), tags.inputValue());
+        tags.pressSequentially("hua");
+        assertThat(drop).hasCount(1);
+        assertThat(drop.first()).containsText("Huawei");
+        page.keyboard().press("Enter");
+        assertTrue(tags.inputValue().contains("Huawei"), tags.inputValue());
+        page.keyboard().press("Enter");
+        page.waitForTimeout(300);
+        assertEquals(previewUrl, page.url(), "Enter в поле не запускает импорт");
+
+        // Тип материала выбирается
+        var type = page.locator("select[name='rows[0].type']");
+        type.selectOption(new com.microsoft.playwright.options.SelectOption().setIndex(1));
+        assertEquals(type.locator("option").nth(1).getAttribute("value"), type.inputValue());
+    }
+
     @Test
     void tagCreateDuplicateAndDoubleDelete() {
         loginAs("admin");
