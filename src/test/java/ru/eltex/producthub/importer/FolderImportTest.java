@@ -361,6 +361,114 @@ class FolderImportTest {
         assertFalse(Files.exists(plan.getStagingDir()), "временные файлы удаляются после импорта");
     }
 
+    // ----------------------------------------------------------- одинаковые имена и язык (баг smith, карточка WOP-30LS)
+
+    private List<org.springframework.web.multipart.MultipartFile> twoSameNamedPdfs(String name) {
+        return List.of(new MockMultipartFile("files", name, "application/pdf", pdf()),
+                new MockMultipartFile("files", name, "application/pdf", pdf()));
+    }
+
+    @Test
+    void sameNameInOneUploadIsNotSilentlyOverwritten() {
+        // сценарий smith: из блока карточки SKU загружаются два разных файла с одинаковым именем
+        ImportPlan plan = importService.stageUploads(twoSameNamedPdfs("Презентация.pdf"), product);
+        importService.applyHints(plan, "WEP-550K", null);
+        assertEquals(2, plan.getRows().size(), "оба файла видны в предпросмотре, второй не затерт");
+        assertTrue(plan.getRows().get(1).getFiles().get(0).relativePath().endsWith("(2)"), "копия помечена (2)");
+        assertTrue(plan.getRows().get(0).getConflict() == null);
+        assertNotNull(plan.getRows().get(1).getConflict(), "тот же язык - явная пометка дубля");
+        assertEquals(1, plan.getConflictCount());
+
+        // подтвердили как есть: первый загружен, второй - явная ошибка, а не тихая потеря
+        ImportRun run = importService.confirm(plan.getToken(), keepAll(plan), false, product);
+        assertEquals(1, run.getCreated(), run.getLog());
+        assertEquals(1, run.getErrors(), run.getLog());
+        assertTrue(run.getLog().contains("дубль"), run.getLog());
+    }
+
+    @Test
+    void sameNameWithAnotherLanguageIsSavedAsSeparateMaterial() {
+        ImportPlan plan = importService.stageUploads(twoSameNamedPdfs("Презентация.pdf"), product);
+        importService.applyHints(plan, "WEP-550K", null);
+        List<RowEdit> edits = keepAll(plan);
+        edits.get(0).setLanguage("RU");
+        edits.get(1).setLanguage("EN");
+        ImportRun run = importService.confirm(plan.getToken(), edits, false, product);
+        assertEquals(2, run.getCreated(), run.getLog());
+        assertEquals(0, run.getErrors(), run.getLog());
+        assertEquals(1, artifacts.findBySourceKey("презентация|RU").size());
+        assertEquals(1, artifacts.findBySourceKey("презентация|EN").size());
+    }
+
+    @Test
+    void exactCopyInOneUploadIsReportedAsSkipped() {
+        byte[] same = pdf();
+        ImportPlan plan = importService.stageUploads(List.of(
+                new MockMultipartFile("files", "Doc_RU.pdf", "application/pdf", same),
+                new MockMultipartFile("files", "Doc_RU.pdf", "application/pdf", same)), product);
+        assertEquals(1, plan.getRows().size());
+        assertTrue(plan.getSkipped().stream().anyMatch(s -> s.reason().contains("точная копия")));
+    }
+
+    @Test
+    void existingMaterialSameLanguageBecomesVersionOtherLanguageBecomesNew() {
+        ImportPlan first = importService.stageUploads(List.of(
+                new MockMultipartFile("files", "Обзор.pdf", "application/pdf", pdf())), product);
+        importService.applyHints(first, "WEP-550K", null);
+        List<RowEdit> e1 = keepAll(first);
+        e1.get(0).setLanguage("RU");
+        importService.confirm(first.getToken(), e1, false, product);
+        Artifact ru = artifacts.findBySourceKey("обзор|RU").get(0);
+
+        // тот же язык: явная новая версия существующего материала
+        ImportPlan same = importService.stageUploads(List.of(
+                new MockMultipartFile("files", "Обзор.pdf", "application/pdf", pdf())), product);
+        importService.applyHints(same, "WEP-550K", null);
+        List<RowEdit> e2 = keepAll(same);
+        e2.get(0).setLanguage("RU");
+        ImportRun r2 = importService.confirm(same.getToken(), e2, false, product);
+        assertEquals(1, r2.getUpdated(), r2.getLog());
+        assertEquals(2, artifactService.detail(ru.getId(), product).versions().size());
+
+        // другой язык с тем же именем: отдельный материал, RU не трогается
+        ImportPlan en = importService.stageUploads(List.of(
+                new MockMultipartFile("files", "Обзор.pdf", "application/pdf", pdf())), product);
+        importService.applyHints(en, "WEP-550K", null);
+        List<RowEdit> e3 = keepAll(en);
+        e3.get(0).setLanguage("EN");
+        ImportRun r3 = importService.confirm(en.getToken(), e3, false, product);
+        assertEquals(1, r3.getCreated(), r3.getLog());
+        assertEquals(2, artifactService.detail(ru.getId(), product).versions().size(), "RU не получил чужую версию");
+
+        // RU + EN - тоже отдельное значение языка
+        ImportPlan both = importService.stageUploads(List.of(
+                new MockMultipartFile("files", "Обзор.pdf", "application/pdf", pdf())), product);
+        importService.applyHints(both, "WEP-550K", null);
+        List<RowEdit> e4 = keepAll(both);
+        e4.get(0).setLanguage("RU_EN");
+        assertEquals(1, importService.confirm(both.getToken(), e4, false, product).getCreated());
+    }
+
+    @Test
+    void manuallyCreatedMaterialWithSameTitleAndLanguageIsMatched() {
+        ImportPlan first = importService.stageUploads(List.of(
+                new MockMultipartFile("files", "Some guide_RU.pdf", "application/pdf", pdf())), product);
+        importService.applyHints(first, "WEP-550K", null);
+        List<RowEdit> e1 = keepAll(first);
+        e1.get(0).setTitle("Руководство");
+        importService.confirm(first.getToken(), e1, false, product);
+
+        // другой файл, но пользователь назвал его так же и язык тот же: это новая версия, а не второй такой же материал
+        ImportPlan second = importService.stageUploads(List.of(
+                new MockMultipartFile("files", "guide-new_RU.pdf", "application/pdf", pdf())), product);
+        importService.applyHints(second, "WEP-550K", null);
+        List<RowEdit> e2 = keepAll(second);
+        e2.get(0).setTitle("руководство");
+        ImportRun run = importService.confirm(second.getToken(), e2, false, product);
+        assertEquals(1, run.getUpdated(), run.getLog());
+        assertEquals(0, run.getCreated(), run.getLog());
+    }
+
     @Test
     void salesCannotUpload() {
         List<org.springframework.web.multipart.MultipartFile> upload = List.of(new MockMultipartFile("files", "a_RU.pdf", "application/pdf", pdf()));

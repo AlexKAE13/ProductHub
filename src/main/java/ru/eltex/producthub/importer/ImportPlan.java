@@ -65,6 +65,10 @@ public class ImportPlan {
         return countByAction(PlanRow.Action.NEW_VERSION);
     }
 
+    public long getConflictCount() {
+        return rows.stream().filter(r -> r.getConflict() != null).count();
+    }
+
     public long getSkipCount() {
         return countByAction(PlanRow.Action.SKIP);
     }

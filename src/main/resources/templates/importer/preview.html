@@ -9,6 +9,7 @@
     <h1 th:text="#{preview.title}">Предпросмотр импорта</h1>
     <p class="muted" th:text="#{preview.source(${plan.source})}">Источник</p>
     <p th:text="#{preview.summary(${plan.createCount}, ${plan.versionCount}, ${plan.skipCount}, ${plan.skipped.size()})}">Итого</p>
+    <p class="error" th:if="${plan.conflictCount > 0}" th:text="#{preview.conflicts(${plan.conflictCount})}">Дубли</p>
 
     <form th:action="@{/artifacts/import/{t}/confirm(t=${plan.token})}" method="post">
         <div class="form-actions preview-actions">
@@ -52,7 +53,9 @@
                     <option th:each="o : ${owners}" th:value="${o.id}" th:text="${o.fullName}" th:selected="${o.id == r.ownerId}"></option></select>
                     <input type="hidden" th:name="|rows[${i.index}].status|" th:value="${r.status}"></td>
                 <td class="small">
-                    <strong th:text="#{'preview.action.' + ${r.action}}">Создать</strong>
+                    <strong th:if="${r.conflict == null}" th:text="#{'preview.action.' + ${r.action}}">Создать</strong>
+                    <strong class="error" th:if="${r.conflict != null}" th:text="#{preview.action.CONFLICT}">Дубль</strong>
+                    <div class="error" th:if="${r.conflict != null}" th:text="${r.conflict}">дубль</div>
                     <div class="muted" th:if="${r.note != null}" th:text="${r.note}">примечание</div>
                     <div class="warn-text" th:each="w : ${r.warnings}" th:text="${w}">предупреждение</div>
                 </td>
