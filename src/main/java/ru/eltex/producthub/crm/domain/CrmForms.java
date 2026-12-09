@@ -52,7 +52,12 @@ public final class CrmForms {
             @Pattern(regexp = "[A-Z]{2}") String country,
             @NotBlank @Size(max = 40) String identifierType,
             @NotBlank @Size(max = 80) String identifierNumber,
-            @Size(max = 300) String address) {
+            @Size(max = 300) String address,
+            @Pattern(regexp = "|[0-9]{9}") String kpp, @Pattern(regexp = "|[0-9]{13}|[0-9]{15}") String ogrn) {
+        public LegalForm(String name, String country, String identifierType, String identifierNumber, String address) {
+            this(name, country, identifierType, identifierNumber, address, "", "");
+        }
+
         public LegalForm {
             name = clean(name);
             country = clean(country).toUpperCase(Locale.ROOT);
@@ -62,28 +67,76 @@ public final class CrmForms {
             }
             identifierNumber = identifier(identifierNumber);
             address = clean(address);
+            kpp = identifier(kpp);
+            ogrn = identifier(ogrn);
         }
     }
 
     public record SiteForm(@NotNull SiteKind kind, @NotBlank @Size(max = 200) String name,
-                           @Size(max = 120) String city, @Size(max = 300) String address) {
+                           @Size(max = 120) String city, @Size(max = 300) String address,
+                           @Pattern(regexp = "|[0-9]{9}") String kpp) {
+        public SiteForm(SiteKind kind, String name, String city, String address) {
+            this(kind, name, city, address, "");
+        }
+
         public SiteForm {
             name = clean(name);
             city = clean(city);
             address = clean(address);
+            kpp = identifier(kpp);
         }
     }
 
     public record ContactForm(
             @NotBlank @Size(max = 200) String name, @Size(max = 200) String position,
             @Email @Size(max = 200) String email, @Size(max = 80) String phone,
-            @Size(max = 100) List<@Positive Long> siteIds, @PositiveOrZero Long version) {
+            @Size(max = 100) List<@Positive Long> siteIds, @PositiveOrZero Long version,
+            @Positive Long personId, @Pattern(regexp = "|HOT|WARM|COLD") String prospect) {
+        public ContactForm(String name, String position, String email, String phone, List<Long> siteIds, Long version) {
+            this(name, position, email, phone, siteIds, version, null, "");
+        }
+
         public ContactForm {
+            prospect = clean(prospect);
             name = clean(name);
             position = clean(position);
             email = clean(email);
             phone = clean(phone);
             siteIds = siteIds == null ? List.of() : siteIds;
+        }
+    }
+
+    /** Реквизиты компании: все поля необязательные. */
+    public record ProfileForm(
+            @Size(max = 500) String fullName, @Size(max = 200) String shortName,
+            @Pattern(regexp = "|[0-9]{9}") String kpp, @Pattern(regexp = "|[0-9]{13}|[0-9]{15}") String ogrn,
+            @Size(max = 100) String country, @Size(max = 100) String macroregion, @Size(max = 120) String locality,
+            @Size(max = 100) String activityType, @Size(max = 100) String priceLevel,
+            @Size(max = 2000) String workTerms, @PositiveOrZero Long version) {
+        public ProfileForm {
+            fullName = clean(fullName);
+            shortName = clean(shortName);
+            kpp = identifier(kpp);
+            ogrn = identifier(ogrn);
+            country = clean(country);
+            macroregion = clean(macroregion);
+            locality = clean(locality);
+            activityType = clean(activityType);
+            priceLevel = clean(priceLevel);
+            workTerms = clean(workTerms);
+        }
+    }
+
+    /** Признаки компании: черный список, архив, запрет регистрации проектов. Меняет руководитель. */
+    public record FlagsForm(Boolean blacklisted, @Size(max = 600) String blacklistReason, Boolean archived,
+                            Boolean projectsForbidden, @Size(max = 600) String projectsForbiddenReason,
+                            @PositiveOrZero Long version) {
+        public FlagsForm {
+            blacklisted = Boolean.TRUE.equals(blacklisted);
+            archived = Boolean.TRUE.equals(archived);
+            projectsForbidden = Boolean.TRUE.equals(projectsForbidden);
+            blacklistReason = clean(blacklistReason);
+            projectsForbiddenReason = clean(projectsForbiddenReason);
         }
     }
 
@@ -96,8 +149,14 @@ public final class CrmForms {
 
     public record Filter(@Size(max = 200) String q, @Size(max = 100) String category,
                          @Size(max = 100) String region, @Size(max = 100) String industry,
-                         @Size(max = 100) String channel, @Positive Long owner) {
+                         @Size(max = 100) String channel, @Positive Long owner,
+                         @Pattern(regexp = "|archived|blacklist|holding") String status) {
+        public Filter(String q, String category, String region, String industry, String channel, Long owner) {
+            this(q, category, region, industry, channel, owner, "");
+        }
+
         public Filter {
+            status = clean(status);
             q = clean(q);
             category = clean(category);
             region = clean(region);
@@ -106,7 +165,7 @@ public final class CrmForms {
         }
 
         public int activeCount() {
-            return (int) List.of(category, region, industry, channel).stream().filter(value -> !value.isEmpty()).count()
+            return (int) List.of(category, region, industry, channel, status).stream().filter(value -> !value.isEmpty()).count()
                     + (owner == null ? 0 : 1);
         }
     }

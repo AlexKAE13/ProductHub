@@ -94,17 +94,40 @@ class BoardTest {
     // ---------------------------------------------------------- создание и колонки
 
     @Test
-    void anyInternalUserCreatesBoardWithFourDefaultColumns() {
+    void anyInternalUserCreatesBoardWithFiveDefaultColumns() {
         Long id = newBoard(sales);
         var info = boards.info(id, sales);
         assertTrue(info.owner());
-        assertEquals(4, info.titles().size());
+        assertEquals(5, info.titles().size(), "по умолчанию пять колонок");
+        assertEquals("Согласование", info.titles().get(TaskStatus.EXTRA_1));
         assertEquals("Новые", info.titles().get(TaskStatus.NEW));
         assertEquals("Закрыто", info.titles().get(TaskStatus.DONE));
         assertEquals("blue", info.colors().get(TaskStatus.NEW));
         assertEquals("green", info.colors().get(TaskStatus.DONE));
         assertThrows(AccessDeniedException.class, () -> boards.create("Чужая", null, partner), "партнер досок не создает");
         assertThrows(FormValidationException.class, () -> boards.create("  ", null, sales));
+    }
+
+    @Test
+    void ownerAddsColumnsUpToTenAndRemovesOnlyEmptyExtra() {
+        Long id = newBoard(sales);
+        boards.addMember(id, rnd.getId(), sales);
+        assertThrows(AccessDeniedException.class, () -> boards.addColumn(id, rnd), "участник колонки не добавляет");
+        for (int i = 5; i < 10; i++) {
+            boards.addColumn(id, sales);
+        }
+        assertEquals(10, boards.info(id, sales).titles().size());
+        assertThrows(FormValidationException.class, () -> boards.addColumn(id, sales), "больше десяти нельзя");
+        var order = TaskStatus.ordered(boards.info(id, sales).titles().keySet());
+        assertEquals(TaskStatus.DONE, order.get(order.size() - 1), "Закрыто всегда последняя");
+        assertThrows(FormValidationException.class, () -> boards.removeColumn(id, TaskStatus.NEW, sales), "основные не убираются");
+        boards.removeColumn(id, TaskStatus.EXTRA_6, sales);
+        assertEquals(9, boards.info(id, sales).titles().size());
+        Task t = tasks.createManual(card(id, sales.getId()), sales);
+        tasks.move(t.getId(), TaskStatus.EXTRA_1, sales);
+        assertThrows(FormValidationException.class, () -> boards.removeColumn(id, TaskStatus.EXTRA_1, sales), "в колонке есть карточка");
+        assertEquals(1, boards.view(id, new ru.eltex.producthub.task.service.TaskFilter(null, null, null, null), false, sales)
+                .columns().get(TaskStatus.EXTRA_1).size());
     }
 
     @Test

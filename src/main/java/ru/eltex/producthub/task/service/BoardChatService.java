@@ -6,7 +6,10 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -17,13 +20,15 @@ import ru.eltex.producthub.security.HubUserDetails;
 import ru.eltex.producthub.security.UserRepository;
 import ru.eltex.producthub.task.domain.Task;
 import ru.eltex.producthub.task.domain.TaskMessage;
+import ru.eltex.producthub.task.event.BoardMessagePosted;
+import ru.eltex.producthub.task.event.TaskCommented;
 import ru.eltex.producthub.task.repo.TaskBoardRepository;
 import ru.eltex.producthub.task.repo.TaskMessageRepository;
 import ru.eltex.producthub.task.repo.TaskRepository;
 
 /**
  * Чат своих досок: общий чат доски и обсуждение внутри карточки. Читают и пишут только участники доски.
- * На системной доске "Входящие запросы" чата нет. Удалить сообщение может автор или владелец доски (мягко).
+ * На системной доске "Входящие запросы" чата нет. Удалить сообщение может только его автор (мягко): в ленте остается пометка "сообщение удалено".
  */
 @Service
 public class BoardChatService {
@@ -35,9 +40,11 @@ public class BoardChatService {
     private final TaskBoardRepository boards;
     private final TaskRepository tasks;
     private final UserRepository users;
+    private final ApplicationEventPublisher events;
 
     public BoardChatService(TaskMessageRepository messages, TaskBoardRepository boards, TaskRepository tasks,
-                            UserRepository users) {
+                            UserRepository users, ApplicationEventPublisher events) {
+        this.events = events;
         this.messages = messages;
         this.boards = boards;
         this.tasks = tasks;
@@ -45,7 +52,7 @@ public class BoardChatService {
     }
 
     public record ChatMessage(Long id, Long authorId, String author, String body, LocalDateTime at, boolean mine,
-                              boolean canDelete) {
+                              boolean canDelete, boolean deleted) {
     }
 
     /** Где находится сообщение: нужно, чтобы после удаления показать нужный чат. */
@@ -68,13 +75,13 @@ public class BoardChatService {
     }
 
     private List<ChatMessage> toView(List<TaskMessage> newestFirst, Long boardId, HubUserDetails user) {
-        boolean owner = boards.isOwner(boardId, user.getId());
         List<TaskMessage> ordered = new ArrayList<>(newestFirst);
         Collections.reverse(ordered);
         return ordered.stream().map(m -> {
             boolean mine = m.getAuthor().getId().equals(user.getId());
-            return new ChatMessage(m.getId(), m.getAuthor().getId(), m.getAuthor().getFullName(), m.getBody(),
-                    m.getCreatedAt(), mine, mine || owner);
+            boolean gone = m.isDeleted();
+            return new ChatMessage(m.getId(), m.getAuthor().getId(), m.getAuthor().getFullName(),
+                    gone ? "" : m.getBody(), m.getCreatedAt(), mine, mine && !gone, gone);
         }).toList();
     }
 
@@ -105,6 +112,22 @@ public class BoardChatService {
             body = body.substring(0, MAX_LENGTH);
         }
         messages.save(new TaskMessage(board, taskId, users.getReferenceById(user.getId()), body));
+        publishPosted(board, taskId, body, user);
+    }
+
+    /** Сообщает модулю уведомлений о новом сообщении: в карточке - исполнителю и автору, в чате доски - участникам. */
+    private void publishPosted(Long boardId, Long taskId, String body, HubUserDetails user) {
+        if (taskId != null) {
+            tasks.findDetailed(taskId).ifPresent(t -> {
+                Set<Long> participants = new java.util.HashSet<>();
+                participants.add(t.getAssignee().getId());
+                users.findByLogin(t.getCreatedBy()).ifPresent(u -> participants.add(u.getId()));
+                events.publishEvent(new TaskCommented(t.getId(), t.getTitle(), user.getId(), body, participants));
+            });
+        } else {
+            boards.findActiveWithMembers(boardId).ifPresent(b -> events.publishEvent(new BoardMessagePosted(b.getId(),
+                    b.getName(), user.getId(), body, b.getMembers().stream().map(u -> u.getId()).collect(Collectors.toSet()))));
+        }
     }
 
     /** Мягкое удаление; возвращает, из какого чата сообщение, чтобы его перерисовать. */
@@ -112,8 +135,8 @@ public class BoardChatService {
     public Scope delete(Long messageId, HubUserDetails user) {
         TaskMessage m = messages.findWithAuthor(messageId).orElseThrow(() -> new TaskNotFoundException(messageId));
         requireMember(m.getBoardId(), user);
-        if (!m.getAuthor().getId().equals(user.getId()) && !boards.isOwner(m.getBoardId(), user.getId())) {
-            throw new AccessDeniedException("Удалить сообщение может автор или владелец доски");
+        if (!m.getAuthor().getId().equals(user.getId())) {
+            throw new AccessDeniedException("Удалить сообщение может только его автор");
         }
         m.markDeleted();
         return new Scope(m.getBoardId(), m.getTaskId());

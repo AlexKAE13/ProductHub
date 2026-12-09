@@ -52,6 +52,10 @@ public class Task {
     @Column(name = "due_date")
     private LocalDate dueDate;
 
+    /** BEFORE - выполнить до даты, ON_DAY - в этот день. */
+    @Column(name = "due_mode", nullable = false, length = 10)
+    private String dueMode = "BEFORE";
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private TaskPriority priority = TaskPriority.NORMAL;
@@ -192,6 +196,14 @@ public class Task {
 
     public LocalDate getDueDate() {
         return dueDate;
+    }
+
+    public String getDueMode() {
+        return dueMode;
+    }
+
+    public void setDueMode(String dueMode) {
+        this.dueMode = "ON_DAY".equals(dueMode) ? "ON_DAY" : "BEFORE";
     }
 
     public void setDueDate(LocalDate dueDate) {

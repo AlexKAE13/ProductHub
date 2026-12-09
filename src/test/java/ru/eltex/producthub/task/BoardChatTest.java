@@ -112,18 +112,23 @@ class BoardChatTest {
     }
 
     @Test
-    void deleteByAuthorOrOwnerOnly() {
+    void deleteByAuthorOnlyAndTombstoneStays() {
         Long id = boardWithRnd();
         chat.post(id, null, "от участника", rnd);
         chat.post(id, null, "от владельца", sales);
         var forRnd = chat.boardMessages(id, rnd);
         assertTrue(forRnd.get(0).canDelete(), "свое можно удалить");
         assertFalse(forRnd.get(1).canDelete(), "чужое участнику нельзя");
-        assertTrue(chat.boardMessages(id, sales).get(0).canDelete(), "владелец удаляет любое");
+        assertFalse(chat.boardMessages(id, sales).get(0).canDelete(), "владелец чужие не удаляет");
         assertThrows(AccessDeniedException.class, () -> chat.delete(forRnd.get(1).id(), rnd));
         assertThrows(AccessDeniedException.class, () -> chat.delete(forRnd.get(0).id(), head));
-        chat.delete(forRnd.get(0).id(), sales);
-        assertEquals(1, chat.boardMessages(id, sales).size());
+        assertThrows(AccessDeniedException.class, () -> chat.delete(forRnd.get(0).id(), sales));
+        chat.delete(forRnd.get(0).id(), rnd);
+        var after = chat.boardMessages(id, sales);
+        assertEquals(2, after.size(), "удаленное остается в ленте");
+        assertTrue(after.get(0).deleted());
+        assertEquals("", after.get(0).body());
+        assertFalse(after.get(0).canDelete());
     }
 
     // ---------------------------------------------------------- чат карточки

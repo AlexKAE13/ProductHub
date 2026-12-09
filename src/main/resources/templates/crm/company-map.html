@@ -3,7 +3,7 @@
 <body>
 <section class="scheme-builder crm-company-map" id="scheme-builder" th:fragment="editor" th:with="crmMap=${true}"
          th:attr="data-drawing-url=@{/js/scheme-drawing.js},data-storage-url=@{/js/crm-company-map.js},
-                  data-company-mode=${companyTab == 'people' ? 'people' : 'organization'},
+                  data-company-mode=${companyTab == 'people' ? 'people' : 'organization'},data-company-name=${company.name},
                   data-editing=${editing},data-saved-url=@{/crm/companies/{id}/maps/{kind}(id=${company.id},kind=${companyTab == 'people' ? 'PEOPLE' : 'STRUCTURE'})},
                   data-deal-url=@{/crm/deals},data-site-url=@{/crm/deals(company=${company.id})}">
     <div class="actions crm-map-context">

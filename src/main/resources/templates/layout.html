@@ -34,6 +34,8 @@
     <script th:src="@{/js/modern.js}" th:if="${look.modern}" defer></script>
     <script th:src="@{/js/controls.js}" th:if="${look.modern}" defer></script>
     <script th:src="@{/js/list-toolbar.js}" defer></script>
+    <script th:src="@{/js/toast.js}" defer></script>
+    <script th:src="@{/js/notifications.js}" defer></script>
 </head>
 <body th:class="${@currentSettings.get().bodyClasses()}" th:attr="data-view=${pageView},data-route=${pageRoute}">
 <script>(function () { var b = document.body; if (b.classList.contains('layout-side') && window.innerWidth < 1100 && !b.classList.contains('sidebar-collapsed')) { b.classList.add('sidebar-collapsed'); b.dataset.autoCollapsed = '1'; } })();</script>
@@ -138,11 +140,12 @@
             <a class="brand" th:href="@{/}" th:text="#{app.name}">Product HUB</a>
             <nav class="menu" th:replace="~{:: menu}"></nav>
             <div class="hub-search" th:replace="~{:: search-box}"></div>
+            <div class="notif" th:replace="~{notifications/bell :: bell}"></div>
             <div class="user" th:replace="~{:: user-area}"></div>
             <button type="button" class="theme-toggle" th:replace="~{:: theme-toggle}"></button>
         </header>
 
-        <div class="searchbar" th:if="${cfg.side}" sec:authorize="isAuthenticated()"><div class="hub-search" th:replace="~{:: search-box}"></div></div>
+        <div class="searchbar" th:if="${cfg.side}" sec:authorize="isAuthenticated()"><div class="hub-search" th:replace="~{:: search-box}"></div><div class="notif" th:replace="~{notifications/bell :: bell}"></div></div>
 
         <main class="content" th:replace="${content}">
             <p>Содержимое страницы</p>
@@ -156,6 +159,9 @@
         </footer>
     </div>
 </div>
+<!-- Тосты об успешных действиях (toast.js): текст после переадресации приходит флеш-атрибутом toast -->
+<div id="hub-toasts" class="hub-toasts" role="status" aria-live="polite" aria-atomic="false"
+     th:attr="data-l-close=#{toast.close},data-initial=${toast != null} ? ${#messages.msg(toast)} : null"></div>
 <!-- Комментарии к интерфейсу: кнопка и панель рисуются скриптом feedback.js, подписи берутся отсюда -->
 <div id="hub-feedback" sec:authorize="hasAnyRole('PRODUCT','SERVICE_CENTER','SALES','RND','HEAD','ADMIN')" hidden
      th:attr="data-can-manage=${#authorization.expression('hasAnyRole(''PRODUCT'',''ADMIN'')')},data-l-resolve=#{feedback.resolve},data-l-reopen=#{feedback.reopen},data-l-button=#{feedback.button},data-l-title=#{feedback.title},data-l-pick=#{feedback.pick},data-l-page=#{feedback.page},

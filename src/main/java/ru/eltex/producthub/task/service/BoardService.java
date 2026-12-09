@@ -115,7 +115,7 @@ public class BoardService {
         }
         User owner = users.findById(user.getId()).orElseThrow();
         TaskBoard b = new TaskBoard(title, blankToNull(description), owner);
-        for (TaskStatus s : TaskStatus.values()) {
+        for (TaskStatus s : DEFAULT_COLUMNS) {
             b.getColumns().put(s, new ColumnStyle(messages.getMessage("taskStatus." + s, null, RU), BoardColor.defaultFor(s)));
         }
         Long id = boards.save(b).getId();
@@ -163,10 +163,10 @@ public class BoardService {
         }
         List<Task> found = queries.board(id, archived, assigneeId, type, filter.sku(), filter.line(), (LocalDateTime) null);
         Map<TaskStatus, List<Task>> columns = new EnumMap<>(TaskStatus.class);
-        for (TaskStatus s : TaskStatus.values()) {
+        for (TaskStatus s : info.titles().keySet()) {
             columns.put(s, new ArrayList<>());
         }
-        found.forEach(t -> columns.get(t.getStatus()).add(t));
+        found.forEach(t -> columns.computeIfAbsent(t.getStatus(), k -> new ArrayList<>()).add(t));
         return new Board(columns, true, true, id, info.name(), info.titles(), info.colors(), !archived);
     }
 
@@ -197,9 +197,11 @@ public class BoardService {
             errors.put("description", "validation.tooLong");
         }
         Map<TaskStatus, ColumnStyle> styles = new EnumMap<>(TaskStatus.class);
-        for (TaskStatus s : TaskStatus.values()) {
-            String t = clean(titles.get(s));
-            String c = colors.get(s);
+        for (TaskStatus s : b.getColumns().keySet()) {
+            ColumnStyle current = b.getColumns().get(s);
+            // колонка не пришла в форме - оставляем как есть
+            String t = clean(titles.containsKey(s) ? titles.get(s) : current.getTitle());
+            String c = colors.containsKey(s) ? colors.get(s) : current.getColor();
             if (t.isEmpty()) {
                 errors.put("title." + s, "validation.required");
             }
@@ -214,7 +216,7 @@ public class BoardService {
         String newName = title.length() > 120 ? title.substring(0, 120) : title;
         String oldName = b.getName();
         List<String> changes = new ArrayList<>();
-        for (TaskStatus st : TaskStatus.values()) {
+        for (TaskStatus st : styles.keySet()) {
             ColumnStyle was = b.getColumns().get(st);
             ColumnStyle now = styles.get(st);
             if (was == null) {
@@ -239,6 +241,34 @@ public class BoardService {
         if (!changes.isEmpty()) {
             activity.record(id, null, user.getId(), BoardActivity.COLUMNS_CHANGED, null, String.join("; ", changes), null);
         }
+    }
+
+    /** Добавляет пустую колонку перед "Закрыто" (до 10 колонок всего). Только владелец. */
+    @Transactional
+    public void addColumn(Long id, HubUserDetails user) {
+        TaskBoard b = loadOwned(id, user);
+        if (b.getColumns().size() >= TaskStatus.MAX_COLUMNS) {
+            throw new FormValidationException(Map.of("columns", "boards.columns.max"));
+        }
+        TaskStatus free = TaskStatus.displayOrder().stream().filter(s -> s.isExtra() && !b.getColumns().containsKey(s))
+                .findFirst().orElseThrow(() -> new FormValidationException(Map.of("columns", "boards.columns.max")));
+        String title = messages.getMessage("boards.columns.newTitle", null, RU);
+        b.getColumns().put(free, new ColumnStyle(title, BoardColor.defaultFor(free)));
+        activity.record(id, null, user.getId(), BoardActivity.COLUMNS_CHANGED, null, "+ «" + title + "»", null);
+    }
+
+    /** Убирает дополнительную колонку, если в ней нет карточек (в том числе архивных). Основные четыре не удаляются. */
+    @Transactional
+    public void removeColumn(Long id, TaskStatus status, HubUserDetails user) {
+        TaskBoard b = loadOwned(id, user);
+        if (!status.isExtra() || !b.getColumns().containsKey(status)) {
+            throw new FormValidationException(Map.of("columns", "boards.columns.fixed"));
+        }
+        if (tasks.countByBoardIdAndStatus(id, status) > 0) {
+            throw new FormValidationException(Map.of("columns", "boards.columns.notEmpty"));
+        }
+        ColumnStyle was = b.getColumns().remove(status);
+        activity.record(id, null, user.getId(), BoardActivity.COLUMNS_CHANGED, null, "- «" + was.getTitle() + "»", null);
     }
 
     @Transactional
@@ -275,6 +305,9 @@ public class BoardService {
     }
 
     /** Длины колонок task_board.name и task_board.description (V17). */
+    /** Колонки новой доски: пять, пятая - "Согласование" перед "Закрыто". */
+    private static final List<TaskStatus> DEFAULT_COLUMNS = List.of(TaskStatus.NEW, TaskStatus.IN_PROGRESS,
+            TaskStatus.REVIEW, TaskStatus.EXTRA_1, TaskStatus.DONE);
     private static final int NAME_MAX = 120;
     private static final int DESCRIPTION_MAX = 500;
 

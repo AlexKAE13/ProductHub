@@ -1,0 +1,52 @@
+<!-- Колокольчик уведомлений в шапке. Подключается из layout.html. -->
+<div xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+     th:fragment="bell" class="notif" sec:authorize="hasAnyRole('PRODUCT','SERVICE_CENTER','SALES','RND','HEAD','ADMIN')">
+    <button type="button" class="hub-icon-button notif-bell" id="notifBell" aria-expanded="false" aria-controls="notifPanel"
+            th:aria-label="#{notify.title}" th:title="#{notify.title}"
+            th:hx-get="@{/notifications/panel}" hx-target="#notifPanel" hx-swap="innerHTML" hx-trigger="click">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+        <span th:replace="~{notifications/bell :: badge}"></span>
+    </button>
+    <div class="notif-panel" id="notifPanel" hidden role="region" th:aria-label="#{notify.title}"></div>
+</div>
+
+<!-- Счетчик непрочитанных: сам себя обновляет раз в 30 секунд -->
+<span xmlns:th="http://www.thymeleaf.org" th:fragment="badge" id="notifBadge" class="notif-count"
+      th:with="n=${@notificationUi.unread()}"
+      th:hx-get="@{/notifications/badge}" hx-trigger="every 30s, notif-refresh" hx-target="this" hx-swap="outerHTML" th:attr="data-count=${n}">
+    <span class="badge" th:if="${n > 0}" th:text="${n > 99} ? '99+' : ${n}" aria-hidden="true">1</span>
+    <span class="sr-only" th:if="${n > 0}" th:text="#{notify.unreadCount(${n})}">непрочитанных: 1</span>
+</span>
+
+<!-- Выпадающий список последних уведомлений -->
+<div xmlns:th="http://www.thymeleaf.org" th:fragment="panel" class="notif-panel-body">
+    <div class="notif-head">
+        <b th:text="#{notify.title}">Уведомления</b>
+        <button type="button" class="link" th:if="${#lists.size(items) > 0}" th:hx-post="@{/notifications/read-all}"
+                hx-target="#notifPanel" hx-swap="innerHTML" th:text="#{notify.readAll}">Прочитать все</button>
+    </div>
+    <p class="muted notif-empty" th:if="${#lists.isEmpty(items)}" th:text="#{notify.empty}">Уведомлений пока нет.</p>
+    <ul class="notif-list" th:unless="${#lists.isEmpty(items)}">
+        <th:block th:each="n : ${items}"><li th:replace="~{notifications/bell :: item(${n})}"></li></th:block>
+    </ul>
+    <div class="notif-foot">
+        <a th:href="@{/notifications}" th:text="#{notify.all}">Все уведомления</a>
+        <a th:href="@{/notifications/settings}" th:text="#{notify.settings}">Настройки</a>
+    </div>
+</div>
+
+<!-- Одно уведомление (общая разметка для колокольчика и страницы списка) -->
+<li xmlns:th="http://www.thymeleaf.org" th:fragment="item(n)" class="notif-item" th:classappend="${n.unread()} ? 'unread'">
+    <a th:href="@{'/notifications/' + ${n.id()} + '/open'}">
+        <span class="notif-type">
+            <span class="sr-only" th:if="${n.unread()}" th:text="#{notify.new}">Новое.</span>
+            <span th:text="${n.type() != null} ? #{'notify.type.' + ${n.type()}} : ''">Тип</span>
+        </span>
+        <b class="notif-title" th:text="${n.title()}">Заголовок</b>
+        <span class="notif-summary" th:if="${!#strings.isEmpty(n.summary())}" th:text="${n.summary()}">Что изменилось</span>
+        <span class="notif-meta">
+            <time th:datetime="${n.createdAt()}" th:text="${#temporals.format(n.createdAt(), 'dd.MM.yyyy HH:mm')}">01.01 10:00</time>
+            <span th:if="${n.actorName() != null}" th:text="' · ' + ${n.actorName()}"> · Автор</span>
+        </span>
+    </a>
+</li>

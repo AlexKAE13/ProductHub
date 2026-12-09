@@ -8,6 +8,7 @@ public class TaskForm {
     private String type = "MANUAL";
     private Long assigneeId;
     private String dueDate;
+    private String dueMode = "BEFORE";
     private String priority = "NORMAL";
     private String sku;
     private Long boardId;
@@ -42,6 +43,14 @@ public class TaskForm {
 
     public void setAssigneeId(Long assigneeId) {
         this.assigneeId = assigneeId;
+    }
+
+    public String getDueMode() {
+        return dueMode;
+    }
+
+    public void setDueMode(String dueMode) {
+        this.dueMode = dueMode;
     }
 
     public String getDueDate() {

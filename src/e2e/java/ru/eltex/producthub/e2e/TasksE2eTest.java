@@ -54,4 +54,50 @@ class TasksE2eTest extends E2eBase {
         r = page.navigate(url("/tasks/abc"));
         assertTrue(r.status() >= 400 && r.status() < 500, "id-текст: " + r.status());
     }
+
+    @Test
+    void filterButtonSitsInTabsRowAndPanelStaysOnScreen() {
+        loginAs("product");
+        open("/tasks");
+        Locator summary = page.locator("nav.task-tabs > form#filters .list-filter-menu > summary");
+        assertThat(summary).isVisible();
+        var viewport = page.viewportSize();
+        var box = summary.boundingBox();
+        assertTrue(box.x + box.width > viewport.width - 80, "кнопка фильтров у правого края: " + box.x);
+        summary.click();
+        var panel = page.locator(".list-filter-panel").boundingBox();
+        assertTrue(panel.x >= 0 && panel.x + panel.width <= viewport.width + 1, "панель фильтров целиком на экране: " + panel.x);
+    }
+
+    @Test
+    void newBoardHasFiveColumnsAndOwnerAddsMore() {
+        loginAs("sales");
+        open("/boards");
+        String name = "E2E колонки " + System.nanoTime();
+        page.fill("input[name=name]", name);
+        page.locator("form[action='/boards'] button[type=submit]").first().click();
+        page.waitForURL("**/boards/*");
+        assertThat(page.locator(".kanban .column")).hasCount(5);
+        String boardPath = java.net.URI.create(page.url()).getPath();
+        open(boardPath + "/settings");
+        page.locator("#columns form[action$='/columns'] button").click();
+        page.waitForLoadState();
+        open(boardPath);
+        assertThat(page.locator(".kanban .column")).hasCount(6);
+    }
+
+    @Test
+    void schemeBuilderWarnsBeforeLeavingWithUnsavedChanges() {
+        loginAs("product");
+        open("/scheme-builder");
+        page.locator("#scheme-add-block").click();
+        page.fill("#scheme-name", "Несохраненный блок");
+        page.locator("#scheme-block-form button[type=submit]").click();
+        // confirm подменяем: считаем вопросы и отвечаем "остаться"
+        page.evaluate("() => { window.__asked = 0; window.confirm = () => { window.__asked++; return false; }; }");
+        page.locator("aside a[href='/tasks'], nav a[href='/tasks']").first().click();
+        page.waitForTimeout(500);
+        assertEquals(1, ((Number) page.evaluate("() => window.__asked")).intValue(), "спросили про несохраненные изменения");
+        assertTrue(page.url().contains("/scheme-builder"), "остались на схеме: " + page.url());
+    }
 }
