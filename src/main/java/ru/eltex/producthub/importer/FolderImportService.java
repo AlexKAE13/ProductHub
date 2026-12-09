@@ -137,9 +137,14 @@ public class FolderImportService {
         try {
             Path staging = Path.of(fileProps.dir()).toAbsolutePath().resolve("staging").resolve(UUID.randomUUID().toString());
             Files.createDirectories(staging);
+            // одинаковые имена в одной загрузке не затирают друг друга: второй файл кладется в подпапку "2" и т.д.
+            Map<String, Integer> seenNames = new HashMap<>();
             for (MultipartFile f : real) {
                 String name = ru.eltex.producthub.artifact.service.IncomingFile.safeName(f.getOriginalFilename(), "file");
-                Path target = staging.resolve(name);
+                int copy = seenNames.merge(name.toLowerCase(java.util.Locale.ROOT), 1, Integer::sum);
+                Path dir = copy == 1 ? staging : staging.resolve(String.valueOf(copy));
+                Files.createDirectories(dir);
+                Path target = dir.resolve(name);
                 try (InputStream in = f.getInputStream()) {
                     Files.copy(in, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                 }
@@ -165,6 +170,10 @@ public class FolderImportService {
         for (Path path : all) {
             String name = path.getFileName().toString();
             String rel = root.relativize(path).toString();
+            if (staging != null && !path.getParent().equals(root)) {
+                // копия с тем же именем из одной загрузки: "имя.pdf (2)"
+                rel = name + " (" + path.getParent().getFileName() + ")";
+            }
             long size;
             try {
                 size = Files.size(path);
@@ -197,15 +206,139 @@ public class FolderImportService {
             Candidate main = pickMain(group);
             Candidate preview = main.parsed().ext().equals("pdf") ? null
                     : group.stream().filter(c -> c != main && c.parsed().ext().equals("pdf")).findFirst().orElse(null);
+            PlanRow mainRow = row(main, preview, skuByKey, lineByKey, defaultOwner);
+            plan.getRows().add(mainRow);
+            // остальные файлы с тем же именем не пропадают: точная копия уходит в "пропущенные" с причиной,
+            // другой файл становится отдельной строкой, и если язык совпадает, строка помечается как дубль
             for (Candidate c : group) {
-                if (c != main && c != preview) {
-                    plan.getSkipped().add(new SkippedFile(c.relative(), "дубль имени, основным выбран " + main.relative()));
+                if (c == main || c == preview) {
+                    continue;
+                }
+                PlanFile pf = planFile(c, FileRole.MAIN);
+                boolean sameContent = mainRow.getFiles().stream().anyMatch(f -> f.sha256().equals(pf.sha256()));
+                if (sameContent) {
+                    plan.getSkipped().add(new SkippedFile(c.relative(), "точная копия файла " + main.relative()));
+                } else {
+                    plan.getRows().add(row(c, null, skuByKey, lineByKey, defaultOwner));
                 }
             }
-            plan.getRows().add(row(main, preview, skuByKey, lineByKey, defaultOwner));
         }
+        refreshMatches(plan);
         store.put(plan);
         return plan;
+    }
+
+    // ------------------------------------------------------------------ дубли и новые версии
+
+    /**
+     * Пересчитывает, что будет с каждой строкой: новая версия существующего материала или новый материал,
+     * и помечает дубли внутри самой загрузки. Вызывается после сканирования, после подсказок из карточки SKU
+     * и после правок в предпросмотре (пользователь мог поменять язык, название, тип или SKU).
+     *
+     * <p>Один материал = одно сочетание (SKU, название, язык) одного типа. Файл с тем же названием, но другим языком -
+     * отдельный материал. Тот же язык - новая версия существующего материала (с явной пометкой) или, внутри одной
+     * загрузки, конфликт, который нужно разрешить в предпросмотре: молча ничего не затирается.
+     */
+    void refreshMatches(ImportPlan plan) {
+        for (PlanRow row : plan.getRows()) {
+            if (row.getAction() != PlanRow.Action.SKIP) {
+                matchExisting(row);
+            }
+        }
+        markConflicts(plan);
+    }
+
+    private void matchExisting(PlanRow row) {
+        row.setAction(PlanRow.Action.CREATE);
+        row.setExistingId(null);
+        row.setNote(null);
+        Language language = parse(Language.class, row.getLanguage());
+        Long typeId = types.byName(row.getType()).map(ArtifactType::getId).orElse(null);
+        if (language == null || typeId == null) {
+            return;
+        }
+        // 1) материал, загруженный раньше из файла с таким же именем и тем же языком
+        String key = keyFor(row);
+        List<Long> byKey = artifacts.findIdsBySourceKeyAndType(key, typeId);
+        if (!byKey.isEmpty()) {
+            row.setAction(PlanRow.Action.NEW_VERSION);
+            row.setExistingId(byKey.get(0));
+            row.setNote("материал уже есть (№" + byKey.get(0) + ", " + languageLabel(language)
+                    + "), файл изменился: будет новая версия");
+            return;
+        }
+        // 2) материал с тем же названием и языком у того же SKU (например, созданный вручную)
+        List<String> models = normalizedSkus(row.getSkus());
+        if (!models.isEmpty() && row.getTitle() != null && !row.getTitle().isBlank()) {
+            List<Long> byTitle = artifacts.findIdsByTitleLanguageTypeAndSkus(row.getTitle().trim(), language, typeId, models);
+            if (!byTitle.isEmpty()) {
+                row.setAction(PlanRow.Action.NEW_VERSION);
+                row.setExistingId(byTitle.get(0));
+                row.setNote("у этого SKU уже есть «" + row.getTitle().trim() + "» (" + languageLabel(language) + ", №"
+                        + byTitle.get(0) + "): будет новая версия, прежняя останется в истории. "
+                        + "Нужен отдельный материал - выберите другой язык");
+                return;
+            }
+        }
+        if (!artifacts.findBySourceKey(key).isEmpty()) {
+            row.setNote("материал с таким именем есть, но другого типа: создается отдельный");
+        }
+    }
+
+    private void markConflicts(ImportPlan plan) {
+        Map<String, Integer> byIdentity = new HashMap<>();
+        Map<Long, Integer> byTarget = new HashMap<>();
+        for (int i = 0; i < plan.getRows().size(); i++) {
+            PlanRow row = plan.getRows().get(i);
+            row.setConflict(null);
+            if (row.getAction() == PlanRow.Action.SKIP || !row.isInclude()) {
+                continue;
+            }
+            String identity = (row.getTitle() == null ? "" : row.getTitle().trim().toLowerCase(java.util.Locale.ROOT))
+                    + "|" + row.getLanguage() + "|" + row.getType() + "|" + String.join(",", normalizedSkus(row.getSkus()));
+            Integer first = byIdentity.putIfAbsent(identity, i);
+            if (first != null) {
+                row.setConflict("дубль: в этой загрузке уже есть «" + row.getTitle() + "» с тем же языком ("
+                        + languageLabel(parse(Language.class, row.getLanguage())) + ") - строка " + (first + 1)
+                        + ". Выберите другой язык или снимите галочку");
+                continue;
+            }
+            if (row.getExistingId() != null) {
+                Integer other = byTarget.putIfAbsent(row.getExistingId(), i);
+                if (other != null) {
+                    row.setConflict("дубль: строка " + (other + 1) + " уже обновляет материал №" + row.getExistingId()
+                            + ". Выберите другой язык или снимите галочку");
+                }
+            }
+        }
+    }
+
+    /** Ключ источника: имя файла без языка + выбранный язык (язык мог быть изменен в предпросмотре). */
+    static String keyFor(PlanRow row) {
+        String key = row.getKey();
+        int bar = key.lastIndexOf('|');
+        String base = bar < 0 ? key : key.substring(0, bar);
+        return base + "|" + row.getLanguage();
+    }
+
+    private static List<String> normalizedSkus(String text) {
+        if (text == null || text.isBlank()) {
+            return List.of();
+        }
+        return java.util.Arrays.stream(text.split("[,;\\n]")).map(String::trim).filter(t -> !t.isEmpty())
+                .map(ModelNormalizer::normalize).distinct().sorted().toList();
+    }
+
+    static String languageLabel(Language language) {
+        if (language == null) {
+            return "?";
+        }
+        return switch (language) {
+            case RU -> "RU";
+            case EN -> "EN";
+            case RU_EN -> "RU + EN";
+            case NONE -> "без языка";
+        };
     }
 
     /**
@@ -227,16 +360,9 @@ public class FolderImportService {
             if (typeName != null) {
                 row.setType(typeName);
             }
-            if (row.getAction() == PlanRow.Action.NEW_VERSION && row.getExistingId() != null) {
-                Long wanted = types.byName(row.getType()).map(ArtifactType::getId).orElse(null);
-                boolean sameType = artifacts.findTypeId(row.getExistingId()).map(id -> id.equals(wanted)).orElse(false);
-                if (!sameType) {
-                    row.setAction(PlanRow.Action.CREATE);
-                    row.setExistingId(null);
-                    row.setNote("материал с таким именем есть, но другого типа: создается отдельный");
-                }
-            }
         }
+        // тип и SKU поменялись: заново решаем, новая это версия или отдельный материал (другой тип - всегда отдельный)
+        refreshMatches(plan);
     }
 
     private Candidate pickMain(List<Candidate> group) {
@@ -311,14 +437,8 @@ public class FolderImportService {
             row.setNote("файл уже загружен: " + a.getTitle() + " (№" + a.getId() + ")");
             row.setInclude(false);
         } else {
-            List<Artifact> existing = artifacts.findBySourceKey(parsed.key());
-            if (!existing.isEmpty()) {
-                row.setAction(PlanRow.Action.NEW_VERSION);
-                row.setExistingId(existing.get(0).getId());
-                row.setNote("материал уже есть (№" + existing.get(0).getId() + "), файл изменился: будет новая версия");
-            } else {
-                row.setAction(PlanRow.Action.CREATE);
-            }
+            // новая версия или новый материал решает refreshMatches: это зависит и от правок в предпросмотре
+            row.setAction(PlanRow.Action.CREATE);
             row.setInclude(true);
         }
         return row;
@@ -364,6 +484,8 @@ public class FolderImportService {
                 plan.getRows().get(i).apply(edits.get(i));
             }
         }
+        // после правок (язык, название, тип, SKU) заново определяем новые версии и дубли
+        refreshMatches(plan);
 
         ImportRun run = new ImportRun(dryRun ? KIND_DRY : KIND, user.getUsername());
         List<String> lines = new ArrayList<>();
@@ -379,16 +501,17 @@ public class FolderImportService {
                 lines.add("Пропущено: " + label + (row.getNote() != null ? " - " + row.getNote() : ""));
                 continue;
             }
+            if (row.getConflict() != null) {
+                // дубль с тем же языком внутри загрузки: не загружаем молча поверх, а явно сообщаем
+                errors++;
+                lines.add("ОШИБКА: " + label + " - " + row.getConflict());
+                continue;
+            }
             try {
                 Resolved r = resolve(row, lines);
                 warnings += r.warnings;
-                // файл другого типа никогда не становится новой версией чужого материала (battle card не затирает карточку продукта)
-                if (row.getAction() == PlanRow.Action.NEW_VERSION && row.getExistingId() != null
-                        && !artifacts.findTypeId(row.getExistingId()).map(id -> id.equals(r.type.getId())).orElse(false)) {
-                    row.setAction(PlanRow.Action.CREATE);
-                    row.setExistingId(null);
-                    row.setNote("материал с таким именем есть, но другого типа: создается отдельный");
-                }
+                // файл другого типа никогда не становится новой версией чужого материала: это гарантирует refreshMatches,
+                // который ищет существующий материал только того же типа
                 if (dryRun) {
                     lines.add((row.getAction() == PlanRow.Action.NEW_VERSION ? "Будет новая версия: " : "Будет создан: ")
                             + label + " (" + r.type.getName() + ")");
@@ -413,7 +536,7 @@ public class FolderImportService {
                     lines.add("Новая версия " + added.versionNo() + ": " + label);
                 } else {
                     Artifact a = artifactService.create(new ArtifactDraft(row.getTitle(), row.getDescription(), r.type,
-                            r.language, r.status, r.owner, r.contour, null, r.line, r.skus, r.tags, row.getKey()),
+                            r.language, r.status, r.owner, r.contour, null, r.line, r.skus, r.tags, keyFor(row)),
                             incoming, "импорт: " + plan.getSource(), user);
                     created++;
                     lines.add("Создан №" + a.getId() + ": " + label);

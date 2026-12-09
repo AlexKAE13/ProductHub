@@ -23,6 +23,16 @@ public interface ArtifactRepository extends JpaRepository<Artifact, Long> {
     @Query("select a from Artifact a where a.sourceKey = :key and a.deleted = false")
     List<Artifact> findBySourceKey(@Param("key") String key);
 
+    @Query("select a.id from Artifact a where a.sourceKey = :key and a.type.id = :typeId and a.deleted = false order by a.id")
+    List<Long> findIdsBySourceKeyAndType(@Param("key") String key, @Param("typeId") Long typeId);
+
+    /** Материал с тем же названием, языком и типом у одного из SKU: при загрузке это не новый материал, а новая версия. */
+    @Query("select distinct a.id from Artifact a join a.skus s where a.deleted = false and lower(a.title) = lower(:title) "
+            + "and a.language = :language and a.type.id = :typeId and s.modelNormalized in :models order by a.id")
+    List<Long> findIdsByTitleLanguageTypeAndSkus(@Param("title") String title,
+                                                @Param("language") ru.eltex.producthub.artifact.domain.Language language,
+                                                @Param("typeId") Long typeId, @Param("models") Collection<String> models);
+
     @Query("select a.id, s from Artifact a join a.skus s where a.id in :ids order by s.model")
     List<Object[]> findSkusByArtifactIds(@Param("ids") Collection<Long> ids);
 

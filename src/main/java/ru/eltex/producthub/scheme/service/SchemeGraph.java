@@ -8,7 +8,6 @@ import java.util.Set;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -17,7 +16,7 @@ public record SchemeGraph(@NotNull @Valid Diagram organization, @NotNull @Valid 
 
     private static final String ID = "[1-9][0-9]{0,14}";
     private static final Set<String> ORGANIZATION_KINDS = Set.of(
-            "head", "branch", "office", "site", "department", "organization", "legal", "partner", "group");
+            "", "head", "branch", "office", "site", "department", "organization", "legal", "partner", "group");
     private static final double MAX_COORDINATE = 1_000_000;
 
     public record Diagram(
@@ -27,8 +26,8 @@ public record SchemeGraph(@NotNull @Valid Diagram organization, @NotNull @Valid 
 
     public record Block(
             @NotNull @Pattern(regexp = ID) String id,
-            @NotBlank @Size(max = 20) String kind,
-            @NotBlank @Size(max = 160) String title,
+            @NotNull @Size(max = 20) String kind,
+            @NotNull @Size(max = 160) String title,
             @NotNull @Size(max = 160) String detail,
             @NotNull @Pattern(regexp = "(?:" + ID + ")?") String group,
             @NotNull @Pattern(regexp = "(?:" + ID + ")?") String unit,
@@ -91,7 +90,7 @@ public record SchemeGraph(@NotNull @Valid Diagram organization, @NotNull @Valid 
 
     private static boolean validBlock(Block block, Map<String, String> units, boolean people) {
         if (people) {
-            return "person".equals(block.kind) && block.group.isEmpty()
+            return "person".equals(block.kind) && !block.title.isBlank() && block.group.isEmpty()
                     && (block.unit.isEmpty() || (units.containsKey(block.unit) && !"group".equals(units.get(block.unit))
                     && block.manualUnit.isEmpty()));
         }

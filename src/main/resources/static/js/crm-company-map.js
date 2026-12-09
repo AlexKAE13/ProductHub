@@ -11,6 +11,7 @@ export function setupSchemeStorage(root, messages, readGraph, restoreGraph, edit
     const listButton = get('view');
     const details = get('view-dialog');
     let detailTrigger;
+    const titleOf = block => block.title || messages.untitled;
     get('view-close').addEventListener('click', () => {
         details.hidden = true;
         if (detailTrigger?.isConnected) detailTrigger.focus();
@@ -274,10 +275,10 @@ export function setupSchemeStorage(root, messages, readGraph, restoreGraph, edit
             return sourceField.value || null;
         },
         viewBlock(block, unit) {
-            showDetails(block.title, [displayDetail(block), unit].filter(Boolean).join(' · '), block.source, block);
+            showDetails(block.title || messages.untitled, [displayDetail(block), unit].filter(Boolean).join(' · '), block.source, block);
         },
         viewLink(link, blocks) {
-            showDetails(blocks.get(link.from).title + ' → ' + blocks.get(link.to).title, link.label);
+            showDetails(titleOf(blocks.get(link.from)) + ' → ' + titleOf(blocks.get(link.to)), link.label);
         },
         forDisplay(diagram) {
             return { ...diagram, blocks: new Map([...diagram.blocks].map(([id, block]) =>
@@ -291,7 +292,7 @@ export function setupSchemeStorage(root, messages, readGraph, restoreGraph, edit
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.className = 'link-btn';
-                button.textContent = block.title;
+                button.textContent = titleOf(block);
                 button.onclick = () => openBlock(block.kind, block);
                 row.insertCell().append(button);
                 row.insertCell().textContent = [displayDetail(block), unitName(block), block.email, block.phone]
@@ -301,7 +302,7 @@ export function setupSchemeStorage(root, messages, readGraph, restoreGraph, edit
             get('list-links').replaceChildren(...[...diagram.links.values()].map(link => {
                 const li = document.createElement('li');
                 const { blocks } = diagram;
-                const route = blocks.get(link.from).title + ' → ' + blocks.get(link.to).title;
+                const route = titleOf(blocks.get(link.from)) + ' → ' + titleOf(blocks.get(link.to));
                 li.textContent = [route, link.label].filter(Boolean).join(' · ');
                 return li;
             }));

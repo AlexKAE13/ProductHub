@@ -348,6 +348,38 @@ class CrmCompaniesTest {
 
     @Test
     @WithUserDetails("sales")
+    void structureBlocksMayHaveNoTypeOrTitleButPeopleNeedAName() throws Exception {
+        long id = company("Северный Контур (демо)");
+        String maps = "/crm/companies/" + id + "/maps/";
+        // Блок без типа и без названия, группа без названия и связь без подписи (комментарий №3 из выгрузки 09.12).
+        String structure = """
+                {"version":0,"diagram":{"blocks":[
+                  {"id":"1","kind":"","title":"","detail":"","group":"","unit":"","manualUnit":"","x":30,"y":40},
+                  {"id":"2","kind":"group","title":"","detail":"","group":"","unit":"","manualUnit":"","x":30,"y":240},
+                  {"id":"3","kind":"","title":"СФО","detail":"","group":"2","unit":"","manualUnit":"","x":50,"y":300}],
+                  "links":[{"id":"4","from":"1","to":"2","label":""}]}}
+                """;
+        mvc.perform(put(maps + "STRUCTURE").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(structure))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.version").value(1));
+        mvc.perform(get(maps + "STRUCTURE")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.diagram.blocks[0].kind").value(""))
+                .andExpect(jsonPath("$.diagram.blocks[0].title").value(""))
+                .andExpect(jsonPath("$.diagram.links[0].to").value("2"));
+        mvc.perform(put(maps + "STRUCTURE").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content(structure.replace("\"version\":0", "\"version\":1").replace("\"kind\":\"\",\"title\":\"\"",
+                                "\"kind\":\"unknown\",\"title\":\"\"")))
+                .andExpect(status().isBadRequest());
+        String nameless = """
+                {"version":0,"diagram":{"blocks":[
+                  {"id":"1","kind":"person","title":" ","detail":"","group":"","unit":"","manualUnit":"","x":30,"y":40}],
+                  "links":[]}}
+                """;
+        mvc.perform(put(maps + "PEOPLE").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(nameless))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithUserDetails("sales")
     void structureShowsOnlyAccessibleDealsEvenOnTheSameSite() throws Exception {
         long id = company("Северный Контур (демо)");
         long site = db.queryForObject("select min(id) from crm_site where company_id = ?", Long.class, id);
