@@ -36,13 +36,13 @@ public class CrmAccess {
 
     private Optional<Scope> scope(HubUserDetails user) {
         if (user == null || user.getId() == null
-                || !(user.getRoles().contains(Role.SALES) || user.getRoles().contains(Role.HEAD))) {
+                || !(user.getRoles().contains(Role.SALES) || leads(user))) {
             return Optional.empty();
         }
-        boolean head = user.getRoles().contains(Role.HEAD);
+        boolean head = leads(user);
         Optional<Scope> scope = repo.scope(user.getId());
         // Роли SALES и HEAD приходят из LDAP. Если задана общая команда, участник появляется при первом входе,
-        // а признак руководителя следует за ролью HEAD.
+        // а признак руководителя следует за ролями HEAD и PRODUCT.
         if (!defaultTeam.isEmpty() && (scope.isEmpty() || scope.get().leading() != head)) {
             try {
                 repo.ensureMember(user.getId(), defaultTeam, head);
@@ -51,6 +51,11 @@ public class CrmAccess {
             }
             scope = repo.scope(user.getId());
         }
-        return scope.filter(s -> user.getRoles().contains(s.leading() ? Role.HEAD : Role.SALES));
+        return scope.filter(s -> s.leading() ? leads(user) : user.getRoles().contains(Role.SALES));
+    }
+
+    /** Руководитель продаж и продакт-менеджер видят все компании и сделки команды, как руководитель. */
+    private static boolean leads(HubUserDetails user) {
+        return user.getRoles().contains(Role.HEAD) || user.getRoles().contains(Role.PRODUCT);
     }
 }

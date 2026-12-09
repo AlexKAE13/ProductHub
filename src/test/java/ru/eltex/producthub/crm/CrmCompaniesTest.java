@@ -95,10 +95,19 @@ class CrmCompaniesTest {
     }
 
     @Test
-    @WithUserDetails("product")
+    @WithUserDetails("service")
     void internalHubRoleDoesNotGrantCrmAccess() throws Exception {
         mvc.perform(get("/")).andExpect(status().isOk()).andExpect(content().string(not(containsString("href=\"/crm\""))));
         mvc.perform(get("/crm")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithUserDetails("product")
+    void productManagerSeesCrmAsTeamLead() throws Exception {
+        mvc.perform(get("/")).andExpect(status().isOk()).andExpect(content().string(containsString("href=\"/crm\"")));
+        mvc.perform(get("/crm/companies")).andExpect(status().isOk());
+        mvc.perform(get("/crm/deals")).andExpect(status().isOk());
+        assertEquals("sales:true", member(Long.parseLong(user("product"))));
     }
 
     @Test
