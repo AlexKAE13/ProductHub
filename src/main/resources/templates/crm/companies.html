@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title th:text="#{crm.companies}"></title></head>
+<body>
+<main class="content wide crm-content" th:with="crmSection='companies'">
+    <div class="page-head" th:with="active=${filter.activeCount()}">
+        <h1 th:text="#{crm.companies}"></h1>
+        <div class="crm-company-action">
+            <a class="btn primary" id="crm-company-add" th:if="${active == 0}"
+               th:href="@{/crm/companies/new(from=${listAddress})}" th:text="#{crm.company.new}"></a>
+            <form th:if="${active > 0}" id="crm-company-reset" th:action="@{/crm/companies#crm-company-filters-toggle}" method="get">
+                <input type="hidden" name="q" th:value="${filter.q}">
+                <input type="hidden" name="descending" th:if="${descending}" value="true">
+                <button class="btn" type="submit" th:text="#{crm.filters.reset}"></button>
+            </form>
+        </div>
+    </div>
+    <div class="crm-list-toolbar" th:with="active=${filter.activeCount()}">
+        <nav th:replace="~{crm/navigation :: links}"></nav>
+        <form class="crm-list-search" th:action="@{/crm/companies}" method="get"
+              th:attr="hx-get=@{/crm/companies}"
+              hx-trigger="input changed delay:300ms from:#crm-company-query, submit"
+              hx-target="#crm-company-results" hx-swap="outerHTML" hx-replace-url="true" hx-sync="this:replace">
+            <input id="crm-company-query" type="search" name="q" th:value="${filter.q}" maxlength="200"
+                   th:placeholder="#{crm.search.placeholder}" th:aria-label="#{crm.search.accessible}">
+            <input type="hidden" name="region" th:if="${!filter.region.isEmpty()}" th:value="${filter.region}">
+            <input type="hidden" name="industry" th:if="${!filter.industry.isEmpty()}" th:value="${filter.industry}">
+            <input type="hidden" name="category" th:if="${!filter.category.isEmpty()}" th:value="${filter.category}">
+            <input type="hidden" name="channel" th:if="${!filter.channel.isEmpty()}" th:value="${filter.channel}">
+            <input type="hidden" name="owner" th:if="${filter.owner != null}" th:value="${filter.owner}">
+            <input type="hidden" name="descending" th:if="${descending}" value="true">
+            <button type="button" class="btn hub-icon-button" id="crm-company-filters-toggle" hidden
+                    aria-controls="crm-company-filters" aria-expanded="false"
+                    th:aria-label="${active > 0} ? #{crm.filters.active(${active})} : #{crm.filters}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5h16l-6.5 7.5v5L10.5 19v-6.5z"/></svg>
+                <span class="badge" th:if="${active > 0}" th:text="${active}" aria-hidden="true"></span>
+            </button>
+            <noscript><button class="btn" type="submit" th:text="#{crm.search}"></button></noscript>
+        </form>
+    </div>
+    <form class="filters crm-company-filters" id="crm-company-filters" th:action="@{/crm/companies#crm-company-filters-toggle}"
+          method="get" th:object="${filter}" th:data-filter-error="${filterError}">
+        <input type="hidden" name="q" th:value="*{q}">
+        <input type="hidden" name="descending" th:if="${descending}" value="true">
+        <label><span th:text="#{crm.region}"></span><input type="text" th:field="*{region}" maxlength="100"></label>
+        <label><span th:text="#{crm.industry}"></span><input type="text" th:field="*{industry}" maxlength="100"></label>
+        <label><span th:text="#{crm.category}"></span><input type="text" th:field="*{category}" maxlength="100"></label>
+        <label><span th:text="#{crm.channel}"></span><input type="text" th:field="*{channel}" maxlength="100"></label>
+        <label th:if="${leading}">
+            <span th:text="#{crm.owner}"></span>
+            <select th:field="*{owner}">
+                <option value="" th:text="#{crm.anyOwner}"></option>
+                <option th:each="m : ${managers}" th:value="${m.id}" th:text="${m.fullName}"></option>
+            </select>
+        </label>
+        <button class="btn" type="submit" th:text="#{common.show}"></button>
+    </form>
+    <div id="crm-company-results" th:fragment="results" th:data-list-address="${listAddress}">
+        <p th:if="${filterError}" class="error" role="alert" th:text="#{crm.error.fields}"></p>
+        <th:block th:if="${page != null}">
+            <p class="result-count" role="status" th:text="#{crm.found(${page.totalElements})}"></p>
+            <p class="empty-note" th:if="${page.empty}" th:text="#{crm.empty}"></p>
+            <div class="table-wrap" th:unless="${page.empty}">
+                <table class="table">
+                    <thead><tr>
+                        <th th:aria-sort="${descending} ? 'descending' : 'ascending'">
+                            <a th:href="@{${sortAddress}}">
+                                <span th:text="#{crm.name}"></span><span aria-hidden="true" th:text="${descending} ? ' ↓' : ' ↑'"></span>
+                            </a>
+                        </th>
+                        <th th:text="#{crm.region}"></th><th th:text="#{crm.industry}"></th>
+                        <th th:text="#{crm.category}"></th><th th:text="#{crm.channel}"></th>
+                    </tr></thead>
+                    <tbody>
+                    <tr th:each="company : ${page.content}">
+                        <td><a th:href="@{/crm/companies/{id}(id=${company.id},from=${listAddress})}" th:text="${company.name}"></a></td>
+                        <td th:text="${company.region}"></td><td th:text="${company.industry}"></td>
+                        <td th:text="${company.category}"></td><td th:text="${company.channel}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <nav class="pager" th:if="${page.hasPrevious() or page.hasNext()}" th:aria-label="#{crm.pages}">
+                <a class="btn" th:if="${page.hasPrevious()}" th:href="@{${previousAddress}}" th:text="#{crm.previous}"></a>
+                <a class="btn" th:if="${page.hasNext()}" th:href="@{${nextAddress}}" th:text="#{crm.next}"></a>
+            </nav>
+        </th:block>
+    </div>
+    <script defer th:src="@{/js/crm-company-toolbar.js}"></script>
+</main>
+</body>
+</html>

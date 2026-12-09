@@ -31,9 +31,11 @@
         if (existing || !label || !foot || !card.classList.contains('movable')) { return; }
         var b = document.createElement('button');
         b.type = 'button';
-        b.className = 'card-act';
+        b.className = 'task-archive-button';
         b.setAttribute('data-archive-id', card.getAttribute('data-id'));
-        b.textContent = label;
+        b.setAttribute('aria-label', label);
+        b.title = label;
+        b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"></rect><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"></path></svg>';
         foot.insertBefore(b, foot.querySelector('.av'));
     }
 
@@ -128,6 +130,7 @@
                 },
                 animation: 120,
                 draggable: '.task-card.movable',
+                filter: 'button, select, input', preventOnFilter: false,
                 ghostClass: 'dragging',
                 // в современной теме карточка в руке слегка наклонена и приподнята (как в макете)
                 forceFallback: document.body.classList.contains('theme-modern'),

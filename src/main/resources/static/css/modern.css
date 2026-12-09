@@ -449,6 +449,7 @@ html.ui-dragging, html.ui-dragging * { -webkit-user-select: none !important; use
 .seg-opt span { position: relative; z-index: 1; height: 28px; padding: 0 14px; display: grid; place-items: center; border-radius: 9px; font-size: 13px; color: var(--text-2); font-weight: 500;
     background: transparent; box-shadow: none; transition: color 0.16s ease, opacity 0.16s; }
 .seg-opt input:checked + span, .seg-opt.hot span { background: transparent; box-shadow: none; color: var(--text); font-weight: 600; }
+.seg-row:not(:has(> .thumb)) .seg-opt input:checked + span { background: var(--seg-on); }
 .seg-row.dragging .seg-opt.on:not(.hot) span { color: var(--text-2); font-weight: 500; }
 .seg-row .thumb { position: absolute; top: 3px; bottom: 3px; left: 0; width: 0; border-radius: 9px; z-index: 0; pointer-events: none; background: var(--seg-on); will-change: transform, width;
     box-shadow: 0 1px 3px rgba(16, 24, 40, 0.22), 0 0 0 0.5px rgba(16, 24, 40, 0.06);
@@ -940,3 +941,45 @@ html[data-theme="dark"] .prio-flag.prio-LOW { color: #5b97ee; } html[data-theme=
 .chips-field:focus-within { border-color: color-mix(in srgb, var(--accent) 70%, transparent); outline: 3px solid color-mix(in srgb, var(--accent) 20%, transparent); }
 .chip { background: color-mix(in srgb, var(--accent) 14%, transparent); }
 
+
+.crm-company-tabs > [aria-current="page"] { background: var(--seg-on); box-shadow: var(--shadow-sm); }
+
+.crm-content { --crm-surface: var(--surface-solid); --crm-subtle: var(--surface-solid); }
+.crm-content :is(.block, .crm-table-scroll, .crm-board .task-card, .scheme-workspace) {
+    background: var(--crm-surface);
+}
+.crm-content :is(input, select, textarea) { box-shadow: none; }
+.crm-content .crm-table-scroll .table { background: var(--crm-surface); box-shadow: none; }
+/* Компактная кнопка поиска не наследует позиционирование подсказки поля. */
+.hub-search .hub-search-toggle kbd { position: static; transform: none; border: 0; background: none; }
+.searchbar .hub-search.is-compact { flex: 0 0 auto; }
+.searchbar .hub-search.is-compact.is-open { flex: 0 1 380px; }
+.list-filter-panel { background: #fff; }
+html[data-theme="dark"] .list-filter-panel { background: #25272c; }
+.task-card .task-archive-button { border: 0; background: transparent; box-shadow: none; }
+.task-card .task-archive-button:hover, .task-card .task-archive-button:focus-visible { background: var(--field); }
+
+/* Палитра колонок CRM для темной темы. */
+html[data-theme="dark"] .crm-board .crm-stage-0 { --crm-stage-bg: #343c46; }
+html[data-theme="dark"] .crm-board .crm-stage-1 { --crm-stage-bg: #303e56; }
+html[data-theme="dark"] .crm-board .crm-stage-2 { --crm-stage-bg: #29444b; }
+html[data-theme="dark"] .crm-board .crm-stage-3 { --crm-stage-bg: #4a3e2c; }
+html[data-theme="dark"] .crm-board .crm-stage-4 { --crm-stage-bg: #2b4338; }
+html[data-theme="dark"] .crm-board .crm-stage-5 { --crm-stage-bg: #305340; }
+html[data-theme="dark"] .crm-board .column-head .count { color: var(--text); background: rgba(0, 0, 0, 0.23); }
+html[data-theme="dark"] .crm-task-board .column[class*="col-"] .column-head {
+    background: linear-gradient(90deg, color-mix(in srgb, var(--col-c) 35%, #15171c), color-mix(in srgb, var(--col-c) 47%, #15171c));
+}
+html[data-theme="dark"] .crm-task-board .column[class*="col-"] .column-head .count {
+    color: #fff;
+    background: rgba(0, 0, 0, 0.28);
+}
+html[data-theme="dark"] .crm-content .crm-flag-YELLOW { color: #ffd166; }
+html[data-theme="dark"] .crm-content .crm-flag-RED { color: #ff7a7a; }
+html[data-theme="dark"] .crm-content :is(.field > label, .filters > label:not(.check)) {
+    color: var(--text-2);
+}
+html[data-theme="dark"] .crm-content :is(input, textarea)::placeholder {
+    color: var(--text-2);
+    opacity: 1;
+}

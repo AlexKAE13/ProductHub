@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title th:text="#{games.title}">Игры</title></head>
+<body><main class="content">
+<h1 th:text="#{games.title}">Игры</h1>
+<p class="muted" th:text="#{games.instructions}"></p>
+<div class="games-tabs" role="group" th:attr="aria-label=#{games.title}">
+<button type="button" data-game="TETRIS" th:text="#{games.tetris}"></button>
+<button type="button" data-game="SNAKE" th:text="#{games.snake}"></button>
+<button type="button" data-game="RACING" th:text="#{games.racing}"></button>
+</div>
+<div class="games-layout" th:attr="data-empty=#{games.empty},data-error=#{games.saveError}">
+<section class="block games-frame"><iframe id="gameFrame" title="Игра"></iframe></section>
+<section class="block"><h2 th:text="#{games.leaderboard}"></h2><p id="gameError" class="error" hidden></p><ol id="gameLeaders"></ol></section>
+</div>
+<script th:src="@{/js/games.js}" defer></script>
+</main></body></html>

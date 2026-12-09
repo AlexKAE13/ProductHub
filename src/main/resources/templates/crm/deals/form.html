@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title th:text="${existing == null} ? #{crm.deal.new} : #{crm.deal.edit}"></title></head>
+<body>
+<main class="content crm-content">
+    <p><a th:if="${existing == null}" th:href="@{${dealBack ?: '/crm/deals'}}" th:text="#{crm.backToDeals}"></a>
+        <a th:if="${existing != null}" th:href="@{/crm/deals/{id}(id=${existing.id},back=${dealBack})}" th:text="${existing.name}"></a></p>
+    <h1 th:text="${existing == null} ? #{crm.deal.new} : #{crm.deal.edit}"></h1>
+    <form class="block crm-form" id="crm-deal-form" th:attr="data-company-no-results=#{crm.form.noCompanies},data-company-choose=#{crm.form.chooseCompany}" method="post" th:object="${form}" th:action="@{${existing == null ? '/crm/deals' : '/crm/deals/' + existing.id + '/edit'}}">
+        <p class="error" role="alert" th:if="${error != null}" th:text="#{${error}}"></p>
+        <p class="error" role="alert" th:if="${#fields.hasAnyErrors()}" th:text="#{crm.error.fields}"></p>
+        <input type="hidden" th:field="*{version}">
+        <input type="hidden" name="back" th:if="${dealBack != null}" th:value="${dealBack}">
+        <h2 th:text="#{crm.form.basics}"></h2>
+        <p class="muted small" th:text="#{crm.form.required}"></p>
+        <div class="field"><label class="crm-required" for="name" th:text="#{crm.deal.name}"></label><input type="text" th:field="*{name}" maxlength="200" required><p class="error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></p></div>
+        <div class="field-row">
+            <div class="field">
+                <label class="crm-required" for="companyId" th:text="#{crm.deal.company}"></label>
+                <select th:field="*{companyId}" required>
+                    <option value="" th:text="#{crm.form.chooseCompany}"></option>
+                    <option th:each="c : ${companies}" th:value="${c.id}" th:text="${c.name}"></option>
+                </select>
+                <p class="error" th:if="${#fields.hasErrors('companyId')}" th:errors="*{companyId}"></p>
+            </div>
+            <div class="field" id="deal-site-field"><label for="siteId" th:text="#{crm.deal.site}"></label><select th:field="*{siteId}">
+                <option value="" th:text="#{crm.deal.noSite}"></option><option th:each="s : ${sites}" th:value="${s.id}" th:data-company="${s.companyId}" th:text="${s.name}"></option>
+            </select><p class="error" th:if="${#fields.hasErrors('siteId')}" th:errors="*{siteId}"></p></div>
+        </div>
+        <div class="field-row">
+            <div class="field"><label class="crm-required" for="ownerId" th:text="#{crm.owner}"></label><select th:field="*{ownerId}" required>
+                <option value="" th:text="#{crm.form.chooseOwner}"></option><option th:each="m : ${managers}" th:value="${m.id}" th:text="${m.name}"></option>
+            </select><p class="error" th:if="${#fields.hasErrors('ownerId')}" th:errors="*{ownerId}"></p></div>
+            <div class="field"><label class="crm-required" for="direction" th:text="#{crm.direction}"></label><input type="text" th:field="*{direction}" maxlength="80" required><p class="error" th:if="${#fields.hasErrors('direction')}" th:errors="*{direction}"></p></div>
+            <div class="field" th:if="${existing == null}"><label class="crm-required" for="pipelineId" th:text="#{crm.pipeline}"></label><select th:field="*{pipelineId}" required>
+                <option value="" th:text="#{crm.form.choosePipeline}"></option><option th:each="p : ${pipelines}" th:value="${p.id}" th:text="${p.name}"></option>
+            </select><p class="error" th:if="${#fields.hasErrors('pipelineId')}" th:errors="*{pipelineId}"></p></div>
+            <input th:if="${existing != null}" type="hidden" th:field="*{pipelineId}">
+        </div>
+        <div class="field"><label for="description" th:text="#{crm.deal.description}"></label><textarea th:field="*{description}" rows="4" maxlength="3000"></textarea><p class="error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></p></div>
+        <details class="crm-disclosure" th:open="${existing != null or #fields.hasErrors('productClass') or #fields.hasErrors('specificationUrl') or #fields.hasErrors('expectedDateSource') or #fields.hasErrors('amount') or #fields.hasErrors('currency')}">
+            <summary th:text="#{crm.form.project}"></summary>
+        <div class="field-row">
+            <div class="field"><label for="productClass" th:text="#{crm.deal.productClass}"></label><input type="text" th:field="*{productClass}" maxlength="120"><p class="error" th:if="${#fields.hasErrors('productClass')}" th:errors="*{productClass}"></p></div>
+            <div class="field"><label for="specificationUrl" th:text="#{crm.deal.specification}"></label><input type="url" th:field="*{specificationUrl}" maxlength="500"><p class="error" th:if="${#fields.hasErrors('specificationUrl')}" th:errors="*{specificationUrl}"></p></div>
+            <div class="field"><label for="expectedDateSource" th:text="#{crm.deal.expectedDate}"></label><select th:field="*{expectedDateSource}" data-quarter-label="Квартал" data-year-label="Год" data-legacy-label="Сохраненное значение"><option value=""></option>
+                <option th:if="${form.expectedDateSource != null and !form.expectedDateSource.isBlank() and !quarters.contains(form.expectedDateSource)}" th:value="${form.expectedDateSource}" th:text="${form.expectedDateSource}"></option>
+                <option th:each="q : ${quarters}" th:value="${q}" th:text="${q}"></option></select><p class="error" th:if="${#fields.hasErrors('expectedDateSource')}" th:errors="*{expectedDateSource}"></p></div>
+        </div>
+        <div class="field-row">
+            <div class="field"><label for="amount" th:text="#{crm.deal.amount}"></label><input type="number" step="0.01" min="0" th:field="*{amount}"><p class="error" th:if="${#fields.hasErrors('amount')}" th:errors="*{amount}"></p></div>
+            <div class="field"><label for="currency" th:text="#{crm.deal.currency}"></label><input type="text" th:field="*{currency}" maxlength="3" placeholder="RUB" pattern="[A-Za-z]{3}"><p class="error" th:if="${#fields.hasErrors('currency')}" th:errors="*{currency}"></p></div>
+        </div>
+        </details>
+        <details class="crm-disclosure" th:open="${existing != null or #fields.hasErrors('registrationRef') or #fields.hasErrors('registrationStatus') or #fields.hasErrors('registrationUntil')}">
+            <summary th:text="#{crm.deal.registrationBlock}"></summary>
+        <div class="field-row">
+            <div class="field"><label for="registrationRef" th:text="#{crm.deal.registration}"></label><input type="text" th:field="*{registrationRef}" maxlength="200"><p class="error" th:if="${#fields.hasErrors('registrationRef')}" th:errors="*{registrationRef}"></p></div>
+            <div class="field"><label for="registrationStatus" th:text="#{crm.deal.registrationStatus}"></label><input type="text" th:field="*{registrationStatus}" maxlength="120"><p class="error" th:if="${#fields.hasErrors('registrationStatus')}" th:errors="*{registrationStatus}"></p></div>
+            <div class="field"><label for="registrationUntil" th:text="#{crm.deal.registrationUntil}"></label><input type="date" id="registrationUntil" name="registrationUntil" th:value="${form.registrationUntil}"><p class="error" th:if="${#fields.hasErrors('registrationUntil')}" th:errors="*{registrationUntil}"></p></div>
+        </div>
+        </details>
+        <div class="actions crm-form-actions">
+            <button type="submit" class="btn primary" th:text="#{common.save}"></button>
+            <a class="btn" th:if="${existing == null}" th:href="@{${dealBack ?: '/crm/deals'}}" th:text="#{common.cancel}"></a>
+            <a class="btn" th:if="${existing != null}" th:href="@{/crm/deals/{id}(id=${existing.id},back=${dealBack})}" th:text="#{common.cancel}"></a>
+        </div>
+    </form>
+    <script th:src="@{/js/crm-deal-form.js}" defer></script>
+</main>
+</body>
+</html>

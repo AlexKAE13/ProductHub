@@ -1,0 +1,10 @@
+<div xmlns:th="http://www.thymeleaf.org" th:fragment="group(label, submit, options)"
+     class="seg-row" role="radiogroup" th:aria-label="${label}"
+     th:attr="data-seg-submit=${submit ? 'true' : null}">
+    <th:block th:replace="${options}"></th:block>
+</div>
+
+<label xmlns:th="http://www.thymeleaf.org" th:fragment="option(name, value, checked, text)" class="seg-opt">
+    <input type="radio" th:name="${name}" th:value="${value}" th:checked="${checked}">
+    <span th:text="${text}"></span>
+</label>

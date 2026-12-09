@@ -16,7 +16,7 @@ public record SchemeGraph(@NotNull @Valid Diagram organization, @NotNull @Valid 
 
     private static final String ID = "[1-9][0-9]{0,14}";
     private static final Set<String> ORGANIZATION_KINDS = Set.of(
-            "head", "branch", "office", "site", "department", "organization", "group");
+            "head", "branch", "office", "site", "department", "organization", "legal", "partner", "group");
     private static final double MAX_COORDINATE = 1_000_000;
 
     public record Diagram(
@@ -33,7 +33,20 @@ public record SchemeGraph(@NotNull @Valid Diagram organization, @NotNull @Valid 
             @NotNull @Pattern(regexp = "(?:" + ID + ")?") String unit,
             @NotNull @Size(max = 160) String manualUnit,
             @NotNull Double x,
-            @NotNull Double y) {
+            @NotNull Double y,
+            @Pattern(regexp = "(?:company|legal|site|contact):[1-9][0-9]{0,18}") String source,
+            @Size(max = 120) String role,
+            @Pattern(regexp = "LOW|MEDIUM|HIGH") String influence) {
+
+        public Block(String id, String kind, String title, String detail, String group, String unit,
+                     String manualUnit, Double x, Double y) {
+            this(id, kind, title, detail, group, unit, manualUnit, x, y, null);
+        }
+
+        public Block(String id, String kind, String title, String detail, String group, String unit,
+                     String manualUnit, Double x, Double y, String source) {
+            this(id, kind, title, detail, group, unit, manualUnit, x, y, source, null, null);
+        }
     }
 
     public record Link(
@@ -43,7 +56,7 @@ public record SchemeGraph(@NotNull @Valid Diagram organization, @NotNull @Valid 
             @NotNull @Size(max = 100) String label) {
     }
 
-    boolean hasValidReferences() {
+    public boolean hasValidReferences() {
         Set<String> ids = new HashSet<>();
         Map<String, String> units = new HashMap<>();
         for (Block block : organization.blocks) {
@@ -75,7 +88,7 @@ public record SchemeGraph(@NotNull @Valid Diagram organization, @NotNull @Valid 
                     && (block.unit.isEmpty() || (units.containsKey(block.unit) && !"group".equals(units.get(block.unit))
                     && block.manualUnit.isEmpty()));
         }
-        return ORGANIZATION_KINDS.contains(block.kind) && block.unit.isEmpty() && block.manualUnit.isEmpty()
+        return block.role == null && block.influence == null && ORGANIZATION_KINDS.contains(block.kind) && block.unit.isEmpty() && block.manualUnit.isEmpty()
                 && (block.group.isEmpty() || (!"group".equals(block.kind) && "group".equals(units.get(block.group))));
     }
 

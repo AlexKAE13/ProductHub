@@ -77,10 +77,13 @@ class ModernLookTest {
         assertEquals(Palette.PINE, look.palette());
         assertEquals(Background.MESH, look.background());
         assertEquals(ColorMode.LIGHT, look.mode(), "по умолчанию светлая");
-        mvc.perform(get("/catalog")).andExpect(content().string(containsString("data-ui=\"modern\"")))
+        mvc.perform(get("/catalog").param("family", "Wi-Fi"))
+                .andExpect(content().string(containsString("data-ui=\"modern\"")))
                 .andExpect(content().string(containsString("data-mode=\"light\"")))
                 .andExpect(content().string(containsString("data-palette=\"pine\"")))
-                .andExpect(content().string(containsString("data-bgtype=\"mesh\"")));
+                .andExpect(content().string(containsString("data-bgtype=\"mesh\"")))
+                .andExpect(content().string(containsString("id=\"catalog-family-segments\"")))
+                .andExpect(content().string(containsString("name=\"_family_seg\" value=\"Wi-Fi\" checked=\"checked\"")));
     }
 
     static byte[] png(int w, int h) throws Exception {
@@ -97,6 +100,7 @@ class ModernLookTest {
         mvc.perform(get("/catalog")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("data-ui=\"classic\"")))
                 .andExpect(content().string(not(containsString("modern.css"))))
+                .andExpect(content().string(not(containsString("id=\"catalog-family-segments\""))))
                 .andExpect(content().string(not(containsString("id=\"bg\""))));
     }
 

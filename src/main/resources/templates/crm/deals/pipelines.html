@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title th:text="#{crm.pipelines}"></title></head>
+<body>
+<main class="content">
+    <p class="crm-back"><a th:href="@{/crm/deals}" th:text="#{crm.backToDeals}"></a></p>
+    <h1 th:text="#{crm.pipelines}"></h1>
+    <p class="error" role="alert" th:if="${error != null}" th:text="#{${error}}"></p>
+    <table class="table" th:unless="${pipelines.isEmpty()}">
+        <thead><tr><th th:text="#{crm.name}"></th><th th:text="#{crm.deal.state}"></th></tr></thead>
+        <tbody><tr th:each="p : ${pipelines}">
+            <td><a th:href="@{/crm/pipelines/{id}(id=${p.id})}" th:text="${p.name}"></a></td>
+            <td th:text="${p.published} ? #{crm.pipeline.published} : #{crm.pipeline.unpublished}"></td>
+        </tr></tbody>
+    </table>
+    <form class="filters" method="post" th:action="@{/crm/pipelines}">
+        <label><span th:text="#{crm.name}"></span><input name="name" maxlength="120" required></label>
+        <button class="btn primary" th:text="#{crm.pipeline.create}"></button>
+    </form>
+</main>
+</body>
+</html>

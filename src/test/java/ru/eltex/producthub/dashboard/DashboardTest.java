@@ -113,10 +113,18 @@ class DashboardTest {
         assertEquals(all.skuTotal(), all.skuByStatus().stream().mapToLong(Dashboard.Count::n).sum());
         assertTrue(own.skuTotal() > 0 && own.skuTotal() <= all.skuTotal());
         assertTrue(dashboard.build(otherOwner()).skuTotal() <= all.skuTotal(), "охват владельца не больше общего");
-        assertEquals(0, other.skuTotal(), "у тестового продакта своих SKU нет");
+        // своих SKU у тестового продакта в сиде нет, но другие тесты (SkuServiceTest и др.) создают SKU от его имени
+        // в общей базе, поэтому ожидаемое число берем из базы
+        assertEquals(ownedBy(product.getId()), other.skuTotal(), "охват продакта = SKU, где он владелец");
+        assertTrue(other.skuTotal() < all.skuTotal(), "продакт не видит чужие SKU в своих цифрах");
         assertEquals(10, all.weakestSkus().size());
         assertTrue(all.weakestSkus().get(0).n() <= all.weakestSkus().get(9).n(), "от самых пустых к более полным");
         assertTrue(all.avgCompleteness() > 0);
+    }
+
+    private long ownedBy(Long userId) {
+        return jdbc.queryForObject("select count(*) from sku s where s.deleted = false and exists"
+                + " (select 1 from sku_owner so where so.sku_id = s.id and so.user_id = ?)", Long.class, userId);
     }
 
     private Long otherOwner() {

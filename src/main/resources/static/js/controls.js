@@ -56,6 +56,22 @@ function initSeg(seg) {
   const sync = () => spans().forEach(s => s.classList.toggle('on', isOn(s)));
   seg.addEventListener('change', sync);
 
+  let submitFrame = 0;
+  seg.afterSegmentMotion = (submit) => {
+    if (REDUCED) { submit(); return; }
+    cancelAnimationFrame(submitFrame);
+    const finish = () => {
+      if (seg.classList.contains('pressed') || seg.classList.contains('dragging')
+          || !sx.settled || !sw.settled || !ss.settled) {
+        submitFrame = requestAnimationFrame(finish);
+        return;
+      }
+      submitFrame = 0;
+      submit();
+    };
+    submitFrame = requestAnimationFrame(finish);
+  };
+
   seg._place = (opts) => {
     const on = onSpan();
     if (!on || !on.offsetWidth) { thumb.style.opacity = on ? 1 : 0; return; }
@@ -71,7 +87,9 @@ function initSeg(seg) {
   new ResizeObserver(() => { if (!seg.classList.contains('dragging') && sw.settled) { const on = onSpan(); if (on && on.offsetWidth) { sx.jump(on.offsetLeft); sw.jump(on.offsetWidth); } } }).observe(seg);
   seg.addEventListener('selectstart', e => e.preventDefault());
   seg.addEventListener('dragstart', e => e.preventDefault());
-  seg.addEventListener('click', e => { if (e.isTrusted) { e.stopPropagation(); e.preventDefault(); } }, true);
+  seg.addEventListener('click', e => {
+    if (e.isTrusted && e.detail !== 0) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
 
   seg.addEventListener('pointerdown', e => {
     if (e.button) return;
@@ -109,7 +127,9 @@ function initSeg(seg) {
       downSpan.style.opacity = '';
       const was = onSpan();
       let target;
-      if (dragging) {
+      if (ev.type === 'pointercancel') {
+        target = was;
+      } else if (dragging) {
         const v = velocityOf(samples);
         const projected = sx.x + sw.x / 2 + Math.max(-70, Math.min(70, v * 0.14));
         const cx = rect.left + projected;

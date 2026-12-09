@@ -29,30 +29,7 @@
                 th:text="#{scheme.mode.people}"></button>
     </div>
 
-    <section class="scheme-workspace" id="scheme-workspace" th:aria-label="#{scheme.field}">
-        <div class="scheme-toolbar">
-            <div class="actions">
-                <button type="button" class="primary" id="scheme-add-block" th:text="#{scheme.add.block}"></button>
-                <button type="button" id="scheme-add-group" th:text="#{scheme.add.group}"></button>
-                <button type="button" id="scheme-add-link" disabled th:text="#{scheme.add.link}"></button>
-            </div>
-            <div class="actions scheme-zoom" role="group" th:aria-label="#{scheme.zoom}">
-                <button type="button" data-zoom="out" th:aria-label="#{scheme.zoom.out}" th:title="#{scheme.zoom.out}">−</button>
-                <output id="scheme-scale" aria-hidden="true">100%</output>
-                <button type="button" data-zoom="in" th:aria-label="#{scheme.zoom.in}" th:title="#{scheme.zoom.in}">+</button>
-                <button type="button" data-zoom="fit" th:text="#{scheme.zoom.fit}"></button>
-            </div>
-        </div>
-        <div class="scheme-viewport" id="scheme-viewport">
-            <svg id="scheme-canvas" class="scheme-canvas" viewBox="0 0 1 1" width="1" height="1" role="group"
-                 th:aria-label="#{scheme.field}" aria-describedby="scheme-hint"></svg>
-            <p id="scheme-empty" class="scheme-empty muted" th:text="#{scheme.empty.organization}"></p>
-        </div>
-        <div class="scheme-footer muted small">
-            <p id="scheme-hint" th:text="#{scheme.hint}"></p>
-            <p id="scheme-status" role="status"></p>
-        </div>
-    </section>
+    <section th:replace="~{scheme-builder/fragments :: workspace}"></section>
 
     <dialog class="scheme-dialog scheme-library" id="scheme-library" aria-labelledby="scheme-library-heading">
         <h2 id="scheme-library-heading" th:text="#{scheme.library}"></h2>
@@ -92,126 +69,8 @@
         </form>
     </dialog>
 
-    <dialog class="scheme-dialog" id="scheme-block-dialog" aria-labelledby="scheme-block-heading">
-        <form id="scheme-block-form" autocomplete="off">
-            <h2 id="scheme-block-heading"></h2>
-            <div class="field" id="scheme-kind-field">
-                <label for="scheme-kind" th:text="#{scheme.kind}"></label>
-                <select id="scheme-kind" name="kind">
-                    <option value="head" th:text="#{scheme.kind.head}"></option>
-                    <option value="branch" th:text="#{scheme.kind.branch}"></option>
-                    <option value="office" th:text="#{scheme.kind.office}"></option>
-                    <option value="site" th:text="#{scheme.kind.site}"></option>
-                    <option value="department" th:text="#{scheme.kind.department}"></option>
-                    <option value="organization" th:text="#{scheme.kind.organization}"></option>
-                </select>
-            </div>
-            <div class="field">
-                <label for="scheme-name" id="scheme-name-label" th:text="#{scheme.name}"></label>
-                <input type="text" id="scheme-name" name="title" maxlength="160" required autofocus>
-            </div>
-            <div class="field" id="scheme-detail-field">
-                <label for="scheme-detail" id="scheme-detail-label" th:text="#{scheme.detail}"></label>
-                <input type="text" id="scheme-detail" name="detail" maxlength="160">
-            </div>
-            <div class="field" id="scheme-group-field">
-                <label for="scheme-group" th:text="#{scheme.group}"></label>
-                <select id="scheme-group" name="group"></select>
-            </div>
-            <div class="field" id="scheme-unit-field" hidden>
-                <label for="scheme-unit" th:text="#{scheme.unit}"></label>
-                <select id="scheme-unit" name="unit"></select>
-            </div>
-            <div class="field" id="scheme-manual-unit-field" hidden>
-                <label for="scheme-manual-unit" th:text="#{scheme.manualUnit}"></label>
-                <input type="text" id="scheme-manual-unit" name="manualUnit" maxlength="160">
-            </div>
-            <div class="scheme-dialog-actions">
-                <button type="button" class="scheme-delete" data-remove hidden th:text="#{scheme.delete}"></button>
-                <button type="button" data-cancel th:text="#{common.cancel}"></button>
-                <button type="submit" class="primary" th:text="#{common.save}"></button>
-            </div>
-        </form>
-    </dialog>
-
-    <dialog class="scheme-dialog" id="scheme-link-dialog" aria-labelledby="scheme-link-heading">
-        <form id="scheme-link-form" autocomplete="off">
-            <h2 id="scheme-link-heading"></h2>
-            <div class="field">
-                <label for="scheme-link-from" th:text="#{scheme.link.from}"></label>
-                <select id="scheme-link-from" name="from" required></select>
-            </div>
-            <div class="field">
-                <label for="scheme-link-to" th:text="#{scheme.link.to}"></label>
-                <select id="scheme-link-to" name="to" required></select>
-            </div>
-            <div class="field">
-                <label for="scheme-link-label" th:text="#{scheme.link.label}"></label>
-                <input type="text" id="scheme-link-label" name="label" maxlength="100" list="scheme-link-suggestions">
-                <datalist id="scheme-link-suggestions">
-                    <option data-for="organization" th:value="#{scheme.link.reports}"></option>
-                    <option data-for="organization" th:value="#{scheme.link.manages}"></option>
-                    <option data-for="organization" th:value="#{scheme.link.depends}"></option>
-                    <option data-for="organization" th:value="#{scheme.link.cooperates}"></option>
-                    <option data-for="people" th:value="#{scheme.link.reports}"></option>
-                    <option data-for="people" th:value="#{scheme.link.influences}"></option>
-                    <option data-for="people" th:value="#{scheme.link.reviews}"></option>
-                    <option data-for="people" th:value="#{scheme.link.approves}"></option>
-                </datalist>
-            </div>
-            <div class="scheme-dialog-actions">
-                <button type="button" class="scheme-delete" data-remove hidden th:text="#{scheme.delete}"></button>
-                <button type="button" data-cancel th:text="#{common.cancel}"></button>
-                <button type="submit" class="primary" th:text="#{common.save}"></button>
-            </div>
-        </form>
-    </dialog>
-
-    <template id="scheme-messages">
-        <span data-key="libraryNew" th:text="#{scheme.library.new}"></span>
-        <span data-key="librarySave" th:text="#{scheme.library.save}"></span>
-        <span data-key="libraryRename" th:text="#{scheme.library.rename}"></span>
-        <span data-key="libraryCopy" th:text="#{scheme.library.copy}"></span>
-        <span data-key="libraryDraft" th:text="#{scheme.library.draft}"></span>
-        <span data-key="librarySaved" th:text="#{scheme.library.saved}"></span>
-        <span data-key="libraryChanged" th:text="#{scheme.library.changed}"></span>
-        <span data-key="libraryLoading" th:text="#{scheme.library.loading}"></span>
-        <span data-key="librarySaving" th:text="#{scheme.library.saving}"></span>
-        <span data-key="libraryEmpty" th:text="#{scheme.library.empty}"></span>
-        <span data-key="libraryUntitled" th:text="#{scheme.library.untitled}"></span>
-        <span data-key="libraryUnsaved" th:text="#{scheme.library.unsaved}"></span>
-        <span data-key="libraryRemove" th:text="#{scheme.library.remove}"></span>
-        <span data-key="libraryRemoved" th:text="#{scheme.library.removed}"></span>
-        <span data-key="libraryFailed" th:text="#{scheme.library.failed}"></span>
-        <span data-key="libraryInvalid" th:text="#{scheme.library.invalid}"></span>
-        <span data-key="librarySession" th:text="#{scheme.library.session}"></span>
-        <span data-key="libraryMissing" th:text="#{scheme.library.missing}"></span>
-        <span data-key="libraryConflict" th:text="#{scheme.library.conflict}"></span>
-        <span data-key="libraryListConflict" th:text="#{scheme.library.listConflict}"></span>
-        <span data-key="addBlock" th:text="#{scheme.add.block}"></span>
-        <span data-key="addGroup" th:text="#{scheme.add.group}"></span>
-        <span data-key="addPerson" th:text="#{scheme.add.person}"></span>
-        <span data-key="addLink" th:text="#{scheme.add.link}"></span>
-        <span data-key="editBlock" th:text="#{scheme.edit.block}"></span>
-        <span data-key="editGroup" th:text="#{scheme.edit.group}"></span>
-        <span data-key="editPerson" th:text="#{scheme.edit.person}"></span>
-        <span data-key="editLink" th:text="#{scheme.edit.link}"></span>
-        <span data-key="name" th:text="#{scheme.name}"></span>
-        <span data-key="personName" th:text="#{scheme.personName}"></span>
-        <span data-key="detail" th:text="#{scheme.detail}"></span>
-        <span data-key="position" th:text="#{scheme.position}"></span>
-        <span data-key="noGroup" th:text="#{scheme.noGroup}"></span>
-        <span data-key="noUnit" th:text="#{scheme.noUnit}"></span>
-        <span data-key="customUnit" th:text="#{scheme.customUnit}"></span>
-        <span data-key="emptyOrganization" th:text="#{scheme.empty.organization}"></span>
-        <span data-key="emptyPeople" th:text="#{scheme.empty.people}"></span>
-        <span data-key="emptyName" th:text="#{scheme.empty.name}"></span>
-        <span data-key="duplicateLink" th:text="#{scheme.link.duplicate}"></span>
-        <span data-key="removeBlock" th:text="#{scheme.remove.block}"></span>
-        <span data-key="removeGroup" th:text="#{scheme.remove.group}"></span>
-        <span data-key="exportError" th:text="#{scheme.export.error}"></span>
-        <span data-key="exporting" th:text="#{scheme.export.progress}"></span>
-    </template>
+    <th:block th:replace="~{scheme-builder/fragments :: dialogs}"></th:block>
+    <th:block th:replace="~{scheme-builder/fragments :: messages}"></th:block>
     <script type="module" th:src="@{/js/scheme-builder.js}"></script>
 </main>
 </body>

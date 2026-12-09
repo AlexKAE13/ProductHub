@@ -14,6 +14,7 @@
         <span th:text="#{home.roles(${#strings.listJoin(#authentication.authorities.![authority.substring(5)], ', ')})}">Роли</span>
     </p>
     <p th:text="#{home.intro}">Описание</p>
+    <p th:if="${projectIdeaUrl != null}"><a th:href="${projectIdeaUrl}" target="_blank" rel="noopener noreferrer" th:text="#{home.idea.link}">Подробнее об идее проекта</a></p>
     </section>
     <section class="home-onboarding" id="home-onboarding" th:attr="data-user=${#authentication.name}" aria-labelledby="onboarding-title">
         <div class="onboarding-heading">

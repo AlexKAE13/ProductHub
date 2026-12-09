@@ -1,0 +1,579 @@
+package ru.eltex.producthub.crm.service;
+
+import static ru.eltex.producthub.crm.domain.DealForms.clean;
+
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Supplier;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import ru.eltex.producthub.crm.domain.CrmData.Scope;
+import ru.eltex.producthub.crm.domain.DealData.Card;
+import ru.eltex.producthub.crm.domain.DealData.Column;
+import ru.eltex.producthub.crm.domain.DealData.Deal;
+import ru.eltex.producthub.crm.domain.DealData.EventKind;
+import ru.eltex.producthub.crm.domain.DealData.Option;
+import ru.eltex.producthub.crm.domain.DealData.Outcome;
+import ru.eltex.producthub.crm.domain.DealData.Pipeline;
+import ru.eltex.producthub.crm.domain.DealData.Proposal;
+import ru.eltex.producthub.crm.domain.DealData.RequiredField;
+import ru.eltex.producthub.crm.domain.DealData.Rule;
+import ru.eltex.producthub.crm.domain.DealData.RuleAssignee;
+import ru.eltex.producthub.crm.domain.DealData.SiteOption;
+import ru.eltex.producthub.crm.domain.DealData.Stage;
+import ru.eltex.producthub.crm.domain.DealData.State;
+import ru.eltex.producthub.crm.domain.DealData.Task;
+import ru.eltex.producthub.crm.domain.DealData.Work;
+import ru.eltex.producthub.crm.domain.DealForms.DealForm;
+import ru.eltex.producthub.crm.domain.DealForms.EventForm;
+import ru.eltex.producthub.crm.domain.DealForms.Filter;
+import ru.eltex.producthub.crm.domain.DealForms.PartyForm;
+import ru.eltex.producthub.crm.domain.DealForms.ProposalForm;
+import ru.eltex.producthub.crm.domain.DealForms.TaskForm;
+import ru.eltex.producthub.crm.repo.CrmRepository;
+import ru.eltex.producthub.crm.repo.DealRepository;
+import ru.eltex.producthub.crm.repo.PipelineRepository;
+import ru.eltex.producthub.security.HubUserDetails;
+
+@Service
+@Transactional(readOnly = true)
+public class DealService {
+
+    public static final List<EventKind> MANUAL_EVENTS = List.of(EventKind.NOTE, EventKind.CALL, EventKind.MEETING,
+            EventKind.PILOT, EventKind.TENDER);
+    public record TransitionPreview(String taskTitle, LocalDate deadline) {
+    }
+
+    private final CrmAccess access;
+    private final CrmRepository companies;
+    private final DealRepository deals;
+    private final PipelineRepository pipelines;
+    private final ZoneId zone;
+
+    public DealService(CrmAccess access, CrmRepository companies, DealRepository deals, PipelineRepository pipelines,
+                       @Value("${producthub.crm.zone:Asia/Novosibirsk}") String zone) {
+        this.access = access;
+        this.companies = companies;
+        this.deals = deals;
+        this.pipelines = pipelines;
+        this.zone = ZoneId.of(zone);
+    }
+
+    public LocalDate today() {
+        return LocalDate.now(zone);
+    }
+
+    public Page<Deal> list(HubUserDetails user, Filter filter, int page) {
+        return deals.list(access.require(user), filter, today(), PageRequest.of(page, 25));
+    }
+
+    public List<Column> board(HubUserDetails user, Filter filter, long pipeline) {
+        Scope scope = access.require(user);
+        pipeline(scope, pipeline, false);
+        return deals.board(scope, filter, today(), pipeline, pipelines.knownStages(pipeline), 20);
+    }
+
+    public List<Pipeline> pipelines(HubUserDetails user) {
+        return pipelines.pipelines(access.require(user).team(), false);
+    }
+
+    public List<Stage> stages(HubUserDetails user, long pipelineId) {
+        pipeline(access.require(user), pipelineId, false);
+        return pipelines.knownStages(pipelineId);
+    }
+
+    public Card card(HubUserDetails user, long id, EventKind filter) {
+        Deal d = deal(user, id);
+        return new Card(d, pipelines.stages(d.pipelineId(), false), deals.team(id), deals.parties(id),
+                deals.proposals(id), deals.tasks(id), deals.events(id, filter));
+    }
+
+    public Deal deal(HubUserDetails user, long id) {
+        return visible(access.require(user), id);
+    }
+
+    public boolean canOpenCompany(HubUserDetails user, long company) {
+        return companies.company(access.require(user), company).isPresent();
+    }
+
+    public List<Option> companies(HubUserDetails user) {
+        return deals.companies(access.require(user));
+    }
+
+    public List<Option> locations(HubUserDetails user) {
+        return deals.locations(access.require(user));
+    }
+
+    public List<SiteOption> siteOptions(HubUserDetails user) {
+        return deals.siteOptions(access.require(user));
+    }
+
+    public List<SiteOption> locationsForDeal(HubUserDetails user, long id) {
+        Deal d = deal(user, id);
+        return companies.sites(d.companyId()).stream().map(s -> new SiteOption(s.id(), d.companyId(), s.name())).toList();
+    }
+
+    public List<Option> managers(HubUserDetails user) {
+        return companies.managers(access.require(user).team()).stream().map(m -> new Option(m.id(), m.fullName())).toList();
+    }
+
+    public List<Task> work(HubUserDetails user, Work mode, boolean mine) {
+        Scope scope = access.require(user);
+        Scope selected = mine && scope.leading() ? new Scope(scope.userId(), scope.team(), false) : scope;
+        return deals.work(selected, mode, today());
+    }
+
+    public List<Task> archivedTasks(HubUserDetails user) {
+        return deals.archivedTasks(access.require(user));
+    }
+
+    public List<Option> taskMembers(HubUserDetails user) {
+        return deals.taskMembers(access.require(user));
+    }
+
+    public List<Option> taskDeals(HubUserDetails user) {
+        return deals.taskDeals(access.require(user));
+    }
+
+    @Transactional
+    public void archiveTask(HubUserDetails user, long id, long taskId) {
+        Scope scope = access.require(user);
+        Deal deal = lock(scope, id);
+        Task task = task(id, taskId);
+        if (!scope.leading() && task.assigneeId() != user.getId() && deal.ownerId() != user.getId()) {
+            throw new AccessDeniedException("Only a deal or task owner can archive the task");
+        }
+        deals.archiveTask(id, taskId);
+        if (Objects.equals(deal.nextTaskId(), taskId)) deals.next(id, null);
+        event(user, id, EventKind.TASK, null, "В архив", task.title(), "");
+    }
+
+    @Transactional
+    public void changeTaskStatus(HubUserDetails user, long id, long taskId, String status) {
+        if (!List.of("NEW", "IN_PROGRESS", "REVIEW", "DONE").contains(status)) {
+            throw new IllegalArgumentException("Invalid task status");
+        }
+        if ("DONE".equals(status)) {
+            complete(user, id, taskId);
+            return;
+        }
+        Scope scope = access.require(user);
+        Deal deal = lock(scope, id);
+        ensureActive(deal);
+        Task task = task(id, taskId);
+        if (!scope.leading() && task.assigneeId() != user.getId() && deal.ownerId() != user.getId()) {
+            throw new AccessDeniedException("Only a deal or task owner can change the task");
+        }
+        if (!status.equals(task.status())) {
+            deals.taskStatus(id, taskId, status);
+            event(user, id, EventKind.TASK, null, task.title(), task.status(), status);
+        }
+    }
+
+    public List<Option> taskAssignees(HubUserDetails user, Card card) {
+        var candidates = new ArrayList<Option>();
+        candidates.add(new Option(card.deal().ownerId(), card.deal().ownerName()));
+        card.team().stream().filter(m -> m.id() != card.deal().ownerId()).forEach(candidates::add);
+        deals.taskMembers(access.require(user)).stream()
+                .filter(m -> companies.scope(m.id()).map(Scope::leading).orElse(false))
+                .forEach(candidates::add);
+        candidates.add(new Option(user.getId(), user.getFullName()));
+        return candidates.stream().distinct().toList();
+    }
+
+    @Transactional
+    public long create(HubUserDetails user, DealForm form) {
+        Scope scope = access.require(user);
+        pipeline(scope, form.pipelineId(), true);
+        checkForm(scope, form, null);
+        long stage = pipelines.stages(form.pipelineId(), false).stream().findFirst()
+                .orElseThrow(() -> new CrmRuleException("crm.pipeline.error.empty")).id();
+        long id = deals.add(form, stage);
+        event(user, id, EventKind.CREATED, null, form.name(), "", "");
+        return id;
+    }
+
+    @Transactional
+    public void edit(HubUserDetails user, long id, DealForm form) {
+        Scope scope = access.require(user);
+        Deal d = lock(scope, id);
+        managerOf(scope, d);
+        checkVersion(d, form.version());
+        if (form.pipelineId() != d.pipelineId()) {
+            throw new CrmRuleException("crm.deal.error.pipeline");
+        }
+        checkForm(scope, form, d);
+        deals.edit(id, form);
+        Deal updated = visible(scope, id);
+        event(user, id, EventKind.UPDATED, null, "", d.name(), updated.name());
+        diff(user, id, EventKind.OWNER, d.ownerName(), updated.ownerName());
+        diff(user, id, EventKind.LOCATION, location(d), location(updated));
+        diff(user, id, EventKind.REGISTRATION, registration(d), registration(updated));
+    }
+
+    @Transactional
+    public void transition(HubUserDetails user, long id, long target, long version) {
+        Scope scope = access.require(user);
+        Deal initial = visible(scope, id);
+        pipeline(scope, initial.pipelineId(), true);
+        Deal d = lock(scope, id);
+        ensureActive(d);
+        if (d.stageId() == target) {
+            return;
+        }
+        checkVersion(d, version);
+        List<Stage> stages = pipelines.stages(d.pipelineId(), false);
+        Rule rule = checkTransition(d, target, stages, pipelines.rules(d.pipelineId(), false));
+        Stage from = stage(stages, d.stageId());
+        Stage to = stage(stages, target);
+        deals.stage(id, target);
+        event(user, id, EventKind.STAGE, null, "", from.name(), to.name());
+        if (rule != null && !rule.taskTitle().isBlank()) {
+            long assignee = rule.taskAssignee() == RuleAssignee.AUTHOR ? user.getId() : d.ownerId();
+            long task = deals.addTask(id, assignee, rule.taskTitle(), "", workingDays(today(), rule.taskDays()));
+            if (d.nextTaskId() == null) {
+                deals.next(id, task);
+            }
+            event(user, id, EventKind.TASK, null, rule.taskTitle(), "", "");
+        }
+    }
+
+    @Transactional
+    public void pause(HubUserDetails user, long id, long version, String reason, LocalDate resume) {
+        Deal d = lock(access.require(user), id);
+        checkVersion(d, version);
+        ensureActive(d);
+        if (clean(reason).isEmpty() || resume == null) {
+            throw new CrmRuleException("crm.deal.error.pause");
+        }
+        deals.state(id, State.PAUSED.name(), "", clean(reason), resume);
+        event(user, id, EventKind.PAUSED, resume, reason, "", "");
+    }
+
+    @Transactional
+    public void resume(HubUserDetails user, long id, long version) {
+        Deal d = lock(access.require(user), id);
+        checkVersion(d, version);
+        if (d.state() != State.PAUSED) {
+            throw new CrmRuleException("crm.deal.error.state");
+        }
+        deals.state(id, State.ACTIVE.name(), "", "", null);
+        event(user, id, EventKind.RESUMED, null, "", "", "");
+    }
+
+    @Transactional
+    public void close(HubUserDetails user, long id, long version, Outcome outcome, String reason) {
+        Deal d = lock(access.require(user), id);
+        checkVersion(d, version);
+        if (d.state() == State.CLOSED) {
+            throw new CrmRuleException("crm.deal.error.state");
+        }
+        if (outcome == Outcome.LOST && clean(reason).isEmpty()) {
+            throw new CrmRuleException("crm.deal.error.loss");
+        }
+        deals.state(id, State.CLOSED.name(), outcome.name(), clean(reason), null);
+        event(user, id, EventKind.CLOSED, null, reason, d.stageName(), outcome.name());
+    }
+
+    @Transactional
+    public void addTeam(HubUserDetails user, long id, long member) {
+        Scope scope = access.require(user);
+        Deal d = lock(scope, id);
+        managerOf(scope, d);
+        var person = companies.manager(scope.team(), member).orElseThrow(() -> new CrmRuleException("crm.error.manager"));
+        if (d.ownerId() != member && deals.team(id).stream().noneMatch(m -> m.id() == member)) {
+            deals.addTeam(id, member);
+            event(user, id, EventKind.TEAM, null, person.fullName(), "", "");
+        }
+    }
+
+    @Transactional
+    public void addParty(HubUserDetails user, long id, PartyForm f) {
+        lock(access.require(user), id);
+        deals.addParty(id, f);
+        event(user, id, EventKind.PARTY, null, f.name(), "", "");
+    }
+
+    @Transactional
+    public void addTask(HubUserDetails user, long id, TaskForm f) {
+        Scope scope = access.require(user);
+        Deal d = lock(scope, id);
+        ensureActive(d);
+        boolean allowed = f.assignee() == d.ownerId() || deals.team(id).stream().anyMatch(m -> m.id() == f.assignee())
+                || f.assignee() == user.getId()
+                || companies.scope(f.assignee()).filter(candidate -> candidate.leading() && candidate.team().equals(scope.team())).isPresent();
+        if (!allowed) {
+            throw new CrmRuleException("crm.deal.error.assignee");
+        }
+        long task = deals.addTask(id, f.assignee(), clean(f.title()), clean(f.description()), f.dueOn(), "BEFORE".equals(f.dueMode()) ? "BEFORE" : "ON_DAY");
+        event(user, id, EventKind.TASK, null, f.title(), "", "");
+        if (Boolean.TRUE.equals(f.next())) {
+            deals.next(id, task);
+            event(user, id, EventKind.NEXT, null, f.title(), d.nextTitle(), f.title());
+        }
+    }
+
+    @Transactional
+    public void markNext(HubUserDetails user, long id, long taskId) {
+        Deal d = lock(access.require(user), id);
+        ensureActive(d);
+        Task task = task(id, taskId);
+        if (!task.open()) {
+            throw new CrmRuleException("crm.deal.error.taskClosed");
+        }
+        if (!Objects.equals(d.nextTaskId(), taskId)) {
+            deals.next(id, taskId);
+            event(user, id, EventKind.NEXT, null, "", d.nextTitle(), task.title());
+        }
+    }
+
+    @Transactional
+    public void complete(HubUserDetails user, long id, long taskId) {
+        Scope scope = access.require(user);
+        Deal d = lock(scope, id);
+        ensureActive(d);
+        Task task = task(id, taskId);
+        if (!scope.leading() && task.assigneeId() != user.getId() && d.ownerId() != user.getId()) {
+            throw new AccessDeniedException("Only a deal or task owner can complete the task");
+        }
+        if (task.open()) {
+            deals.complete(id, taskId);
+            if (Objects.equals(d.nextTaskId(), taskId)) {
+                deals.next(id, null);
+            }
+            event(user, id, EventKind.TASK, null, "", task.title(), "");
+        }
+    }
+
+    @Transactional
+    public void addProposal(HubUserDetails user, long id, ProposalForm f) {
+        lock(access.require(user), id);
+        try {
+            deals.addProposal(id, f);
+        } catch (DuplicateKeyException ignored) {
+            throw new CrmRuleException("crm.deal.error.proposal");
+        }
+        event(user, id, EventKind.PROPOSAL, f.sentOn(), f.edition(), "", "");
+    }
+
+    @Transactional
+    public void confirm(HubUserDetails user, long id, long proposal, LocalDate date) {
+        lock(access.require(user), id);
+        var current = deals.proposals(id).stream().filter(p -> p.id() == proposal).findFirst().orElseThrow(DealService::notFound);
+        if (date.isBefore(current.sentOn())) {
+            throw new CrmRuleException("crm.deal.error.confirmDate");
+        }
+        if (!date.equals(current.confirmedOn())) {
+            deals.confirm(id, proposal, date);
+            event(user, id, EventKind.CONFIRMED, date, current.edition(), "", "");
+        }
+    }
+
+    @Transactional
+    public void addEvent(HubUserDetails user, long id, EventForm f) {
+        lock(access.require(user), id);
+        if (!MANUAL_EVENTS.contains(f.kind())) {
+            throw new CrmRuleException("crm.deal.error.event");
+        }
+        event(user, id, f.kind(), f.eventOn(), f.text(), "", "");
+    }
+
+    public TransitionPreview preview(HubUserDetails user, long pipelineId, long dealId, long target) {
+        Scope scope = access.require(user);
+        if (!scope.leading()) {
+            throw new AccessDeniedException("CRM team lead required");
+        }
+        pipelines.find(scope.team(), pipelineId, false).orElseThrow(DealService::notFound);
+        Deal d = visible(scope, dealId);
+        if (d.pipelineId() != pipelineId) {
+            throw new CrmRuleException("crm.deal.error.pipeline");
+        }
+        ensureActive(d);
+        List<Stage> stages = pipelines.stages(pipelineId, true).stream().filter(Stage::draftActive).toList();
+        Rule rule = checkTransition(d, target, stages, pipelines.rules(pipelineId, true));
+        return rule == null || rule.taskTitle().isBlank() ? new TransitionPreview("", null)
+                : new TransitionPreview(rule.taskTitle(), workingDays(today(), rule.taskDays()));
+    }
+
+    public Map<Long, String> transitionBlocks(Card card) {
+        Deal d = card.deal();
+        Map<Long, String> result = new LinkedHashMap<>();
+        if (d.state() == State.ACTIVE) {
+            List<Rule> rules = pipelines.rules(d.pipelineId(), false);
+            for (Stage target : card.stages()) {
+                if (target.id() == d.stageId()) {
+                    continue;
+                }
+                try {
+                    checkTransition(d, target.id(), card.stages(), rules, card::proposals);
+                } catch (CrmRuleException error) {
+                    result.put(target.id(), error.code());
+                }
+            }
+        }
+        return result;
+    }
+
+    private Rule checkTransition(Deal d, long target, List<Stage> stages, List<Rule> rules) {
+        return checkTransition(d, target, stages, rules, () -> deals.proposals(d.id()));
+    }
+
+    private Rule checkTransition(Deal d, long target, List<Stage> stages, List<Rule> rules,
+                                 Supplier<List<Proposal>> proposals) {
+        Stage from = stage(stages, d.stageId());
+        Stage to = stage(stages, target);
+        Rule rule = rules.stream().filter(r -> r.fromStage() == from.id() && r.toStage() == to.id())
+                .findFirst().orElse(null);
+        if (rule != null) {
+            verifyRule(d, rule, proposals);
+        } else if (stages.indexOf(to) != stages.indexOf(from) + 1) {
+            throw new CrmRuleException("crm.deal.error.transition");
+        }
+        return rule;
+    }
+
+    private void verifyRule(Deal d, Rule rule, Supplier<List<Proposal>> proposals) {
+        if (rule.needsNext() && deals.tasks(d.id()).stream().noneMatch(Task::open)) {
+            throw new CrmRuleException("crm.deal.error.needNext");
+        }
+        if (rule.requiredField().isEmpty()) {
+            return;
+        }
+        RequiredField field = RequiredField.valueOf(rule.requiredField());
+        boolean present = switch (field) {
+            case DESCRIPTION -> !d.description().isBlank();
+            case SITE -> d.siteId() != null;
+            case REGISTRATION_REF -> !d.registrationRef().isBlank();
+            case PROPOSAL -> !proposals.get().isEmpty();
+            case CONFIRMED_PROPOSAL -> proposals.get().stream().anyMatch(p -> p.confirmedOn() != null);
+        };
+        if (!present) {
+            throw new CrmRuleException("crm.deal.error.need." + field.name());
+        }
+    }
+
+    private void checkForm(Scope scope, DealForm f, Deal original) {
+        if (original == null || f.companyId() != original.companyId()) {
+            companies.company(scope, f.companyId()).orElseThrow(DealService::notFound);
+        }
+        if (f.siteId() != null && companies.sites(f.companyId()).stream().noneMatch(s -> s.id() == f.siteId())) {
+            throw new CrmRuleException("crm.error.site");
+        }
+        if ((f.amount() == null) != clean(f.currency()).isEmpty()) {
+            throw new CrmRuleException("crm.deal.error.currency");
+        }
+        if (original == null || original.ownerId() != f.ownerId()) {
+            if (!scope.leading() && scope.userId() != f.ownerId()) {
+                throw new CrmRuleException("crm.deal.error.owner");
+            }
+            companies.manager(scope.team(), f.ownerId()).orElseThrow(() -> new CrmRuleException("crm.error.manager"));
+        }
+    }
+
+    private Pipeline pipeline(Scope scope, long id, boolean lock) {
+        return pipelines.find(scope.team(), id, lock).filter(Pipeline::published).orElseThrow(DealService::notFound);
+    }
+
+    private static Stage stage(List<Stage> stages, long id) {
+        return stages.stream().filter(s -> s.id() == id).findFirst()
+                .orElseThrow(() -> new CrmRuleException("crm.deal.error.transition"));
+    }
+
+    @Transactional
+    public void setFlag(HubUserDetails user, long id, String flag) {
+        Scope scope = access.require(user);
+        if (!scope.leading()) {
+            throw new AccessDeniedException("CRM leader required");
+        }
+        if (!List.of("NONE", "YELLOW", "RED").contains(flag)) {
+            throw new IllegalArgumentException("Invalid flag");
+        }
+        Deal deal = lock(scope, id);
+        if (!flag.equals(deal.flag())) {
+            deals.setFlag(id, flag);
+            event(user, id, EventKind.UPDATED, null, "Флажок", deal.flag(), flag);
+        }
+    }
+
+    private Deal lock(Scope scope, long id) {
+        visible(scope, id);
+        deals.lock(id);
+        return visible(scope, id);
+    }
+
+    private Deal visible(Scope scope, long id) {
+        return deals.find(scope, id).orElseThrow(DealService::notFound);
+    }
+
+    private Task task(long id, long task) {
+        return deals.task(id, task).orElseThrow(DealService::notFound);
+    }
+
+    private static void managerOf(Scope scope, Deal d) {
+        if (!scope.leading() && scope.userId() != d.ownerId()) {
+            throw new AccessDeniedException("CRM deal owner required");
+        }
+    }
+
+    private static void ensureActive(Deal d) {
+        if (d.state() != State.ACTIVE) {
+            throw new CrmRuleException("crm.deal.error.state");
+        }
+    }
+
+    private static void checkVersion(Deal d, Long version) {
+        if (!Objects.equals(d.version(), version)) {
+            throw new CrmRuleException("crm.error.stale");
+        }
+    }
+
+    private static LocalDate workingDays(LocalDate date, int days) {
+        var weekend = EnumSet.of(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY);
+        while (days > 0) {
+            date = date.plusDays(1);
+            if (!weekend.contains(date.getDayOfWeek())) {
+                days--;
+            }
+        }
+        return date;
+    }
+
+    private void diff(HubUserDetails user, long deal, EventKind kind, String before, String after) {
+        if (!Objects.equals(before, after)) {
+            event(user, deal, kind, null, "", before, after);
+        }
+    }
+
+    private void event(HubUserDetails user, long deal, EventKind kind, LocalDate day, String details, String before, String after) {
+        deals.event(deal, kind, user.getUsername(), day, details, before, after);
+    }
+
+    private static String location(Deal d) {
+        return d.siteName() == null ? d.companyName() : d.companyName() + " / " + d.siteName();
+    }
+
+    private static String registration(Deal d) {
+        return (d.registrationRef() + " " + d.registrationStatus() + " "
+                + Objects.toString(d.registrationUntil(), "")).strip();
+    }
+
+    private static ResponseStatusException notFound() {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND);
+    }
+}

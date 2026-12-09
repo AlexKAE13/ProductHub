@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title th:text="#{crm.task.archive}"></title></head>
+<body><main class="content wide crm-content" th:with="crmSection='work'">
+    <div class="page-head"><h1 th:text="#{crm.task.archive}"></h1></div>
+    <div class="crm-shell-nav"><nav th:replace="~{crm/navigation :: links}"></nav></div>
+    <form class="filters crm-archive-search" th:action="@{/crm/deals/work/archive}" method="get" role="search">
+        <input type="search" name="q" th:value="${query}" th:placeholder="#{crm.task.archive.search}" th:aria-label="#{crm.task.archive.search}">
+        <button class="btn" type="submit" th:text="#{common.show}"></button>
+    </form>
+    <p class="empty-note" th:if="${archiveGroups.isEmpty()}" th:text="#{crm.task.archive.empty}"></p>
+    <details class="block crm-archive-day" th:each="group : ${archiveGroups}" th:open="${!query.isEmpty()}">
+        <summary><strong th:text="${group.key}"></strong> <span class="muted" th:text="${group.value.size()}"></span></summary>
+        <div class="crm-archive-item" th:each="task : ${group.value}">
+            <a th:href="@{/crm/deals/{id}(id=${task.dealId})}" th:text="${task.title}"></a>
+            <span class="muted" th:text="${task.dealName}"></span>
+            <span class="muted" th:text="${task.assigneeName}"></span>
+        </div>
+    </details>
+</main></body></html>

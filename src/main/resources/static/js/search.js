@@ -6,6 +6,27 @@
     }
     var input = box.querySelector('.hub-search-input');
     var drop = box.querySelector('.hub-search-drop');
+    var compact = !!document.querySelector('main input[type=search]');
+    var toggle;
+    function openSearch() {
+        if (compact) { box.classList.add('is-open'); toggle.setAttribute('aria-expanded', 'true'); }
+        input.focus();
+    }
+    function closeSearch() {
+        if (!compact) { return; }
+        box.classList.remove('is-open'); toggle.setAttribute('aria-expanded', 'false'); drop.hidden = true;
+    }
+    if (compact) {
+        box.classList.add('is-compact');
+        toggle = document.createElement('button');
+        toggle.type = 'button'; toggle.className = 'hub-search-toggle';
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.setAttribute('aria-label', input.getAttribute('aria-label'));
+        toggle.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m16.5 16.5 4 4"></path></svg><span></span><kbd>/</kbd>';
+        toggle.querySelector('span').textContent = input.getAttribute('aria-label');
+        box.insertBefore(toggle, box.firstChild);
+        toggle.addEventListener('click', function () { if (box.classList.contains('is-open')) { closeSearch(); } else { openSearch(); } });
+    }
 
     // ---- Недавно открытое из поиска: последние 5 переходов, хранятся в браузере пользователя ----
     var KEY = 'hub.recentSearch';
@@ -96,6 +117,7 @@
     document.addEventListener('click', function (e) {
         if (!box.contains(e.target)) {
             drop.hidden = true;
+            closeSearch();
         }
     });
     // Одна подсветка: от стрелок или от курсора. Побеждает тот, кто двигался последним (курсор мыши - в приоритете при наведении).
@@ -122,7 +144,7 @@
         }
         if (e.key === 'Escape') {
             drop.hidden = true;
-            input.focus();
+            if (compact) { closeSearch(); toggle.focus(); } else { input.focus(); }
         } else if (e.key === 'ArrowDown' && hits.length) {
             e.preventDefault();
             hits[Math.min(at + 1, hits.length - 1)].focus();
@@ -137,9 +159,9 @@
     });
     document.addEventListener('keydown', function (e) {
         var tag = (document.activeElement && document.activeElement.tagName) || '';
-        if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(tag) && !e.ctrlKey && !e.metaKey) {
+        if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(tag) && !(document.activeElement && document.activeElement.isContentEditable) && !e.ctrlKey && !e.metaKey && !e.altKey) {
             e.preventDefault();
-            input.focus();
+            openSearch();
         }
     });
 })();

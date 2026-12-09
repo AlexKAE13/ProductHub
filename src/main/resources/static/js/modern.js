@@ -118,40 +118,14 @@
     enhance();
     document.body.addEventListener('htmx:afterSwap', function (e) { enhance(e.detail.target); enhanceSegments(); });
 
-    // ----- Поиск: подсказка "/" и название раздела справа -----
-    var searchBox = document.querySelector('.hub-search');
-    var searchInput = document.querySelector('.hub-search-input');
-    if (searchBox && searchInput) {
-        var kbd = document.createElement('kbd');
-        kbd.textContent = '/';
-        searchBox.appendChild(kbd);
-        document.addEventListener('keydown', function (e) {
-            if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) { return; }
-            var t = e.target;
-            if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) { return; }
-            e.preventDefault();
-            searchInput.focus();
-        });
-    }
     // ----- Каталог: семейства сегментным переключателем над фильтрами -----
     var familySelect = document.querySelector('#filters select[name="family"]');
-    if (familySelect) {
-        var wrap = document.createElement('div');
-        wrap.className = 'seg-row family-seg';
-        var opts = [['', 'Все']].concat([].slice.call(familySelect.options).filter(function (o) { return o.value; }).map(function (o) { return [o.value, o.textContent]; }));
-        opts.forEach(function (o) {
-            var label = document.createElement('label');
-            label.className = 'seg-opt';
-            var input = document.createElement('input');
-            input.type = 'radio';
-            input.name = '_family_seg';
-            input.value = o[0];
-            input.checked = familySelect.value === o[0];
-            var span = document.createElement('span');
-            span.textContent = o[1];
-            label.appendChild(input);
-            label.appendChild(span);
-            wrap.appendChild(label);
+    var familyTemplate = document.getElementById('catalog-family-segments');
+    if (familySelect && familyTemplate) {
+        var wrap = familyTemplate.content.firstElementChild.cloneNode(true);
+        wrap.classList.add('family-seg');
+        wrap.querySelectorAll('input[type="radio"]').forEach(function (radio) {
+            radio.checked = radio.value === familySelect.value;
         });
         wrap.addEventListener('change', function (e) {
             familySelect.value = e.target.value;

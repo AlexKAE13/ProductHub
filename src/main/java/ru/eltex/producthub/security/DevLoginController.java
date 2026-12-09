@@ -48,6 +48,7 @@ public class DevLoginController {
         context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(user, null, user.getAuthorities()));
         SecurityContextHolder.setContext(context);
         if (request.getSession(false) != null) {
+            request.getSession(false).removeAttribute("gamesUnlockedUser");
             request.changeSessionId();
         }
         contextRepository.saveContext(context, request, response);

@@ -1,0 +1,76 @@
+package ru.eltex.producthub.crm.domain;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
+
+import ru.eltex.producthub.crm.domain.DealData.EventKind;
+import ru.eltex.producthub.crm.domain.DealData.PartyKind;
+import ru.eltex.producthub.crm.domain.DealData.RequiredField;
+import ru.eltex.producthub.crm.domain.DealData.RuleAssignee;
+import ru.eltex.producthub.crm.domain.DealData.Sort;
+import ru.eltex.producthub.crm.domain.DealData.State;
+
+public final class DealForms {
+
+    private DealForms() {
+    }
+
+    public record DealForm(
+            @NotBlank @Size(max = 200) String name, @Positive @NotNull Long companyId, @Positive Long siteId,
+            @Positive @NotNull Long pipelineId, @Positive @NotNull Long ownerId, @NotBlank @Size(max = 80) String direction,
+            @Size(max = 3000) String description, @Size(max = 120) String productClass,
+            @Size(max = 500) @Pattern(regexp = "(?i)(https?://\\S+)?") String specificationUrl,
+            @Size(max = 200) String expectedDateSource, @Size(max = 200) String registrationRef,
+            @Size(max = 120) String registrationStatus, LocalDate registrationUntil,
+            @DecimalMin("0") @Digits(integer = 15, fraction = 2) BigDecimal amount,
+            @Pattern(regexp = "[A-Za-z]{3}|") String currency, @PositiveOrZero Long version) {
+    }
+
+    public record Filter(@Size(max = 200) String q, @Positive Long pipeline, @Positive Long stage,
+                         State state, @Positive Long company, @Positive Long site, @Positive Long owner,
+                         @Size(max = 80) String direction, @Size(max = 200) String partner,
+                         LocalDate from, LocalDate through, LocalDate registrationThrough, Boolean registrationExpired,
+                         Boolean noNext, Boolean resumeDue, Sort sort, Boolean mine) {
+    }
+
+    public record TaskForm(@NotBlank @Size(max = 180) String title, @Size(max = 1200) String description,
+                           @Positive @NotNull Long assignee, @NotNull LocalDate dueOn, Boolean next, @Pattern(regexp = "BEFORE|ON_DAY") String dueMode) {
+    }
+
+    public record PartyForm(@NotBlank @Size(max = 200) String name, @NotNull PartyKind kind,
+                            @Size(max = 120) String role, @NotNull @PositiveOrZero @Max(10000) Integer position) {
+    }
+
+    public record ProposalForm(@NotBlank @Size(max = 80) String edition, @NotBlank @Size(max = 200) String recipient,
+                               @NotNull LocalDate sentOn, @NotBlank @Size(max = 500)
+                               @Pattern(regexp = "(?i)https?://\\S+") String url) {
+    }
+
+    public record EventForm(@NotNull EventKind kind, @NotNull LocalDate eventOn, @NotBlank @Size(max = 2400) String text) {
+    }
+
+    public record StageForm(@NotBlank @Size(max = 120) String name, @Size(max = 300) String hint,
+                            @NotNull @PositiveOrZero @Max(10000) Integer order,
+                            Boolean active, @Positive Long replacement, @NotNull @PositiveOrZero Long revision) {
+    }
+
+    public record RuleForm(@Positive @NotNull Long from, @Positive @NotNull Long to, RequiredField requiredField,
+                           Boolean needsNext, @Size(max = 180) String taskTitle,
+                           @NotNull @PositiveOrZero @Max(365) Integer taskDays, @NotNull RuleAssignee taskAssignee,
+                           @NotNull @PositiveOrZero Long revision) {
+    }
+
+    public static String clean(String value) {
+        return value == null ? "" : value.strip();
+    }
+}
