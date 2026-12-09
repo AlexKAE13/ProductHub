@@ -571,16 +571,25 @@ details > summary { cursor: pointer; }
 @media (max-width: 1000px) { .kanban { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- Поиск ---------- */
-/* Единый размер поиска везде: слот под раскрытую ширину резервируется заранее, форма меняет только ширину внутри слота - соседи не двигаются. */
-.hub-search { --hs-closed: 200px; --hs-open: 340px; position: relative; flex: 0 0 var(--hs-open); width: var(--hs-open); max-width: 100%; }
-.hub-search form { margin: 0; width: var(--hs-closed); max-width: 100%; transition: width 0.22s cubic-bezier(.2, .7, .2, 1); }
-.hub-search:focus-within form { width: 100%; }
-.searchbar .hub-search form { margin-inline: auto; }
-.hub-search-input { width: 100%; }
+/* Единый размер поиска везде. Верхнее меню: строка заполняет свободное место и не меняет ширину.
+   Боковое меню: строка по центру страницы, при фокусе растет вправо и сдвигает колокольчик, зазор между ними сохраняется. */
+.hub-search { --hs-closed: 200px; --hs-open: 340px; position: relative; }
+.hub-search form { margin: 0; position: relative; }
+.hub-search-icon { position: absolute; left: 13px; top: 50%; width: 16px; height: 16px; margin-top: -8px; color: #8e8e93; pointer-events: none; }
+.hub-search kbd { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font: 12px -apple-system, sans-serif; color: #6b7773; border: 1px solid var(--line-strong, #d5d9de); border-radius: 6px; padding: 0 6px; pointer-events: none; transition: opacity 0.15s; }
+.hub-search:focus-within kbd { opacity: 0; }
+.topbar .hub-search { flex: 1 1 220px; min-width: 140px; }
+.searchbar { display: grid; grid-template-columns: 1fr var(--hs-closed, 200px) 1fr; --hs-closed: 200px; --hs-open: 340px; align-items: center; }
+.searchbar .hub-search { grid-column: 2; width: var(--hs-closed); }
+.searchbar .hub-search form { width: var(--hs-closed); transition: width 0.22s cubic-bezier(.2, .7, .2, 1); }
+.searchbar .hub-search:focus-within form { width: var(--hs-open); }
+.searchbar .notif { grid-column: 3; justify-self: start; margin-left: 8px; transition: transform 0.22s cubic-bezier(.2, .7, .2, 1); }
+.searchbar:has(.hub-search:focus-within) .notif { transform: translateX(calc(var(--hs-open) - var(--hs-closed))); }
+.hub-search-input { width: 100%; padding-left: 38px; padding-right: 36px; }
 .hub-search-drop { position: absolute; left: 0; top: calc(100% + 4px); z-index: 30; width: 100%; min-width: 300px; max-width: 92vw; max-height: 70vh; overflow-y: auto;
     background: var(--bg); border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1); }
 .hub-search-drop[hidden] { display: none; }
-.searchbar { display: flex; padding: 10px 28px 0; max-width: 1320px; width: 100%; margin: 0 auto; }
+.searchbar { padding: 10px 28px 0; max-width: 1320px; width: 100%; margin: 0 auto; }
 .sr-group { padding: 4px 0; border-bottom: 1px solid var(--line); }
 .sr-head { display: flex; justify-content: space-between; padding: 6px 12px 2px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .sr-hit { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; padding: 5px 12px; color: var(--text); min-width: 0; }
@@ -605,7 +614,7 @@ details > summary { cursor: pointer; }
     .topbar { gap: 12px; padding: 0 12px; }
     .topbar .menu { gap: 0; }
     .topbar .menu a { padding: 0 7px; }
-    .topbar .hub-search { --hs-closed: 140px; --hs-open: 260px; }
+    .topbar .hub-search { flex-basis: 150px; min-width: 110px; }
     .topbar .switcher .dev-tag { display: none; }
     .topbar .switcher select { max-width: 150px; }
 }
@@ -1368,13 +1377,12 @@ td .inline .link-btn.danger { margin-left: 12px; }
 .hub-search-drop:not([hidden]) { animation: hubSearchDrop 0.26s cubic-bezier(.22, 1, .36, 1) both; transform-origin: top center; }
 @keyframes hubSearchDrop { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-    .hub-search form { transition: none; }
+    .searchbar .hub-search form, .searchbar .notif { transition: none; }
     .hub-search-drop:not([hidden]) { animation: none; }
 }
 /* Уведомления: колокольчик, панель, список и настройки (templates/notifications) */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .notif { position: relative; display: flex; align-items: center; flex: 0 0 auto; }
-.searchbar .notif { margin-left: 8px; }
 .notif-bell { border: 0; background: transparent; color: var(--muted); border-radius: var(--radius); }
 .notif-bell:hover, .notif-bell[aria-expanded="true"] { background: var(--bg-hover); color: var(--text); }
 .notif-count { display: contents; }
