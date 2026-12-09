@@ -27,6 +27,22 @@ export function setupSchemeStorage(root, messages, readGraph, restoreGraph) {
         event.returnValue = true;
     }
 
+    // Переход по ссылке при несохраненных изменениях: спрашиваем сами, не полагаясь только на beforeunload.
+    document.addEventListener('click', event => {
+        if (!dirty || event.defaultPrevented) return;
+        const link = event.target.closest?.('a[href]');
+        if (!link || link.target === '_blank' || link.hasAttribute('download')) return;
+        const to = new URL(link.href, location.href);
+        if (to.protocol !== 'http:' && to.protocol !== 'https:') return;
+        if (to.origin === location.origin && to.pathname === location.pathname && to.search === location.search) return;
+        if (window.confirm(messages.leaveUnsaved)) {
+            window.removeEventListener('beforeunload', warnBeforeLeaving);
+        } else {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }
+    }, true);
+
     function setDirty(value) {
         if (value === dirty) return;
         dirty = value;
