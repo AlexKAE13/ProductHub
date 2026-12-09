@@ -760,11 +760,33 @@ details > summary { cursor: pointer; }
 .onboarding-buttons { display: flex; gap: 8px; }
 @media (max-width: 600px) { .home-onboarding { padding: 16px; } .onboarding-controls { align-items: start; } }
 .materials-scroll { max-width: 100%; overflow-x: auto; }
-.materials-scroll table.materials { min-width: 650px; }
+.materials-scroll table.materials { min-width: 0; }
 #block-docs .block-head, #block-compare .block-head { flex-wrap: wrap; gap: 8px; }
 #block-docs, #block-compare { min-width: 0; }
 .materials-group > summary { cursor: pointer; }
 .materials-group > summary h3 { display: inline; }
+/* Узкий блок (окно около 600 px или боковая панель): строка материала переносится, а не уезжает за край. */
+#block-docs, #block-compare { container-type: inline-size; }
+@container (max-width: 560px) {
+    .materials-scroll table.materials { min-width: 0; }
+    table.materials, table.materials tbody, table.materials tr, table.materials td { display: block; }
+    table.materials tr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+    table.materials td { padding: 0; border: 0; }
+    table.materials td:first-child { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
+    table.materials td.nowrap { white-space: normal; }
+}
+/* Заявки на battle card */
+.bc-requests { margin: 0 0 12px; }
+.bc-open h3 { margin: 0 0 8px; }
+.bc-item { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 12px; margin: 0 0 8px; }
+.bc-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.bc-comment { margin: 6px 0 0; }
+.bc-resolve { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.bc-resolve input { flex: 1 1 200px; min-width: 0; }
+.bc-new > summary { display: inline-block; cursor: pointer; list-style: none; }
+.bc-new > summary::-webkit-details-marker { display: none; }
+.bc-new[open] > summary { margin-bottom: 10px; }
+.bc-form { max-width: 720px; }
 .table.preview { min-width: 1240px; }
 
 /* ---------- Выбор строк и массовые действия ---------- */

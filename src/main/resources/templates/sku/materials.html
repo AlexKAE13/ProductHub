@@ -32,8 +32,11 @@
             </div>
         </div>
         <p class="muted" th:if="${materials.docs.isEmpty()}" th:text="#{sku.docs.empty}">Материалов пока нет.</p>
-        <details class="materials-group" th:each="g : ${materials.docs}" open>
-            <summary><h3 th:text="${g.type.name}">Тип</h3></summary>
+        <!-- Тип "Карточка продукта" в справочнике и правилах импорта не переименовывается, на карточке SKU он подписан
+             как "Карточка сравнения". Группа "Прочее" длинная и по умолчанию свернута. -->
+        <details class="materials-group" th:each="g : ${materials.docs}" th:open="${g.type.name != 'Прочее'}">
+            <summary><h3 th:text="${g.type.name == 'Карточка продукта'} ? #{sku.docs.group.productCard} : ${g.type.name}">Тип</h3>
+                <span class="muted small" th:text="${g.actual.size() + g.outdated.size()}">3</span></summary>
             <div class="materials-scroll">
             <table class="table dense materials" th:if="${!g.actual.isEmpty()}">
                 <th:block th:each="item : ${g.actual}"><tr th:replace="~{:: row(${item})}"></tr></th:block>
@@ -51,6 +54,7 @@
     <section class="block" id="block-compare">
         <div class="block-head"><h2 th:text="#{sku.section.compare}">Сравнения и battle cards</h2>
             <a class="link-btn edit-only" th:if="${canAddMaterials}" th:href="@{/artifacts/upload(sku=${s.model},type='Battle card')}" th:text="#{sku.compare.add}">Добавить battle card</a></div>
+        <div th:replace="~{qa/battlecard :: requests}"></div>
         <p class="muted" th:if="${materials.compare.actual.isEmpty() and materials.compare.outdated.isEmpty()}" th:text="#{sku.compare.empty}">Нет материалов.</p>
         <details class="materials-group" th:if="${!materials.compare.actual.isEmpty() or !materials.compare.outdated.isEmpty()}" open>
         <summary th:text="#{sku.materials.toggle}">Показать или скрыть список</summary>
