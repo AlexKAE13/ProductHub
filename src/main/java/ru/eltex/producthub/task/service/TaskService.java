@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import ru.eltex.producthub.common.FormValidationException;
 import ru.eltex.producthub.qa.domain.Question;
+import ru.eltex.producthub.qa.service.BattlecardRequestService;
 import ru.eltex.producthub.qa.service.QuestionService;
 import ru.eltex.producthub.security.HubUserDetails;
 import ru.eltex.producthub.security.Role;
@@ -53,10 +54,12 @@ public class TaskService {
     private final TaskProperties props;
     private final TaskBoardRepository boards;
     private final BoardActivity activity;
+    private final BattlecardRequestService bcRequests;
 
     public TaskService(TaskRepository repository, TaskQueryRepository queries, UserRepository users,
                        SkuRepository skus, QuestionService questions, TaskProperties props,
-                       TaskBoardRepository boards, BoardActivity activity) {
+                       TaskBoardRepository boards, BoardActivity activity, BattlecardRequestService bcRequests) {
+        this.bcRequests = bcRequests;
         this.boards = boards;
         this.activity = activity;
         this.repository = repository;
@@ -317,6 +320,14 @@ public class TaskService {
         }
         if (status == TaskStatus.IN_PROGRESS && t.getRelatedType() == RelatedType.QUESTION) {
             questions.markInProgress(t.getRelatedId());
+        }
+        // Заявка на battle card следует за задачей: в работе на доске - в работе на карточке, закрыта - выполнена.
+        if (t.getRelatedType() == RelatedType.BC_REQUEST && before != status) {
+            if (status == TaskStatus.IN_PROGRESS) {
+                bcRequests.markInProgress(t.getRelatedId());
+            } else if (status == TaskStatus.DONE) {
+                bcRequests.completeFromTask(t.getRelatedId(), user);
+            }
         }
         return t;
     }

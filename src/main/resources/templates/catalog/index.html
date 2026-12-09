@@ -41,10 +41,7 @@
             <option value="" hidden th:text="#{catalog.filter.category}">Категория</option>
             <option th:each="c : ${categories}" th:value="${c}" th:text="${c}" th:selected="${c == filter.category}"></option>
         </select>
-        <select name="status" th:classappend="${filter.status != null and !filter.status.isEmpty()} ? 'on'" th:aria-label="#{catalog.filter.status}">
-            <option value="" hidden th:text="#{catalog.filter.status}">Статус ЖЦ</option>
-            <option th:each="st : ${statuses}" th:value="${st}" th:text="#{'lifecycle.' + ${st}}" th:selected="${st.name() == filter.status}"></option>
-        </select>
+        <!--/* Статус ЖЦ в каталоге не показывается: жизненные циклы сейчас не ведутся. Данные в SKU сохраняются. */-->
         <select name="owner" th:classappend="${filter.owner != null} ? 'on'" th:aria-label="#{catalog.filter.owner}">
             <option value="" hidden th:text="#{catalog.filter.owner}">Владелец</option>
             <option th:each="o : ${owners}" th:value="${o.id}" th:text="${o.fullName}" th:selected="${o.id == filter.owner}"></option>
@@ -67,7 +64,7 @@
         <table class="table" th:if="${!page.items.isEmpty()}">
             <thead>
             <tr>
-                <th th:each="col : ${ {'model','name','line','status','firmware','owner','completeness'} }" th:classappend="'col-' + ${col}">
+                <th th:each="col : ${ {'model','name','line','firmware','owner','completeness'} }" th:classappend="'col-' + ${col}">
                     <span th:if="${col == 'firmware'}" th:text="#{catalog.col.firmware}">Прошивка</span>
                     <a th:unless="${col == 'firmware'}" th:with="nextDir=${filter.sort == col and filter.dir == 'asc'} ? 'desc' : 'asc'"
                        th:href="@{/catalog(family=${filter.family},line=${filter.line},category=${filter.category},status=${filter.status},owner=${filter.owner},tag=${filter.tag},reviewDue=${filter.reviewDue ? true : null},includeEol=${filter.includeEol ? true : null},q=${filter.q},sort=${col},dir=${nextDir})}"
@@ -79,16 +76,14 @@
             </thead>
             <tbody>
             <tr th:each="s : ${page.items}" class="catalog-row" th:attr="data-href=@{|/sku/${s.model}|}">
-                <td class="nowrap"><a th:href="@{|/sku/${s.model}|}" th:text="${s.model}"><strong>WEP-550K</strong></a></td>
+                <td class="nowrap"><a th:href="@{|/sku/${s.model}|}" th:text="${s.model}"><strong>WEP-550K</strong></a>
+                    <span class="overdue" th:if="${s.nextReviewDate != null and s.nextReviewDate.isBefore(today)}"
+                          th:title="#{catalog.reviewOverdue}" th:text="#{catalog.reviewOverdueShort}">ревью</span></td>
                 <td>
                     <span th:text="${s.nameRu != null} ? ${s.nameRu} : ${s.category}">Наименование</span>
                     <span class="sub" th:if="${s.nameRu != null}" th:text="${s.category}">Категория</span>
                 </td>
                 <td class="col-line" th:text="${s.line.code}">WEP</td>
-                <td class="nowrap"><span class="lc" th:classappend="'lc-' + ${s.lifecycleStatus}"
-                          th:text="#{'lifecycle.' + ${s.lifecycleStatus}}">Статус</span>
-                    <span class="overdue" th:if="${s.nextReviewDate != null and s.nextReviewDate.isBefore(today)}"
-                          th:title="#{catalog.reviewOverdue}" th:text="#{catalog.reviewOverdueShort}">ревью</span></td>
                 <td class="nowrap col-firmware"><span th:if="${currentFirmware.get(s.id) != null}" th:text="${currentFirmware.get(s.id).version}">1.2.0</span><span class="muted" th:if="${currentFirmware.get(s.id) == null}" th:text="#{common.none}">-</span></td>
                 <td class="owners col-owner" th:attr="data-owners=${s.ownerNames}" th:text="${s.ownerNames}">Владелец</td>
                 <td class="nowrap col-completeness"><span class="meter"><span class="meter-fill" th:style="'width:' + ${s.completeness} + '%'"></span></span>

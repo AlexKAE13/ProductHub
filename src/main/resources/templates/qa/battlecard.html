@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Заявки на battle card в блоке сравнений карточки SKU.
+     Параметры модели: bcr (BattlecardRequestService.View), bcrMessage, bcrError, bcrVendor, bcrModel, bcrComment -->
+<div id="bc-requests" class="bc-requests" th:fragment="requests" th:if="${bcr != null and bcr.canRequest()}">
+    <p class="notice" th:if="${bcrMessage != null}" th:text="#{${bcrMessage}}">Заявка отправлена</p>
+    <p class="error" th:if="${bcrError != null}" th:text="#{${bcrError}}"></p>
+
+    <div class="bc-open" th:if="${!bcr.open().isEmpty()}">
+        <h3 th:text="#{bcRequest.open(${bcr.open().size()})}">Заявки на battle card (1)</h3>
+        <article class="bc-item" th:each="r : ${bcr.open()}">
+            <div class="bc-line">
+                <strong th:text="${r.target()}">Huawei AirEngine 5761</strong>
+                <span class="st" th:classappend="${r.status.name() == 'NEW'} ? 'st-DRAFT' : 'st-IN_PROGRESS'"
+                      th:text="#{'bcRequestStatus.' + ${r.status}}">Новая</span>
+                <span class="muted small" th:text="${r.author.fullName} + ', ' + ${#temporals.format(r.createdAt, 'dd.MM.yyyy')}">Автор, дата</span>
+            </div>
+            <p class="bc-comment pre" th:if="${r.comment != null}" th:text="${r.comment}">Комментарий</p>
+            <form class="bc-resolve" th:if="${bcr.canResolve()}" hx-target="#bc-requests" hx-swap="outerHTML">
+                <input type="text" name="resolution" maxlength="2000" th:placeholder="#{qa.comment.placeholder}"
+                       th:aria-label="#{bcRequest.resolution}">
+                <button type="button" class="primary" th:attr="hx-post=@{/battlecard-requests/{id}/done(id=${r.id})}"
+                        hx-include="closest form" th:text="#{bcRequest.done}">Готово</button>
+                <button type="button" th:attr="hx-post=@{/battlecard-requests/{id}/reject(id=${r.id})}"
+                        hx-include="closest form" th:text="#{qa.reject}">Отклонить</button>
+            </form>
+        </article>
+    </div>
+
+    <details class="bc-new" th:open="${bcrError != null}">
+        <summary class="btn" th:text="#{bcRequest.propose}">Предложить battle card</summary>
+        <form class="bc-form" th:attr="hx-post=@{/skus/{id}/battlecard-requests(id=${bcr.skuId()})}"
+              hx-target="#bc-requests" hx-swap="outerHTML">
+            <p class="muted small" th:text="#{bcRequest.hint}">Укажите вендора или конкретную модель.</p>
+            <div class="field-row">
+                <div class="field"><label for="bc-vendor" th:text="#{bcRequest.vendor}">Вендор</label>
+                    <input type="text" id="bc-vendor" name="vendor" maxlength="200" list="bc-vendors" autocomplete="off"
+                           th:value="${bcrVendor}" th:placeholder="#{bcRequest.vendor.placeholder}">
+                    <datalist id="bc-vendors"><option th:each="v : ${bcr.vendors()}" th:value="${v}"></option></datalist></div>
+                <div class="field"><label for="bc-model" th:text="#{bcRequest.model}">Модель устройства</label>
+                    <input type="text" id="bc-model" name="model" maxlength="200" autocomplete="off"
+                           th:value="${bcrModel}" th:placeholder="#{bcRequest.model.placeholder}"></div>
+            </div>
+            <div class="field"><label for="bc-comment" th:text="#{bcRequest.comment}">Комментарий</label>
+                <textarea id="bc-comment" name="comment" rows="2" maxlength="2000" th:text="${bcrComment}"
+                          th:placeholder="#{bcRequest.comment.placeholder}"></textarea></div>
+            <div class="form-actions">
+                <button type="submit" class="primary" th:text="#{bcRequest.submit}">Отправить заявку</button>
+            </div>
+        </form>
+    </details>
+</div>
+
+</body>
+</html>

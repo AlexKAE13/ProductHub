@@ -42,6 +42,7 @@ public class SkuController {
     private final ru.eltex.producthub.casestudy.service.CaseService caseService;
     private final ru.eltex.producthub.qa.service.QuestionService questionService;
     private final ru.eltex.producthub.artifact.service.ArtifactPermissions artifactPermissions;
+    private final ru.eltex.producthub.qa.service.BattlecardRequestService bcRequests;
 
     @org.springframework.beans.factory.annotation.Autowired
     private org.springframework.context.ApplicationEventPublisher events;
@@ -52,8 +53,10 @@ public class SkuController {
                          ru.eltex.producthub.firmware.service.FirmwareService firmwareService,
                          ru.eltex.producthub.casestudy.service.CaseService caseService,
                          ru.eltex.producthub.qa.service.QuestionService questionService,
-                         ru.eltex.producthub.artifact.service.ArtifactPermissions artifactPermissions) {
+                         ru.eltex.producthub.artifact.service.ArtifactPermissions artifactPermissions,
+                         ru.eltex.producthub.qa.service.BattlecardRequestService bcRequests) {
         this.artifactPermissions = artifactPermissions;
+        this.bcRequests = bcRequests;
         this.service = service;
         this.reference = reference;
         this.permissions = permissions;
@@ -74,6 +77,7 @@ public class SkuController {
         fillCard(ui, card);
         ui.addAttribute("materials", materials.forSku(card.sku().getId(), card.sku().getLine().getId(), "ALL", user));
         ui.addAttribute("canAddMaterials", artifactPermissions.canEdit(user));
+        ui.addAttribute("bcr", bcRequests.forSku(card.sku().getId(), user));
         ui.addAttribute("fw", firmwareService.forSku(card.sku().getId(), user));
         ui.addAttribute("cs", caseService.forSku(card.sku().getId(), user));
         ui.addAttribute("qa", questionService.view(ru.eltex.producthub.qa.domain.TargetType.SKU, card.sku().getId(), user));
@@ -97,6 +101,7 @@ public class SkuController {
         fillCard(ui, card);
         ui.addAttribute("materials", materials.forSku(id, card.sku().getLine().getId(), lang, user));
         ui.addAttribute("canAddMaterials", artifactPermissions.canEdit(user));
+        ui.addAttribute("bcr", bcRequests.forSku(id, user));
         return "sku/materials :: docs-compare";
     }
 

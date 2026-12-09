@@ -149,7 +149,7 @@
         </main>
 
         <footer class="footer">
-            <span th:text="#{app.version}">Beta 0.1.1</span>
+            <span class="app-version" th:text="#{footer.version(${@environment.getProperty('producthub.version', '')})}">Версия Beta 0.1.2</span>
             <span th:text="#{footer.responseTime(${@requestTiming.elapsedMs()})}">Время ответа: 0 мс</span>
             <span th:if="${@environment.matchesProfiles('dev')}" th:text="#{footer.devProfile}">профиль dev</span>
             <div th:if="${activeMenu == 'crm'}" class="crm-feedback-slot" id="crm-feedback-slot"></div>

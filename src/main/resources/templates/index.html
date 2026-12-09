@@ -10,6 +10,7 @@
     <section class="home-card">
     <h1 th:text="#{home.welcome(${#authentication.principal.fullName})}">Добро пожаловать</h1>
     <p th:text="#{app.tagline}">Единая база знаний</p>
+    <p class="muted small app-version" th:text="#{footer.version(${@environment.getProperty('producthub.version', '')})}">Версия Beta 0.1.2</p>
     <p class="muted">
         <span th:text="#{home.roles(${#strings.listJoin(#authentication.authorities.![authority.substring(5)], ', ')})}">Роли</span>
     </p>

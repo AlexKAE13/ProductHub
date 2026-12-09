@@ -17,11 +17,15 @@ import ru.eltex.producthub.casestudy.domain.CaseStudy;
 import ru.eltex.producthub.casestudy.event.CaseCreated;
 import ru.eltex.producthub.casestudy.repo.CaseRepository;
 import ru.eltex.producthub.firmware.event.FirmwarePublished;
+import ru.eltex.producthub.qa.domain.BattlecardRequest;
 import ru.eltex.producthub.qa.domain.Question;
 import ru.eltex.producthub.qa.domain.QuestionKind;
+import ru.eltex.producthub.qa.event.BattlecardRequestResolved;
+import ru.eltex.producthub.qa.event.BattlecardRequested;
 import ru.eltex.producthub.qa.event.EditProposed;
 import ru.eltex.producthub.qa.event.QuestionCreated;
 import ru.eltex.producthub.qa.event.QuestionResolved;
+import ru.eltex.producthub.qa.service.BattlecardRequestService;
 import ru.eltex.producthub.qa.service.QuestionService;
 import ru.eltex.producthub.qa.service.QuestionTargets;
 import ru.eltex.producthub.sku.domain.LifecycleStatus;
@@ -49,9 +53,11 @@ public class TaskTriggers {
     private final QuestionService questions;
     private final QuestionTargets targets;
     private final CaseRepository cases;
+    private final BattlecardRequestService bcRequests;
 
     public TaskTriggers(TaskService tasks, SkuRepository skus, ArtifactRepository artifacts, QuestionService questions,
-                        QuestionTargets targets, CaseRepository cases) {
+                        QuestionTargets targets, CaseRepository cases, BattlecardRequestService bcRequests) {
+        this.bcRequests = bcRequests;
         this.cases = cases;
         this.tasks = tasks;
         this.skus = skus;
@@ -124,6 +130,28 @@ public class TaskTriggers {
     @EventListener
     public void onQuestionResolved(QuestionResolved e) {
         tasks.closeFor(RelatedType.QUESTION, e.questionId());
+    }
+
+    /** Заявка на battle card: задача владельцу SKU. Если владельца нет, заявка все равно видна на карточке. */
+    @EventListener
+    public void onBattlecardRequested(BattlecardRequested e) {
+        BattlecardRequest r = bcRequests.get(e.requestId());
+        skus.findCardById(r.getSkuId()).ifPresent(s -> {
+            StringBuilder text = new StringBuilder("Запросил: ").append(r.getAuthor().getFullName()).append('.');
+            if (r.getComment() != null) {
+                text.append("\n").append(r.getComment());
+            }
+            tasks.createIfAbsent(new TaskSpec(TaskType.REQUEST_BATTLECARD,
+                    "Подготовить battle card: " + s.getModel() + " vs " + r.target(), text.toString(), s.getOwner(),
+                    RelatedType.BC_REQUEST, r.getId(), s.getModel() + " vs " + r.target(),
+                    "/sku/" + s.getModel() + "#block-compare", s.getId(), "BattlecardRequested"));
+        });
+    }
+
+    /** Заявку выполнили или отклонили на карточке: задача закрывается сама. */
+    @EventListener
+    public void onBattlecardRequestResolved(BattlecardRequestResolved e) {
+        tasks.closeFor(RelatedType.BC_REQUEST, e.requestId());
     }
 
     /** Артефакт давно не ревьюили. Статус артефакта не меняется. */
