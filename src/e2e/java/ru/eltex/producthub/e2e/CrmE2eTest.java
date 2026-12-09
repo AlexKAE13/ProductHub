@@ -123,17 +123,92 @@ class CrmE2eTest extends E2eBase {
     }
 
     @Test
-    void schemeBlockWithEmptyTitleIsNotSaved() {
+    void schemeBlockMayStayWithoutTypeAndTitleAndDropCreatesLink() {
         loginAs("sales");
-        long companyId = createCompany("E2E Пустые поля " + System.nanoTime());
+        String name = "E2E Нестле " + System.nanoTime();
+        long companyId = createCompany(name);
         open("/crm/companies/" + companyId + "?tab=structure&edit=true");
+        Locator head = page.locator("#scheme-canvas [data-block][aria-label^='" + name + "']");
+        assertThat(head).isVisible();
+
+        // Комментарий №3: блок без типа и без названия сохраняется, на поле виден как "Без названия"
         page.locator("#scheme-add-block").click();
-        page.fill("#scheme-name", "");
+        assertEquals("", page.locator("#scheme-kind").inputValue(), "тип нового блока по умолчанию не выбран");
         page.locator("#scheme-block-form button[type=submit]").click();
-        // Диалог не закрывается: название обязательно (пользователи просили разрешить пустые поля - это в бэклоге)
-        assertThat(page.locator("#scheme-block-dialog")).isVisible();
-        page.keyboard().press("Escape");
-        assertResponsive("после отмены пустого блока");
+        assertThat(page.locator("#scheme-block-dialog")).isHidden();
+        assertThat(page.locator("#scheme-canvas [data-block][aria-label='Без названия']")).hasCount(1);
+
+        // Комментарий №13: блок, перенесенный на другой блок, связывается с ним сам и встает под ним
+        page.locator("#scheme-add-block").click();
+        page.fill("#scheme-name", "СФО");
+        page.locator("#scheme-block-form button[type=submit]").click();
+        Locator child = page.locator("#scheme-canvas [data-block][aria-label='СФО']");
+        assertThat(child).isVisible();
+        String childId = child.getAttribute("data-block");
+        drag(child, head);
+        assertThat(page.locator("#scheme-status")).containsText("Связь добавлена");
+        assertThat(page.locator("#scheme-canvas [data-link][aria-label='" + name + " → СФО']")).hasCount(1);
+        double headBottom = head.boundingBox().y + head.boundingBox().height;
+        assertTrue(page.locator("#scheme-canvas [data-block][aria-label='СФО']").boundingBox().y > headBottom,
+                "блок встал под тем, к которому его поднесли");
+
+        // Повторный перенос не плодит дубли
+        drag(page.locator("#scheme-canvas [data-block][aria-label='СФО']"), head);
+        assertThat(page.locator("#scheme-canvas [data-link][aria-label='" + name + " → СФО']")).hasCount(1);
+
+        page.locator("#scheme-save").click();
+        assertThat(page.locator("#scheme-storage-status")).hasText("Изменения сохранены");
+        String json = db.queryForObject("select diagram_json from crm_company_map where company_id = ? and map_kind = 'STRUCTURE'",
+                String.class, companyId);
+        assertTrue(json.contains("\"kind\":\"\",\"title\":\"\""), "пустой блок не сохранился: " + json);
+        assertTrue(json.contains("\"from\":\"1\",\"to\":\"" + childId + "\""), "связь не сохранилась: " + json);
+        page.reload();
+        assertThat(page.locator("#scheme-canvas [data-link][aria-label='" + name + " → СФО']")).hasCount(1);
+        assertResponsive("после автосвязи");
+    }
+
+    @Test
+    void schemeFieldPansWithLeftMouseButton() {
+        loginAs("sales");
+        long companyId = createCompany("E2E Панорама " + System.nanoTime());
+        // Комментарий №12 был на просмотре схемы, без режима правки
+        open("/crm/companies/" + companyId + "?tab=structure");
+        assertThat(page.locator("#scheme-canvas [data-block]").first()).isVisible();
+        for (int i = 0; i < 3; i++) {
+            page.locator("[data-zoom=in]").click();
+        }
+        Locator viewport = page.locator("#scheme-viewport");
+        viewport.evaluate("v => v.scrollTo(v.scrollWidth, v.scrollHeight)");
+        double[] point = emptyPoint();
+        int left = ((Number) viewport.evaluate("v => v.scrollLeft")).intValue();
+        int top = ((Number) viewport.evaluate("v => v.scrollTop")).intValue();
+        assertTrue(left > 0 || top > 0, "после увеличения поле должно прокручиваться");
+        page.mouse().move(point[0], point[1]);
+        page.mouse().down();
+        page.mouse().move(point[0] + 120, point[1] + 80, new com.microsoft.playwright.Mouse.MoveOptions().setSteps(8));
+        page.mouse().up();
+        int movedLeft = ((Number) viewport.evaluate("v => v.scrollLeft")).intValue();
+        int movedTop = ((Number) viewport.evaluate("v => v.scrollTop")).intValue();
+        assertTrue(movedLeft < left || movedTop < top,
+                "поле не сдвинулось: было " + left + "," + top + ", стало " + movedLeft + "," + movedTop);
+        assertThat(page.locator("#scheme-view-dialog")).isHidden();
+    }
+
+    /** Точка внутри поля схемы, где нет ни блока, ни стрелки. */
+    private double[] emptyPoint() {
+        Object found = page.evaluate("""
+                () => {
+                  const r = document.getElementById('scheme-viewport').getBoundingClientRect();
+                  for (let y = r.top + 20; y < r.top + r.height - 30; y += 15)
+                    for (let x = r.left + 20; x < r.left + r.width - 30; x += 15) {
+                      const e = document.elementFromPoint(x, y);
+                      if (e && e.closest('#scheme-viewport') && !e.closest('[data-block],[data-link],[data-link-label]')) return [x, y];
+                    }
+                  return null;
+                }""");
+        assertTrue(found instanceof java.util.List<?>, "на поле нет пустого места");
+        var list = (java.util.List<?>) found;
+        return new double[] {((Number) list.get(0)).doubleValue(), ((Number) list.get(1)).doubleValue()};
     }
 
     @Test

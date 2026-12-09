@@ -234,6 +234,12 @@ function addLines(group, lines, x, y, { fill, size, weight = 400, step, align = 
     });
 }
 
+// An untitled block shows a muted placeholder instead of a bold name.
+function titleStyle(block, colors) {
+    return block.placeholder ? { size: 15, weight: 400, fill: colors.muted, step: 18 }
+        : { size: 15, weight: 700, fill: colors.text, step: 18 };
+}
+
 function drawBlock(box, colors, interactive) {
     const { block, area, anchor, title, detail, kind, firstTitle } = box;
     const group = svg('g');
@@ -246,12 +252,12 @@ function drawBlock(box, colors, interactive) {
     if (block.kind === 'group') {
         group.append(svg('rect', { ...area, rx: 9, fill: colors.group, stroke: colors.border, 'pointer-events': 'none', 'data-outline': '' }));
         if (interactive) group.append(svg('rect', { ...anchor, rx: 9, fill: 'transparent' }));
-        addLines(group, title, area.x + 14, area.y + 25, { size: 15, weight: 700, fill: colors.text, step: 18 });
+        addLines(group, title, area.x + 14, area.y + 25, titleStyle(block, colors));
         return group;
     }
     group.append(svg('rect', { ...area, rx: 8, fill: colors.card, stroke: colors.border, 'data-outline': '' }));
     if (kind) addLines(group, [kind], area.x + 14, area.y + 19, { size: 11, fill: colors.muted, step: 15 });
-    addLines(group, title, area.x + 14, area.y + firstTitle, { size: 15, weight: 700, fill: colors.text, step: 18 });
+    addLines(group, title, area.x + 14, area.y + firstTitle, titleStyle(block, colors));
     addLines(group, detail, area.x + 14, area.y + firstTitle + (title.length - 1) * 18 + 19,
         { size: 12, fill: colors.muted, step: 15 });
     return group;
