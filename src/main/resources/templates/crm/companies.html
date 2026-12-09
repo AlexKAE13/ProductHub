@@ -42,10 +42,12 @@
           method="get" th:object="${filter}" th:data-filter-error="${filterError}">
         <input type="hidden" name="q" th:value="*{q}">
         <input type="hidden" name="descending" th:if="${descending}" value="true">
-        <label><span th:text="#{crm.region}"></span><input type="text" th:field="*{region}" maxlength="100"></label>
-        <label><span th:text="#{crm.industry}"></span><input type="text" th:field="*{industry}" maxlength="100"></label>
-        <label><span th:text="#{crm.category}"></span><input type="text" th:field="*{category}" maxlength="100"></label>
-        <label><span th:text="#{crm.channel}"></span><input type="text" th:field="*{channel}" maxlength="100"></label>
+        <th:block th:with="d=${dictionaries}">
+            <label th:replace="~{crm/dictionary :: filter('region', #{crm.region}, ${d.including(d.regions, filter.region)}, ${filter.region})}"></label>
+            <label th:replace="~{crm/dictionary :: filter('industry', #{crm.industry}, ${d.including(d.industries, filter.industry)}, ${filter.industry})}"></label>
+            <label th:replace="~{crm/dictionary :: filter('category', #{crm.category}, ${d.including(d.categories, filter.category)}, ${filter.category})}"></label>
+            <label th:replace="~{crm/dictionary :: filter('channel', #{crm.channel}, ${d.including(d.channels, filter.channel)}, ${filter.channel})}"></label>
+        </th:block>
         <label th:if="${leading}">
             <span th:text="#{crm.owner}"></span>
             <select th:field="*{owner}">

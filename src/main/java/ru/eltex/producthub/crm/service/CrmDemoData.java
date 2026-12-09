@@ -11,6 +11,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import ru.eltex.producthub.crm.domain.CrmData.DictionaryKind;
 import ru.eltex.producthub.crm.domain.CrmData.SiteKind;
 import ru.eltex.producthub.crm.domain.CrmForms.CompanyForm;
 import ru.eltex.producthub.crm.domain.CrmForms.ContactForm;
@@ -51,8 +52,8 @@ public class CrmDemoData implements ApplicationRunner {
         colleague.getRoles().add(Role.SALES);
         long second = join(users.saveAndFlush(colleague), false);
 
-        long company = repo.addCompany(TEAM, new CompanyForm("Северный Контур (демо)", "Заказчик",
-                "Сибирь", "Промышленность", "Прямой", null, false));
+        long company = repo.addCompany(TEAM, demoCompany(new CompanyForm("Северный Контур (демо)", "", "Заказчик",
+                "Сибирь", "Промышленность", "Прямой", null, false, false)));
         repo.addLegal(company, new LegalForm("ООО Северный Контур (демо)", "RU", "ИНН", "0000000001", ""));
         long branch = repo.addSite(company, new SiteForm(SiteKind.BRANCH, "Сибирский филиал", "Новосибирск", ""));
         long site = repo.addSite(company, new SiteForm(SiteKind.SITE, "Площадка Северная", "Новосибирск", ""));
@@ -62,10 +63,20 @@ public class CrmDemoData implements ApplicationRunner {
         repo.addAssignment(company, 0, "Wi-Fi", first);
         repo.addAssignment(company, 0, "ШПД", second);
 
-        long other = repo.addCompany(TEAM, new CompanyForm("Орион Проект (демо)", "Интегратор",
-                "Урал", "Телеком", "Партнерский", null, false));
+        long other = repo.addCompany(TEAM, demoCompany(new CompanyForm("Орион Проект (демо)", "", "Интегратор",
+                "Урал", "Телеком", "Партнерский", null, false, false)));
         repo.addLegal(other, new LegalForm("ООО Орион Проект (демо)", "RU", "ИНН", "0000000002", ""));
         repo.addAssignment(other, 0, "ШПД", second);
+    }
+
+    /** Значения демо-компаний попадают в справочники так же, как миграция переносит их из настоящих данных. */
+    private CompanyForm demoCompany(CompanyForm form) {
+        for (DictionaryKind kind : DictionaryKind.values()) {
+            if (!form.value(kind).isEmpty() && repo.dictionaryValue(TEAM, kind, form.value(kind)).isEmpty()) {
+                repo.addDictionaryValue(TEAM, kind, form.value(kind));
+            }
+        }
+        return form;
     }
 
     private long join(User user, boolean leading) {

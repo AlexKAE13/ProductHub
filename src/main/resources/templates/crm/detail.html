@@ -85,6 +85,7 @@
 
     <section class="block crm-company-summary" th:aria-label="#{crm.company.overview}">
     <dl class="specs-grid">
+        <div th:unless="${company.inn.isEmpty()}"><dt th:text="#{crm.inn}"></dt><dd th:text="${company.inn}"></dd></div>
         <div><dt th:text="#{crm.category}"></dt><dd th:text="${company.category}"></dd></div>
         <div><dt th:text="#{crm.region}"></dt><dd th:text="${company.region}"></dd></div>
         <div><dt th:text="#{crm.industry}"></dt><dd th:text="${company.industry}"></dd></div>

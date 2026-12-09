@@ -194,6 +194,8 @@ function openBlock(kind, block = null) {
     blockFields.detail.value = block?.detail ?? '';
     if (blockFields.role) blockFields.role.value = block?.role ?? '';
     if (blockFields.influence) blockFields.influence.value = block?.influence ?? '';
+    if (blockFields.email) blockFields.email.value = block?.email ?? '';
+    if (blockFields.phone) blockFields.phone.value = block?.phone ?? '';
     setOptions(blockFields.group, [['', messages.noGroup], ...groups.map(item => [item.id, titleOf(item)])],
         block?.group ?? '');
     setOptions(blockFields.unit, [['', messages.noUnit], ...organizationBlocks(false).map(optionFor), ['manual', messages.customUnit]],
@@ -285,6 +287,8 @@ blockForm.addEventListener('submit', event => {
     if (companyMode) block.source = group ? null : storage.selectedSource();
     if (blockFields.role) block.role = blockFields.role.value.trim() || null;
     if (blockFields.influence) block.influence = blockFields.influence.value || null;
+    if (blockFields.email) block.email = blockFields.email.value.trim() || null;
+    if (blockFields.phone) block.phone = blockFields.phone.value.trim() || null;
     Object.assign(block, old && (!block.group || old.group === block.group)
         ? { x: old.x, y: old.y } : placeBlock(block));
     diagram().blocks.set(block.id, block);

@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Set;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -35,7 +36,9 @@ public record SchemeGraph(@NotNull @Valid Diagram organization, @NotNull @Valid 
             @NotNull Double y,
             @Pattern(regexp = "(?:company|legal|site|contact):[1-9][0-9]{0,18}") String source,
             @Size(max = 120) String role,
-            @Pattern(regexp = "LOW|MEDIUM|HIGH") String influence) {
+            @Pattern(regexp = "LOW|MEDIUM|HIGH") String influence,
+            @Email @Size(max = 200) String email,
+            @Size(max = 80) String phone) {
 
         public Block(String id, String kind, String title, String detail, String group, String unit,
                      String manualUnit, Double x, Double y) {
@@ -44,7 +47,11 @@ public record SchemeGraph(@NotNull @Valid Diagram organization, @NotNull @Valid 
 
         public Block(String id, String kind, String title, String detail, String group, String unit,
                      String manualUnit, Double x, Double y, String source) {
-            this(id, kind, title, detail, group, unit, manualUnit, x, y, source, null, null);
+            this(id, kind, title, detail, group, unit, manualUnit, x, y, source, null, null, null, null);
+        }
+
+        public Block withContacts(String email, String phone) {
+            return new Block(id, kind, title, detail, group, unit, manualUnit, x, y, source, role, influence, email, phone);
         }
     }
 
@@ -87,7 +94,8 @@ public record SchemeGraph(@NotNull @Valid Diagram organization, @NotNull @Valid 
                     && (block.unit.isEmpty() || (units.containsKey(block.unit) && !"group".equals(units.get(block.unit))
                     && block.manualUnit.isEmpty()));
         }
-        return block.role == null && block.influence == null && ORGANIZATION_KINDS.contains(block.kind) && block.unit.isEmpty() && block.manualUnit.isEmpty()
+        return block.role == null && block.influence == null && block.email == null && block.phone == null
+                && ORGANIZATION_KINDS.contains(block.kind) && block.unit.isEmpty() && block.manualUnit.isEmpty()
                 && (block.group.isEmpty() || (!"group".equals(block.kind) && "group".equals(units.get(block.group))));
     }
 

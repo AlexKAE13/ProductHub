@@ -16,6 +16,8 @@ import ru.eltex.producthub.common.AuditAction;
 import ru.eltex.producthub.common.AuditService;
 import ru.eltex.producthub.crm.domain.CrmData.Company;
 import ru.eltex.producthub.crm.domain.CrmData.Detail;
+import ru.eltex.producthub.crm.domain.CrmData.Dictionaries;
+import ru.eltex.producthub.crm.domain.CrmData.DictionaryKind;
 import ru.eltex.producthub.crm.domain.CrmData.Manager;
 import ru.eltex.producthub.crm.domain.CrmData.Scope;
 import ru.eltex.producthub.crm.domain.CrmData.Site;
@@ -27,6 +29,7 @@ import ru.eltex.producthub.crm.domain.CrmForms.LegalForm;
 import ru.eltex.producthub.crm.domain.CrmForms.SiteForm;
 import ru.eltex.producthub.crm.repo.CrmRepository;
 import ru.eltex.producthub.security.HubUserDetails;
+import ru.eltex.producthub.security.Role;
 
 @Service
 @Transactional(readOnly = true)
@@ -68,10 +71,23 @@ public class CrmCompanyService {
                 : List.of(new Manager(user.getId(), user.getFullName(), user.getUsername()));
     }
 
+    /** Значения справочников команды для выпадающих списков формы и фильтров. */
+    public Dictionaries dictionaries(HubUserDetails user) {
+        return repo.dictionaries(access.require(user).team());
+    }
+
+    /** Новые значения справочников заводит только руководитель (роль HEAD из LDAP). */
+    public boolean canExtendDictionaries(HubUserDetails user) {
+        access.require(user);
+        return user.getRoles().contains(Role.HEAD);
+    }
+
     @Transactional
-    public long addCompany(HubUserDetails user, CompanyForm form) {
+    public long addCompany(HubUserDetails user, CompanyForm submitted) {
         Scope scope = access.require(user);
+        CompanyForm form = dictionaryValues(user, scope, submitted, null);
         checkName(scope, form, 0);
+        checkInn(scope, form, 0);
         long id = repo.addCompany(scope.team(), form);
         if (!scope.leading()) {
             repo.addAssignment(id, 0, GENERAL_DIRECTION, scope.userId());
@@ -81,16 +97,21 @@ public class CrmCompanyService {
     }
 
     @Transactional
-    public void editCompany(HubUserDetails user, long id, CompanyForm form) {
+    public void editCompany(HubUserDetails user, long id, CompanyForm submitted) {
         Scope scope = access.require(user);
         Company before = lockVisible(scope, id);
+        CompanyForm form = dictionaryValues(user, scope, submitted, before);
         if (!before.name().equals(form.name())) {
             checkName(scope, form, id);
+        }
+        if (!before.inn().equals(form.inn())) {
+            checkInn(scope, form, id);
         }
         if (!repo.updateCompany(id, form)) {
             throw new CrmRuleException("crm.error.stale");
         }
         audit.recordChange(ENTITY, id, AuditAction.UPDATE, "name", before.name(), form.name(), user.getUsername(), null);
+        audit.recordChange(ENTITY, id, AuditAction.UPDATE, "inn", before.inn(), form.inn(), user.getUsername(), null);
         audit.recordChange(ENTITY, id, AuditAction.UPDATE, "category", before.category(), form.category(), user.getUsername(), null);
         audit.recordChange(ENTITY, id, AuditAction.UPDATE, "region", before.region(), form.region(), user.getUsername(), null);
         audit.recordChange(ENTITY, id, AuditAction.UPDATE, "industry", before.industry(), form.industry(), user.getUsername(), null);
@@ -183,6 +204,50 @@ public class CrmCompanyService {
             repo.sameName(scope, form.name(), excluding)
                     .ifPresent(match -> { throw new CrmRuleException("crm.error.duplicateName", match); });
         }
+    }
+
+    private void checkInn(Scope scope, CompanyForm form, long excluding) {
+        if (form.inn().isEmpty() || Boolean.TRUE.equals(form.confirmInn())) {
+            return;
+        }
+        repo.sameInn(scope.team(), form.inn(), excluding).ifPresent(matchId -> {
+            // Ссылку показываем, только если пользователь видит найденную компанию.
+            throw new CrmRuleException("crm.error.duplicateInn", repo.company(scope, matchId).orElse(null));
+        });
+    }
+
+    /**
+     * Приводит справочные поля к значениям справочника команды. Руководитель может ввести новое значение, и оно
+     * попадет в справочник. Остальные выбирают из списка; прежнее значение карточки можно оставить как есть.
+     */
+    private CompanyForm dictionaryValues(HubUserDetails user, Scope scope, CompanyForm form, Company before) {
+        boolean extend = user.getRoles().contains(Role.HEAD);
+        String[] values = new String[DictionaryKind.values().length];
+        for (DictionaryKind kind : DictionaryKind.values()) {
+            String value = form.value(kind);
+            if (!value.isEmpty()) {
+                var known = repo.dictionaryValue(scope.team(), kind, value);
+                if (known.isPresent()) {
+                    value = known.get();
+                } else if (extend) {
+                    repo.addDictionaryValue(scope.team(), kind, value);
+                } else if (before == null || !value.equalsIgnoreCase(previous(before, kind))) {
+                    throw new CrmRuleException("crm.error.dictionary." + kind.name());
+                }
+            }
+            values[kind.ordinal()] = value;
+        }
+        return form.withDictionaryValues(values[DictionaryKind.CATEGORY.ordinal()], values[DictionaryKind.REGION.ordinal()],
+                values[DictionaryKind.INDUSTRY.ordinal()], values[DictionaryKind.CHANNEL.ordinal()]);
+    }
+
+    private static String previous(Company company, DictionaryKind kind) {
+        return switch (kind) {
+            case CATEGORY -> company.category();
+            case REGION -> company.region();
+            case INDUSTRY -> company.industry();
+            case CHANNEL -> company.channel();
+        };
     }
 
     private Company lockVisible(Scope scope, long id) {

@@ -397,6 +397,141 @@ class CrmCompaniesTest {
     }
 
     @Test
+    @WithUserDetails("sales")
+    void innIsValidatedWarnsAboutDuplicatesAndRanksFirstInSearch() throws Exception {
+        mvc.perform(post("/crm/companies").with(csrf()).param("name", "Неверный ИНН").param("inn", "12345"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("ИНН - это 10 цифр для организации или 12 цифр для ИП.")));
+        mvc.perform(post("/crm/companies").with(csrf()).param("name", "Буквы в ИНН").param("inn", "12345678ab"))
+                .andExpect(status().isOk());
+        assertEquals(0, db.queryForObject("select count(*) from crm_company where name in ('Неверный ИНН', 'Буквы в ИНН')", Integer.class));
+
+        mvc.perform(post("/crm/companies").with(csrf()).param("name", "Альфа 7701234567").param("inn", ""))
+                .andExpect(status().is3xxRedirection());
+        mvc.perform(post("/crm/companies").with(csrf()).param("name", "Бета Связь").param("inn", "7701 234 567"))
+                .andExpect(status().is3xxRedirection());
+        long beta = company("Бета Связь");
+        assertEquals("7701234567", db.queryForObject("select inn from crm_company where id = ?", String.class, beta));
+        mvc.perform(post("/crm/companies").with(csrf()).param("name", "ИП Гамма").param("inn", "770123456789"))
+                .andExpect(status().is3xxRedirection());
+
+        mvc.perform(post("/crm/companies").with(csrf()).param("name", "Бета Связь Восток").param("inn", "7701234567"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("уже есть компания с таким ИНН")))
+                .andExpect(content().string(containsString("href=\"/crm/companies/" + beta + "\"")))
+                .andExpect(content().string(containsString("name=\"confirmInn\"")));
+        mvc.perform(post("/crm/companies").with(csrf()).param("name", "Бета Связь Восток").param("inn", "7701234567")
+                        .param("confirmInn", "true"))
+                .andExpect(status().is3xxRedirection());
+        // ИНН юрлица чужой компании тоже дает предупреждение, но без ссылки на недоступную карточку.
+        mvc.perform(post("/crm/companies").with(csrf()).param("name", "Совсем другая").param("inn", "0000000002"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("уже есть компания с таким ИНН")))
+                .andExpect(content().string(not(containsString("Орион Проект"))));
+
+        String html = mvc.perform(get("/crm/companies").param("q", "7701234567"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        int exact = html.indexOf("Бета Связь<");
+        int byName = html.indexOf("Альфа 7701234567");
+        assertTrue(exact > 0 && byName > 0 && exact < byName, "точное совпадение ИНН должно быть выше совпадения в названии");
+        mvc.perform(get("/crm/companies").param("q", "77012345"))
+                .andExpect(content().string(containsString("ИП Гамма")));
+        mvc.perform(get("/crm/companies/{id}", beta)).andExpect(content().string(containsString("7701234567")));
+
+        mvc.perform(post("/crm/companies/{id}/edit", beta).with(csrf()).param("version", "0")
+                        .param("name", "Бета Связь").param("inn", ""))
+                .andExpect(status().is3xxRedirection());
+        assertEquals(1, db.queryForObject("""
+                select count(*) from audit_log where entity_type = 'CRM_COMPANY' and entity_id = ? and field = 'inn'
+                """, Integer.class, beta));
+    }
+
+    @Test
+    @WithUserDetails("sales")
+    void managerPicksDictionaryValuesButCannotInventNewOnes() throws Exception {
+        mvc.perform(get("/crm/companies/new")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("<select id=\"industry\" name=\"industry\">")))
+                .andExpect(content().string(containsString("<option value=\"Промышленность\">")))
+                .andExpect(content().string(not(containsString("datalist"))));
+        mvc.perform(post("/crm/companies").with(csrf()).param("name", "Новая отрасль").param("industry", "Космос"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Выберите отрасль из списка")));
+        mvc.perform(post("/crm/companies").with(csrf()).param("name", "Своя компания")
+                        .param("industry", "телеком").param("channel", "прямой"))
+                .andExpect(status().is3xxRedirection());
+        assertEquals("Телеком/Прямой", db.queryForObject(
+                "select industry || '/' || channel from crm_company where name = 'Своя компания'", String.class));
+        assertEquals(0, db.queryForObject("select count(*) from crm_dictionary where label = 'Космос'", Integer.class));
+
+        // Значение вне справочника, которое уже стоит в карточке, можно оставить при правке.
+        long id = company("Северный Контур (демо)");
+        db.update("update crm_company set channel = 'Старый канал' where id = ?", id);
+        mvc.perform(get("/crm/companies/{id}/edit", id)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("<option value=\"Старый канал\" selected=\"selected\">")));
+        mvc.perform(post("/crm/companies/{id}/edit", id).with(csrf()).param("version", "0")
+                        .param("name", "Северный Контур (демо)").param("channel", "Старый канал"))
+                .andExpect(status().is3xxRedirection());
+    }
+
+    @Test
+    @WithUserDetails("head")
+    void headAddsNewDictionaryValueFromTheForm() throws Exception {
+        mvc.perform(get("/crm/companies/new")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("list=\"industry-values\"")))
+                .andExpect(content().string(containsString("добавится в справочник")));
+        mvc.perform(post("/crm/companies").with(csrf()).param("name", "Космическая компания")
+                        .param("industry", "Космос").param("category", "заказчик"))
+                .andExpect(status().is3xxRedirection());
+        assertEquals("Космос", db.queryForObject(
+                "select label from crm_dictionary where kind = 'INDUSTRY' and value_key = 'космос'", String.class));
+        assertEquals("Заказчик", db.queryForObject(
+                "select category from crm_company where name = 'Космическая компания'", String.class));
+        mvc.perform(get("/crm/companies")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("<option value=\"Космос\">")));
+    }
+
+    @Test
+    @WithUserDetails("sales")
+    void peopleMapShowsContactsFromTheCardWithEmailAndPhone() throws Exception {
+        long id = company("Северный Контур (демо)");
+        long contact = db.queryForObject("select id from crm_contact where company_id = ?", Long.class, id);
+        String map = "/crm/companies/" + id + "/maps/PEOPLE";
+        mvc.perform(get(map)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.diagram.blocks[0].email").value("contact@example.test"))
+                .andExpect(jsonPath("$.sources[0].email").value("contact@example.test"));
+        String saved = """
+                {"version":0,"diagram":{"blocks":[
+                  {"id":"1","kind":"person","title":"Контакт проекта","detail":"","group":"","unit":"","manualUnit":"",
+                   "x":30,"y":40,"source":"contact:%d","email":"old@example.test"},
+                  {"id":"2","kind":"person","title":"Внешний консультант","detail":"","group":"","unit":"","manualUnit":"",
+                   "x":340,"y":40,"email":"consultant@example.test","phone":"+7 900 000-00-00"}],"links":[]}}
+                """.formatted(contact);
+        mvc.perform(put(map).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(saved))
+                .andExpect(status().isOk());
+        mvc.perform(put(map).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content(saved.replace("\"version\":0", "\"version\":1").replace("consultant@example.test", "не почта")))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(post("/crm/companies/{id}/contacts", id).with(csrf()).param("name", "Новый ЛПР")
+                        .param("position", "Директор").param("email", "lpr@example.test").param("phone", "+70000000001"))
+                .andExpect(status().is3xxRedirection());
+        mvc.perform(get(map)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(1))
+                .andExpect(jsonPath("$.diagram.blocks.length()").value(3))
+                .andExpect(jsonPath("$.diagram.blocks[0].email").value("contact@example.test"))
+                .andExpect(jsonPath("$.diagram.blocks[1].phone").value("+7 900 000-00-00"))
+                .andExpect(jsonPath("$.diagram.blocks[2].id").value("3"))
+                .andExpect(jsonPath("$.diagram.blocks[2].title").value("Новый ЛПР"))
+                .andExpect(jsonPath("$.diagram.blocks[2].email").value("lpr@example.test"))
+                .andExpect(jsonPath("$.diagram.blocks[2].phone").value("+70000000001"));
+        mvc.perform(get("/crm/companies/{id}", id).param("tab", "people").param("edit", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"scheme-contact-email\"")))
+                .andExpect(content().string(containsString("id=\"scheme-contact-phone\"")));
+    }
+
+    @Test
     void directoryUserWithSalesOrHeadRoleJoinsDefaultTeamOnFirstVisit() throws Exception {
         User manager = new User("ldap-sales", "Менеджер из каталога", "ldap-sales@example.test");
         manager.getRoles().add(Role.SALES);

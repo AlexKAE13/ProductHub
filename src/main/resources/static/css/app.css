@@ -202,11 +202,11 @@ form.inline { display: inline; margin: 0; }
 }
 
 /* ---------- Кнопки и поля ---------- */
-select, input[type=text], input[type=search], input[type=date], input[type=file], textarea, button, .btn {
+select, input[type=text], input:not([type]), input[type=email], input[type=tel], input[type=search], input[type=date], input[type=file], textarea, button, .btn {
     font: inherit;
     color: var(--text);
 }
-select, input[type=text], input[type=search], input[type=date], textarea {
+select, input[type=text], input:not([type]), input[type=email], input[type=tel], input[type=search], input[type=date], textarea {
     height: 32px;
     padding: 0 10px;
     border: 1px solid var(--line-strong);
@@ -1171,6 +1171,9 @@ td .inline .link-btn.danger { margin-left: 12px; }
 .crm-map-layout .scheme-workspace { min-width: 0; }
 .crm-map-side { max-height: 70vh; overflow: auto; overflow-wrap: anywhere; }
 .crm-map-side h3 { text-transform: none; letter-spacing: normal; }
+.crm-map-contacts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px; margin: 0 0 8px; }
+.crm-map-contacts dt { color: var(--muted, #666); }
+.crm-map-contacts dd { margin: 0; }
 .crm-stage-editor { padding: 9px 0; border-bottom: 1px solid var(--line); }
 .crm-stage-editor summary { cursor: pointer; }
 .crm-stage-editor[open] > .actions { margin: 8px 0; }

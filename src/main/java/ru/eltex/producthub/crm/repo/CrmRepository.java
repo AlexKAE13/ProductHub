@@ -1,6 +1,7 @@
 package ru.eltex.producthub.crm.repo;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -19,6 +20,8 @@ import org.springframework.stereotype.Repository;
 import ru.eltex.producthub.crm.domain.CrmData.Assignment;
 import ru.eltex.producthub.crm.domain.CrmData.Company;
 import ru.eltex.producthub.crm.domain.CrmData.Contact;
+import ru.eltex.producthub.crm.domain.CrmData.Dictionaries;
+import ru.eltex.producthub.crm.domain.CrmData.DictionaryKind;
 import ru.eltex.producthub.crm.domain.CrmData.LegalEntity;
 import ru.eltex.producthub.crm.domain.CrmData.Manager;
 import ru.eltex.producthub.crm.domain.CrmData.Scope;
@@ -34,7 +37,7 @@ import ru.eltex.producthub.crm.domain.CrmForms.SiteForm;
 @Repository
 public class CrmRepository {
 
-    private static final String COMPANY_COLUMNS = "c.id, c.name, c.category, c.region, c.industry, c.channel, c.version";
+    private static final String COMPANY_COLUMNS = "c.id, c.name, c.inn, c.category, c.region, c.industry, c.channel, c.version";
     private static final String VISIBLE = """
             from crm_company c where c.team_code = :team and c.deleted = false
               and (:leading = true or exists (select 1 from crm_assignment a where a.company_id = c.id and a.user_id = :viewer))
@@ -50,7 +53,7 @@ public class CrmRepository {
             where a.company_id = :company
             """;
     private static final RowMapper<Company> COMPANY = (rs, row) -> new Company(rs.getLong("id"), rs.getString("name"),
-            rs.getString("category"), rs.getString("region"), rs.getString("industry"), rs.getString("channel"), rs.getLong("version"));
+            rs.getString("inn"), rs.getString("category"), rs.getString("region"), rs.getString("industry"), rs.getString("channel"), rs.getLong("version"));
     private static final RowMapper<Site> SITE = (rs, row) -> new Site(rs.getLong("id"), SiteKind.valueOf(rs.getString("kind")),
             rs.getString("name"), rs.getString("city"), rs.getString("address"));
     private static final RowMapper<LegalEntity> LEGAL = (rs, row) -> new LegalEntity(rs.getLong("id"), rs.getLong("company_id"),
@@ -99,11 +102,13 @@ public class CrmRepository {
         StringBuilder where = new StringBuilder(VISIBLE);
         if (!filter.q().isEmpty()) {
             where.append("""
-                     and (lower(c.name) like :text escape '!' or exists (select 1 from crm_legal_entity e
+                     and (lower(c.name) like :text escape '!' or c.inn like :text escape '!' or exists (select 1 from crm_legal_entity e
                           where e.company_id = c.id and (lower(e.name) like :text escape '!' or e.identifier_number = :number)))
                     """);
-            params.put("text", "%" + filter.q().toLowerCase(Locale.ROOT).replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%");
+            params.put("text", "%" + like(filter.q()) + "%");
             params.put("number", CrmForms.identifier(filter.q()));
+            params.put("exact", filter.q().toLowerCase(Locale.ROOT));
+            params.put("prefix", like(filter.q()) + "%");
         }
         exactFilter(where, params, "category", filter.category());
         exactFilter(where, params, "region", filter.region());
@@ -117,12 +122,24 @@ public class CrmRepository {
         if (page.getOffset() >= total) {
             return new PageImpl<>(List.of(), page, total);
         }
-        List<Company> rows = db.sql("select " + COMPANY_COLUMNS + " " + where
-                        + (descending ? " order by lower(c.name) desc, c.id desc" : " order by lower(c.name), c.id")
+        // При поиске сначала точное совпадение ИНН компании, затем ИНН/реквизит юрлица, затем название целиком
+        // и начало названия. Внутри каждой группы - обычная сортировка по названию.
+        String relevance = filter.q().isEmpty() ? "" : """
+                case when c.inn = :number then 0
+                     when exists (select 1 from crm_legal_entity e where e.company_id = c.id and e.identifier_number = :number) then 1
+                     when lower(c.name) = :exact then 2
+                     when lower(c.name) like :prefix escape '!' then 3 else 4 end,
+                """;
+        List<Company> rows = db.sql("select " + COMPANY_COLUMNS + " " + where + " order by " + relevance
+                        + (descending ? " lower(c.name) desc, c.id desc" : " lower(c.name), c.id")
                         + " limit :limit offset :offset")
                 .params(params).param("limit", page.getPageSize()).param("offset", page.getOffset())
                 .query(COMPANY).list();
         return new PageImpl<>(rows, page, total);
+    }
+
+    private static String like(String text) {
+        return text.toLowerCase(Locale.ROOT).replace("!", "!!").replace("%", "!%").replace("_", "!_");
     }
 
     private static void exactFilter(StringBuilder where, Map<String, Object> params, String column, String value) {
@@ -148,21 +165,62 @@ public class CrmRepository {
                 .query(COMPANY).optional();
     }
 
+    /**
+     * Ищет другую компанию команды с тем же ИНН: в поле компании или среди реквизитов ИНН ее юрлиц.
+     * Возвращает id найденной компании, даже если текущий пользователь ее не видит.
+     */
+    public Optional<Long> sameInn(String team, String inn, long excluding) {
+        return db.sql("""
+                        select c.id from crm_company c where c.team_code = :team and c.deleted = false and c.id <> :excluding
+                          and (c.inn = :inn or exists (select 1 from crm_legal_entity e where e.company_id = c.id
+                               and e.country = 'RU' and e.identifier_type = 'ИНН' and e.identifier_number = :inn))
+                        order by c.id limit 1
+                        """).param("team", team).param("inn", inn).param("excluding", excluding)
+                .query(Long.class).optional();
+    }
+
+    public Dictionaries dictionaries(String team) {
+        Map<DictionaryKind, List<String>> values = new EnumMap<>(DictionaryKind.class);
+        for (DictionaryKind kind : DictionaryKind.values()) {
+            values.put(kind, new ArrayList<>());
+        }
+        db.sql("select kind, label from crm_dictionary where team_code = :team order by value_key")
+                .param("team", team)
+                .query(rs -> {
+                    values.get(DictionaryKind.valueOf(rs.getString("kind"))).add(rs.getString("label"));
+                });
+        return new Dictionaries(values.get(DictionaryKind.CATEGORY), values.get(DictionaryKind.REGION),
+                values.get(DictionaryKind.INDUSTRY), values.get(DictionaryKind.CHANNEL));
+    }
+
+    /** Значение справочника в том написании, в каком оно хранится, без учета регистра. */
+    public Optional<String> dictionaryValue(String team, DictionaryKind kind, String value) {
+        return db.sql("select label from crm_dictionary where team_code = :team and kind = :kind and value_key = :key")
+                .param("team", team).param("kind", kind.name()).param("key", value.toLowerCase(Locale.ROOT))
+                .query(String.class).optional();
+    }
+
+    public void addDictionaryValue(String team, DictionaryKind kind, String value) {
+        template.update("insert into crm_dictionary (team_code, kind, value_key, label) values (?, ?, ?, ?)",
+                team, kind.name(), value.toLowerCase(Locale.ROOT), value);
+    }
+
     private static Map<String, Object> parameters(Scope scope) {
         return new HashMap<>(Map.of("team", scope.team(), "leading", scope.leading(), "viewer", scope.userId()));
     }
 
     public long addCompany(String team, CompanyForm form) {
         return insert("""
-                insert into crm_company (team_code, name, category, region, industry, channel) values (?, ?, ?, ?, ?, ?)
-                """, team, form.name(), form.category(), form.region(), form.industry(), form.channel());
+                insert into crm_company (team_code, name, inn, category, region, industry, channel) values (?, ?, ?, ?, ?, ?, ?)
+                """, team, form.name(), form.inn(), form.category(), form.region(), form.industry(), form.channel());
     }
 
     public boolean updateCompany(long id, CompanyForm form) {
         return template.update("""
-                update crm_company set name = ?, category = ?, region = ?, industry = ?, channel = ?, version = version + 1
+                update crm_company set name = ?, inn = ?, category = ?, region = ?, industry = ?, channel = ?, version = version + 1
                 where id = ? and version = ?
-                """, form.name(), form.category(), form.region(), form.industry(), form.channel(), id, form.version()) == 1;
+                """, form.name(), form.inn(), form.category(), form.region(), form.industry(), form.channel(), id,
+                form.version()) == 1;
     }
 
     public List<LegalEntity> legalEntities(long company) {
