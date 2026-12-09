@@ -17,13 +17,28 @@
 })();
 
 
+// Активный сайдбар: свернут в иконки, раскрывается при наведении курсора (или фокусе с клавиатуры) и прячется обратно.
+(function () {
+    var body = document.body;
+    var sidebar = document.querySelector('.sidebar');
+    if (!sidebar || !body.classList.contains('sidebar-active')) {
+        return;
+    }
+    function open() { body.classList.remove('sidebar-collapsed'); body.classList.add('sidebar-peek'); }
+    function close() { body.classList.add('sidebar-collapsed'); body.classList.remove('sidebar-peek'); }
+    sidebar.addEventListener('mouseenter', open);
+    sidebar.addEventListener('mouseleave', function () { if (!sidebar.contains(document.activeElement) || !document.activeElement.matches(':focus-visible')) { close(); } });
+    sidebar.addEventListener('focusin', function (e) { if (e.target.matches(':focus-visible')) { open(); } });
+    sidebar.addEventListener('focusout', function (e) { if (!sidebar.contains(e.relatedTarget) && !sidebar.matches(':hover')) { close(); } });
+})();
+
 // Узкое окно (например, половина экрана ноутбука): боковое меню само сворачивается в иконки.
 // Это временное состояние, оно не записывается в настройки; на широком окне меню возвращается как было.
 (function () {
     var LIMIT = 1100;
     function apply() {
         var body = document.body;
-        if (!body.classList.contains('layout-side')) {
+        if (!body.classList.contains('layout-side') || body.classList.contains('sidebar-active')) {
             return;
         }
         var narrow = window.innerWidth < LIMIT;

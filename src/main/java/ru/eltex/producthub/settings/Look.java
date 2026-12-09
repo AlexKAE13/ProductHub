@@ -6,7 +6,8 @@ package ru.eltex.producthub.settings;
  * @param wallpaper  "dunes", "peaks", "aurora", "firs", "sage", "slate" (встроенные) или "custom" (загруженные пользователем)
  * @param wallpaperKey ключ загруженного файла в хранилище, если он есть
  * @param blur       размытие обоев, 0-40 px
- * @param dim        затемнение (светлая тема - осветление) обоев, 0-80 %
+ * @param dim        затемнение обоев, 0-80 % (всегда делает фон темнее)
+ * @param glass      прозрачность интерфейса (матовое стекло), 0-100 %: больше - прозрачнее
  */
 public record Look(
         UiTheme theme,
@@ -16,10 +17,19 @@ public record Look(
         String wallpaper,
         String wallpaperKey,
         int blur,
-        int dim) {
+        int dim,
+        int glass) {
+
+    public static final int DEFAULT_GLASS = 30;
+
+    /** Прежний состав без прозрачности интерфейса. */
+    public Look(UiTheme theme, ColorMode mode, Palette palette, Background background, String wallpaper,
+                String wallpaperKey, int blur, int dim) {
+        this(theme, mode, palette, background, wallpaper, wallpaperKey, blur, dim, DEFAULT_GLASS);
+    }
 
     public static final Look DEFAULT = new Look(UiTheme.MODERN, ColorMode.LIGHT, Palette.PINE, Background.MESH,
-            "dunes", null, 18, 0);
+            "dunes", null, 18, 0, DEFAULT_GLASS);
 
     public static final java.util.Set<String> BUILT_IN = java.util.Set.of("dunes", "peaks", "aurora", "firs", "sage", "slate");
 
@@ -35,7 +45,13 @@ public record Look(
         }
         return new Look(theme == null ? DEFAULT.theme() : theme, mode == null ? DEFAULT.mode() : mode,
                 palette == null ? DEFAULT.palette() : palette, background == null ? Background.MESH : background, wall,
-                wallpaperKey, Math.max(0, Math.min(40, blur)), Math.max(0, Math.min(80, dim)));
+                wallpaperKey, Math.max(0, Math.min(40, blur)), Math.max(0, Math.min(80, dim)),
+                Math.max(0, Math.min(100, glass)));
+    }
+
+    /** Непрозрачность стекла для CSS: 0.95 при 0 % и 0.10 при 100 %. */
+    public double glassOpacity() {
+        return Math.round((0.95 - 0.85 * glass / 100.0) * 100) / 100.0;
     }
 
     /** Адрес картинки обоев для CSS. Версия в адресе сбрасывает кэш браузера при замене файла. */

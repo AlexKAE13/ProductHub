@@ -1365,3 +1365,20 @@ td .inline .link-btn.danger { margin-left: 12px; }
 .crm-archive-day summary { cursor: pointer; }
 .crm-archive-item { display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 12px 0; border-top: 1px solid var(--line); }
 .crm-archive-item > * { flex: 1 1 180px; }
+
+/* Активный сайдбар: свернут, раскрывается поверх страницы при наведении курсора (классическая тема). */
+.sidebar-active .sidebar-toggle { display: none; }
+.layout-side.sidebar-active .sidebar { position: fixed; left: 0; top: 0; z-index: 60; transition: width 0.22s ease; }
+.layout-side.sidebar-active .app { padding-left: 60px; }
+.sidebar-active.sidebar-peek .sidebar { box-shadow: 4px 0 16px rgba(0, 0, 0, 0.12); }
+
+/* Поиск в реестрах: при начале поиска поле увеличивается и плавно раскрывается. */
+.hub-search.is-compact.is-open { flex: 0 1 560px; width: min(560px, 90vw); }
+.hub-search.is-compact.is-open > form { animation: hubSearchOpen 0.38s cubic-bezier(.22, 1, .36, 1) both; transform-origin: left center; }
+.hub-search-drop:not([hidden]) { animation: hubSearchDrop 0.26s cubic-bezier(.22, 1, .36, 1) both; transform-origin: top center; }
+.hub-search.is-compact.is-open .hub-search-input { font-size: 15px; }
+@keyframes hubSearchOpen { from { opacity: 0; transform: scaleX(0.55); } to { opacity: 1; transform: none; } }
+@keyframes hubSearchDrop { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+    .hub-search.is-compact.is-open > form, .hub-search-drop:not([hidden]) { animation: none; }
+}

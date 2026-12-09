@@ -64,6 +64,12 @@ public class UserSetting {
     @Column(name = "wall_dim", nullable = false)
     private int wallDim;
 
+    @Column(name = "glass", nullable = false)
+    private int glass = Look.DEFAULT_GLASS;
+
+    @Column(name = "sidebar_active", nullable = false)
+    private boolean sidebarActive;
+
     protected UserSetting() {
     }
 
@@ -89,6 +95,14 @@ public class UserSetting {
 
     public void setSidebarCollapsed(boolean sidebarCollapsed) {
         this.sidebarCollapsed = sidebarCollapsed;
+    }
+
+    public boolean isSidebarActive() {
+        return sidebarActive;
+    }
+
+    public void setSidebarActive(boolean sidebarActive) {
+        this.sidebarActive = sidebarActive;
     }
 
     public Density getDensity() {
@@ -124,7 +138,7 @@ public class UserSetting {
     }
 
     public Look getLook() {
-        return new Look(uiTheme, colorMode, palette, background, wallpaper, wallpaperKey, wallBlur, wallDim);
+        return new Look(uiTheme, colorMode, palette, background, wallpaper, wallpaperKey, wallBlur, wallDim, glass);
     }
 
     public void setLook(Look look) {
@@ -136,5 +150,6 @@ public class UserSetting {
         this.wallpaperKey = look.wallpaperKey();
         this.wallBlur = look.blur();
         this.wallDim = look.dim();
+        this.glass = look.glass();
     }
 }

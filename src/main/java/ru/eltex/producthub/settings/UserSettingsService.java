@@ -29,6 +29,7 @@ public class UserSettingsService {
         UserSetting s = repository.findById(userId).orElseGet(() -> new UserSetting(userId));
         s.setMenuLayout(values.menuLayout());
         s.setSidebarCollapsed(values.sidebarCollapsed());
+        s.setSidebarActive(values.sidebarActive());
         s.setDensity(values.density());
         s.setStartPage(values.startPage());
         s.setCatalogOnlyMine(values.catalogOnlyMine());
@@ -52,12 +53,12 @@ public class UserSettingsService {
     public void setColorMode(Long userId, ColorMode mode) {
         UserSetting s = repository.findById(userId).orElseGet(() -> new UserSetting(userId));
         Look l = s.getLook();
-        s.setLook(new Look(l.theme(), mode, l.palette(), l.background(), l.wallpaper(), l.wallpaperKey(), l.blur(), l.dim()));
+        s.setLook(new Look(l.theme(), mode, l.palette(), l.background(), l.wallpaper(), l.wallpaperKey(), l.blur(), l.dim(), l.glass()));
         repository.save(s);
     }
 
     static UserSettingsView view(UserSetting s) {
         return new UserSettingsView(s.getMenuLayout(), s.isSidebarCollapsed(), s.getDensity(), s.getStartPage(),
-                s.isCatalogOnlyMine(), s.isCatalogIncludeEol(), s.getLook());
+                s.isCatalogOnlyMine(), s.isCatalogIncludeEol(), s.getLook(), s.isSidebarActive());
     }
 }

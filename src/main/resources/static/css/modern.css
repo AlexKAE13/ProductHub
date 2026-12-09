@@ -86,7 +86,9 @@ html[data-bgtype="flat"] #bg .layer { background: color-mix(in srgb, var(--accen
 html[data-bgtype="dots"] #bg .layer { background: radial-gradient(circle, color-mix(in srgb, var(--accent) 22%, transparent) 1.3px, transparent 1.6px) 0 0 / 22px 22px,
         linear-gradient(180deg, var(--base1), var(--base2)); }
 html[data-bgtype="photo"] #bg .layer { background: var(--wall) center / cover no-repeat; filter: blur(var(--wall-blur)) saturate(1.15); }
-html[data-bgtype="photo"] #bg .tint { background: var(--tint); }
+html[data-bgtype="photo"] #bg .tint { background: linear-gradient(rgba(0, 0, 0, var(--dim, 0)), rgba(0, 0, 0, var(--dim, 0))), var(--tint); }
+/* Прозрачность интерфейса из личных настроек (матовое стекло) */
+html[style*="--glass-op"] { --surface: color-mix(in srgb, var(--surface-solid) calc(var(--glass-op) * 100%), transparent) !important; }
 #bg .grain { opacity: 0.07; mix-blend-mode: overlay; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
 html[data-bgtype="photo"] #bg .grain { opacity: 0.12; }
 /* ---------- Меню: серая подсветка и живые иконки при наведении ---------- */
@@ -111,6 +113,8 @@ html[data-theme="dark"] .menu a.active, html[data-theme="dark"] .menu a.active:h
   .menu a:hover svg.ico.firmware path { animation: pinsOut 0.6s ease both; }
   /* кейсы: портфель подпрыгивает */
   .menu a:hover svg.ico.cases { animation: hop 0.8s cubic-bezier(.4, 0, .2, 1) both; }
+  /* CRM: портфель подпрыгивает */
+  .menu a:hover svg.ico.crm { animation: hop 0.8s cubic-bezier(.4, 0, .2, 1) both; }
   /* задачи: галочка рисуется заново */
   .menu a:hover svg.ico.tasks polyline { stroke-dasharray: 16; animation: drawCheck 0.55s ease both; }
   .menu a:hover svg.ico.tasks circle { animation: ringPulse 0.55s ease both; }
@@ -958,7 +962,8 @@ html[data-theme="dark"] .prio-flag.prio-LOW { color: #5b97ee; } html[data-theme=
 /* Компактная кнопка поиска не наследует позиционирование подсказки поля. */
 .hub-search .hub-search-toggle kbd { position: static; transform: none; border: 0; background: none; }
 .searchbar .hub-search.is-compact { flex: 0 0 auto; }
-.searchbar .hub-search.is-compact.is-open { flex: 0 1 380px; }
+.searchbar .hub-search.is-compact.is-open { flex: 0 1 600px; }
+.hub-search.is-compact.is-open .hub-search-input { height: 46px; border-radius: 23px; font-size: 16px; transition: height 0.3s var(--ease-menu), border-radius 0.3s var(--ease-menu), box-shadow 0.3s ease; box-shadow: var(--shadow); }
 .list-filter-panel { background: #fff; }
 html[data-theme="dark"] .list-filter-panel { background: #25272c; }
 .task-card .task-archive-button { border: 0; background: transparent; box-shadow: none; }
@@ -988,3 +993,9 @@ html[data-theme="dark"] .crm-content :is(input, textarea)::placeholder {
     color: var(--text-2);
     opacity: 1;
 }
+
+/* Активный сайдбар (современная тема): свернут, раскрывается стеклом поверх страницы при наведении. */
+.layout-side.sidebar-active .sidebar { position: fixed; left: 16px; top: 16px; z-index: 60; }
+.layout-side.sidebar-active .app { padding-left: 106px; }
+.layout-side.sidebar-active.sidebar-peek .sidebar { box-shadow: var(--shadow), 0 24px 60px rgba(16, 24, 40, 0.25); }
+@media (max-width: 1100px) { .layout-side.sidebar-active .app { padding-left: 98px; } }

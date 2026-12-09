@@ -43,6 +43,13 @@
                     </div>
                 </div>
                 <div class="setting setting-wide">
+                    <div class="range-row">
+                        <label><span th:text="#{settings.glass}">Прозрачность интерфейса</span>
+                            <input type="range" name="glass" min="0" max="100" step="1" th:value="${form.glass}" th:aria-label="#{settings.glass}"><output th:text="${form.glass} + '%'">30%</output></label>
+                    </div>
+                    <p class="muted small" th:text="#{settings.glass.hint}"></p>
+                </div>
+                <div class="setting setting-wide">
                     <div class="setting-line">
                         <div><b th:text="#{settings.background}">Фон</b><p th:text="#{settings.background.hint}"></p></div>
                         <div class="seg-row">
@@ -88,8 +95,9 @@
                 </div>
             </div>
             <label class="setting check-line">
-                <div><b th:text="#{settings.sidebarCollapsed}">Сайдбар свернут</b><p th:text="#{settings.sidebarCollapsed.hint}"></p></div>
-                <input type="checkbox" name="sidebarCollapsed" value="true" th:checked="${form.sidebarCollapsed}">
+                <div><b th:text="#{settings.sidebarActive}">Активный сайдбар</b><p th:text="#{settings.sidebarActive.hint}"></p></div>
+                <input type="checkbox" name="sidebarActive" value="true" th:checked="${form.sidebarActive}">
+                <input type="hidden" name="sidebarCollapsed" th:value="${form.sidebarCollapsed}">
             </label>
             <div class="setting">
                 <div><b th:text="#{settings.density}">Плотность таблиц</b><p th:text="#{settings.density.hint}"></p></div>
