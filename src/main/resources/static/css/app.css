@@ -571,11 +571,13 @@ details > summary { cursor: pointer; }
 @media (max-width: 1000px) { .kanban { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- Поиск ---------- */
-.hub-search { position: relative; flex: 0 1 220px; min-width: 130px; }
-.searchbar .hub-search { flex: 0 1 380px; }
-.hub-search form { margin: 0; }
+/* Единый размер поиска везде: слот под раскрытую ширину резервируется заранее, форма меняет только ширину внутри слота - соседи не двигаются. */
+.hub-search { --hs-closed: 200px; --hs-open: 340px; position: relative; flex: 0 0 var(--hs-open); width: var(--hs-open); max-width: 100%; }
+.hub-search form { margin: 0; width: var(--hs-closed); max-width: 100%; transition: width 0.22s cubic-bezier(.2, .7, .2, 1); }
+.hub-search:focus-within form { width: 100%; }
+.searchbar .hub-search form { margin-inline: auto; }
 .hub-search-input { width: 100%; }
-.hub-search-drop { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; width: 420px; max-width: 92vw; max-height: 70vh; overflow-y: auto;
+.hub-search-drop { position: absolute; left: 0; top: calc(100% + 4px); z-index: 30; width: 100%; min-width: 300px; max-width: 92vw; max-height: 70vh; overflow-y: auto;
     background: var(--bg); border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1); }
 .hub-search-drop[hidden] { display: none; }
 .searchbar { display: flex; padding: 10px 28px 0; max-width: 1320px; width: 100%; margin: 0 auto; }
@@ -603,7 +605,7 @@ details > summary { cursor: pointer; }
     .topbar { gap: 12px; padding: 0 12px; }
     .topbar .menu { gap: 0; }
     .topbar .menu a { padding: 0 7px; }
-    .topbar .hub-search { flex-basis: 150px; min-width: 110px; }
+    .topbar .hub-search { --hs-closed: 140px; --hs-open: 260px; }
     .topbar .switcher .dev-tag { display: none; }
     .topbar .switcher select { max-width: 150px; }
 }
@@ -1331,14 +1333,7 @@ td .inline .link-btn.danger { margin-left: 12px; }
 @container content (max-width: 750px) { .crm-content .crm-deal-table { min-width: 850px; } }
 
 /* Общие компактный поиск и кнопки фильтрации списков. */
-.hub-search.is-compact { flex: 0 0 auto; min-width: 0; }
-.hub-search.is-compact > form { display: none; }
-.hub-search.is-compact.is-open { flex: 0 1 380px; width: min(380px, 85vw); }
-.hub-search.is-compact.is-open > form { display: block; }
-.hub-search.is-compact.is-open > .hub-search-toggle { display: none; }
-.hub-search-toggle { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--border, #d5d9de); border-radius: 20px; background: transparent; color: inherit; cursor: pointer; }
-.hub-search-toggle svg, .hub-icon-button svg, .crm-icon-button svg { display: block; width: 20px; height: 20px; min-width: 20px; flex: 0 0 20px; }
-.hub-search-toggle kbd { font: inherit; opacity: .65; }
+.hub-icon-button svg, .crm-icon-button svg { display: block; width: 20px; height: 20px; min-width: 20px; flex: 0 0 20px; }
 .hub-icon-button, .crm-icon-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; width: 40px; min-width: 40px; height: 40px; padding: 9px; position: relative; }
 .hub-icon-button .badge, .crm-icon-button .badge { position: absolute; top: -5px; right: -5px; }
 .list-filter-menu { position: relative; }
@@ -1369,15 +1364,12 @@ td .inline .link-btn.danger { margin-left: 12px; }
 .layout-side.sidebar-active .app { padding-left: 60px; }
 .sidebar-active.sidebar-peek .sidebar { box-shadow: 4px 0 16px rgba(0, 0, 0, 0.12); }
 
-/* Поиск в реестрах: при начале поиска поле увеличивается и плавно раскрывается. */
-.hub-search.is-compact.is-open { flex: 0 1 560px; width: min(560px, 90vw); }
-.hub-search.is-compact.is-open > form { animation: hubSearchOpen 0.38s cubic-bezier(.22, 1, .36, 1) both; transform-origin: left center; }
+/* Список подсказок появляется мягко; ширина формы анимируется в блоке Поиск выше. */
 .hub-search-drop:not([hidden]) { animation: hubSearchDrop 0.26s cubic-bezier(.22, 1, .36, 1) both; transform-origin: top center; }
-.hub-search.is-compact.is-open .hub-search-input { font-size: 15px; }
-@keyframes hubSearchOpen { from { opacity: 0; transform: scaleX(0.55); } to { opacity: 1; transform: none; } }
 @keyframes hubSearchDrop { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-    .hub-search.is-compact.is-open > form, .hub-search-drop:not([hidden]) { animation: none; }
+    .hub-search form { transition: none; }
+    .hub-search-drop:not([hidden]) { animation: none; }
 }
 /* Уведомления: колокольчик, панель, список и настройки (templates/notifications) */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

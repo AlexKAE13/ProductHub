@@ -921,8 +921,6 @@ html[data-theme="dark"] .tone-grey { --col-c: #8793a1; }
 
 /* ---------- Поиск по центру страницы, на главной шире ---------- */
 .searchbar { justify-content: center; }
-.searchbar .hub-search { flex: 0 1 560px; }
-body[data-route="/"] .searchbar .hub-search { flex-basis: 860px; }
 .searchbar .hub-search-drop { left: 0; right: 0; width: auto; max-width: none; }
 
 /* ---------- Главная: фото на всю ширину блока ---------- */
@@ -959,11 +957,8 @@ html[data-theme="dark"] .prio-flag.prio-LOW { color: #5b97ee; } html[data-theme=
 }
 .crm-content :is(input, select, textarea) { box-shadow: none; }
 .crm-content .crm-table-scroll .table { background: var(--crm-surface); box-shadow: none; }
-/* Компактная кнопка поиска не наследует позиционирование подсказки поля. */
-.hub-search .hub-search-toggle kbd { position: static; transform: none; border: 0; background: none; }
-.searchbar .hub-search.is-compact { flex: 0 0 auto; }
-.searchbar .hub-search.is-compact.is-open { flex: 0 1 600px; }
-.hub-search.is-compact.is-open .hub-search-input { height: 46px; border-radius: 23px; font-size: 16px; transition: height 0.3s var(--ease-menu), border-radius 0.3s var(--ease-menu), box-shadow 0.3s ease; box-shadow: var(--shadow); }
+/* Поле поиска не меняет высоту при раскрытии, только ширину (см. app.css). */
+.hub-search:focus-within .hub-search-input { box-shadow: var(--shadow); transition: box-shadow 0.22s ease; }
 .list-filter-panel { background: #fff; }
 html[data-theme="dark"] .list-filter-panel { background: #25272c; }
 .task-card .task-archive-button { border: 0; background: transparent; box-shadow: none; }
