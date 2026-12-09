@@ -25,11 +25,16 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.test.context.support.WithUserDetails;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.util.HtmlUtils;
 
+import ru.eltex.producthub.security.HubUserDetails;
+import ru.eltex.producthub.security.Role;
+import ru.eltex.producthub.security.User;
+import ru.eltex.producthub.security.UserRepository;
 import ru.eltex.producthub.settings.Look;
 import ru.eltex.producthub.settings.UiTheme;
 import ru.eltex.producthub.settings.UserSettingsService;
@@ -53,6 +58,9 @@ class CrmCompaniesTest {
 
     @Autowired
     UserSettingsService settings;
+
+    @Autowired
+    UserRepository users;
 
     @Test
     @WithUserDetails("sales")
@@ -345,6 +353,35 @@ class CrmCompaniesTest {
         mvc.perform(get(maps + "PEOPLE").param("context", "deal:" + own)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.diagram.blocks[0].title").value("Тестовый контакт"));
         mvc.perform(get(maps + "PEOPLE").param("context", "deal:" + other)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void directoryUserWithSalesOrHeadRoleJoinsDefaultTeamOnFirstVisit() throws Exception {
+        User manager = new User("ldap-sales", "Менеджер из каталога", "ldap-sales@example.test");
+        manager.getRoles().add(Role.SALES);
+        manager = users.saveAndFlush(manager);
+        User head = new User("ldap-head", "Руководитель из каталога", "ldap-head@example.test");
+        head.getRoles().add(Role.HEAD);
+        head = users.saveAndFlush(head);
+
+        mvc.perform(get("/").with(SecurityMockMvcRequestPostProcessors.user(new HubUserDetails(manager))))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("href=\"/crm\"")));
+        mvc.perform(get("/crm/companies").with(SecurityMockMvcRequestPostProcessors.user(new HubUserDetails(manager))))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("Северный Контур (демо)"))));
+        mvc.perform(get("/crm/companies").with(SecurityMockMvcRequestPostProcessors.user(new HubUserDetails(head)))).andExpect(status().isOk());
+        assertEquals("sales:false", member(manager.getId()));
+        assertEquals("sales:true", member(head.getId()));
+
+        head.getRoles().remove(Role.HEAD);
+        head.getRoles().add(Role.SALES);
+        head = users.saveAndFlush(head);
+        mvc.perform(get("/crm/companies").with(SecurityMockMvcRequestPostProcessors.user(new HubUserDetails(head)))).andExpect(status().isOk());
+        assertEquals("sales:false", member(head.getId()));
+    }
+
+    private String member(long userId) {
+        return db.queryForObject("select team_code || ':' || case when is_lead then 'true' else 'false' end from crm_member where user_id = ?", String.class, userId);
     }
 
     private long company(String name) {

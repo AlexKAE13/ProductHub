@@ -79,6 +79,21 @@ public class CrmRepository {
                 .query((rs, row) -> new Scope(userId, rs.getString("team_code"), rs.getBoolean("is_lead"))).optional();
     }
 
+    /**
+     * Включает пользователя в команду CRM, если он еще ни в одной команде не состоит, или выравнивает признак руководителя
+     * по текущим ролям. Нужен для входа через LDAP: роли приходят из групп каталога, а отдельного списка участников нет.
+     */
+    public void ensureMember(long userId, String team, boolean leading) {
+        if (Boolean.FALSE.equals(template.queryForObject("select count(*) > 0 from crm_team where code = ?", Boolean.class, team))) {
+            template.update("insert into crm_team (code) values (?)", team);
+        }
+        if (Boolean.TRUE.equals(template.queryForObject("select count(*) > 0 from crm_member where user_id = ?", Boolean.class, userId))) {
+            template.update("update crm_member set is_lead = ? where user_id = ?", leading, userId);
+        } else {
+            template.update("insert into crm_member (user_id, team_code, is_lead) values (?, ?, ?)", userId, team, leading);
+        }
+    }
+
     public Page<Company> list(Scope scope, Filter filter, PageRequest page, boolean descending) {
         Map<String, Object> params = parameters(scope);
         StringBuilder where = new StringBuilder(VISIBLE);
