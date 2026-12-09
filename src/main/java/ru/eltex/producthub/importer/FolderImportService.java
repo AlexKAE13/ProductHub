@@ -138,8 +138,7 @@ public class FolderImportService {
             Path staging = Path.of(fileProps.dir()).toAbsolutePath().resolve("staging").resolve(UUID.randomUUID().toString());
             Files.createDirectories(staging);
             for (MultipartFile f : real) {
-                String name = Path.of(f.getOriginalFilename() == null ? "file" : f.getOriginalFilename())
-                        .getFileName().toString();
+                String name = ru.eltex.producthub.artifact.service.IncomingFile.safeName(f.getOriginalFilename(), "file");
                 Path target = staging.resolve(name);
                 try (InputStream in = f.getInputStream()) {
                     Files.copy(in, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
@@ -511,7 +510,8 @@ public class FolderImportService {
 
     @Transactional(readOnly = true)
     public ImportRun run(Long id) {
-        return runs.findById(id).orElseThrow();
+        return runs.findById(id).orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.NOT_FOUND));
     }
 
     /** Для тестов и страницы: список файлов плана в виде строк. */

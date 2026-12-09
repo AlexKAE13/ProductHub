@@ -92,7 +92,8 @@ public class FeedbackService {
     public void setStatus(Long id, CommentStatus status, String note, HubUserDetails user) {
         requireManage(user);
         FeedbackComment c = repository.findById(id).filter(x -> !x.isDeleted())
-                .orElseThrow(() -> new IllegalArgumentException("Комментарий не найден"));
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.NOT_FOUND, "Комментарий не найден"));
         c.setStatus(status);
         c.setResolutionNote(note == null || note.isBlank() ? null : cut(note.strip(), 1000));
     }
@@ -102,13 +103,15 @@ public class FeedbackService {
     public void setResolved(Long id, boolean resolved, HubUserDetails user) {
         requireManage(user);
         FeedbackComment c = repository.findById(id).filter(x -> !x.isDeleted())
-                .orElseThrow(() -> new IllegalArgumentException("Комментарий не найден"));
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.NOT_FOUND, "Комментарий не найден"));
         c.setStatus(resolved ? CommentStatus.DONE : CommentStatus.NEW);
     }
 
     @Transactional
     public void delete(Long id, HubUserDetails user) {
-        FeedbackComment c = repository.findById(id).orElseThrow(() -> new IllegalArgumentException("Комментарий не найден"));
+        FeedbackComment c = repository.findById(id).orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.NOT_FOUND, "Комментарий не найден"));
         if (!permissions.canManage(user) && !c.getAuthorLogin().equals(user.getUsername())) {
             throw new AccessDeniedException("Удалить комментарий может автор или продакт");
         }

@@ -108,7 +108,9 @@ public class TagService {
     @CacheEvict(cacheNames = CacheConfig.TAGS, allEntries = true)
     public Usage delete(Long id, HubUserDetails user) {
         requireManager(user);
-        Tag tag = tags.findById(id).filter(t -> !t.isDeleted()).orElseThrow();
+        // Повторное нажатие "Удалить" (двойной клик, вторая вкладка) - 404, а не ошибка сервера
+        Tag tag = tags.findById(id).filter(t -> !t.isDeleted()).orElseThrow(
+                () -> new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND));
         Usage usage = usageByTag().getOrDefault(id, new Usage(0, 0, 0));
         String bound = "artifacts=" + ids("select artifact_id from artifact_tag where tag_id = ?", id)
                 + "; skus=" + ids("select sku_id from sku_tag where tag_id = ?", id)

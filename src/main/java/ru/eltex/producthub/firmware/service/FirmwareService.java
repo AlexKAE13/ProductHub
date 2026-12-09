@@ -327,8 +327,7 @@ public class FirmwareService {
         if (file == null || file.isEmpty()) {
             return;
         }
-        String name = file.getOriginalFilename() == null ? "firmware.bin"
-                : java.nio.file.Path.of(file.getOriginalFilename()).getFileName().toString();
+        String name = ru.eltex.producthub.artifact.service.IncomingFile.safeName(file.getOriginalFilename(), "firmware.bin");
         try (InputStream in = file.getInputStream()) {
             FileStorage.StoredFile sf = storage.store(in);
             stored.add(sf.key());

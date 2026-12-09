@@ -167,7 +167,7 @@ public class DealService {
     @Transactional
     public void changeTaskStatus(HubUserDetails user, long id, long taskId, String status) {
         if (!List.of("NEW", "IN_PROGRESS", "REVIEW", "DONE").contains(status)) {
-            throw new IllegalArgumentException("Invalid task status");
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Invalid task status");
         }
         if ("DONE".equals(status)) {
             complete(user, id, taskId);

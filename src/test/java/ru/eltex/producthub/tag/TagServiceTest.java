@@ -73,7 +73,7 @@ class TagServiceTest {
         // имя освободилось: такой же тег можно создать заново
         Tag again = tags.create(TagCategory.TOPIC, name, null, null, product);
         assertEquals(name, again.getValue());
-        assertThrows(java.util.NoSuchElementException.class, () -> tags.delete(tag.getId(), product), "повторно удалить нельзя");
+        assertThrows(org.springframework.web.server.ResponseStatusException.class, () -> tags.delete(tag.getId(), product), "повторно удалить нельзя");
     }
 
     @Test

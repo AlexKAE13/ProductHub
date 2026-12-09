@@ -180,4 +180,56 @@
             </plugin>
         </plugins>
     </build>
+    <profiles>
+        <!-- Браузерные сквозные тесты (src/e2e/java): ./mvnw -Pe2e verify
+             Запускают приложение на свободном порту с чистой базой H2 в памяти и проходят сценарии в Chromium (Playwright).
+             Обычный ./mvnw verify их не запускает и Playwright не скачивает. -->
+        <profile>
+            <id>e2e</id>
+            <dependencies>
+                <dependency>
+                    <groupId>com.microsoft.playwright</groupId>
+                    <artifactId>playwright</artifactId>
+                    <version>1.65.2</version>
+                    <scope>test</scope>
+                </dependency>
+            </dependencies>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>build-helper-maven-plugin</artifactId>
+                        <version>3.6.1</version>
+                        <executions>
+                            <execution>
+                                <id>add-e2e-sources</id>
+                                <phase>generate-test-sources</phase>
+                                <goals>
+                                    <goal>add-test-source</goal>
+                                </goals>
+                                <configuration>
+                                    <sources>
+                                        <source>src/e2e/java</source>
+                                    </sources>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-surefire-plugin</artifactId>
+                        <configuration>
+                            <!-- В этом профиле только браузерные тесты: обычные уже прогоняет ./mvnw verify -->
+                            <includes>
+                                <include>ru/eltex/producthub/e2e/**/*Test.java</include>
+                            </includes>
+                            <systemPropertyVariables>
+                                <e2e.shots>${project.build.directory}/e2e-shots</e2e.shots>
+                            </systemPropertyVariables>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>
