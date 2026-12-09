@@ -197,6 +197,14 @@ class CrmE2eTest extends E2eBase {
         assertTrue(movedLeft < left || movedTop < top,
                 "поле не сдвинулось: было " + left + "," + top + ", стало " + movedLeft + "," + movedTop);
         assertThat(page.locator("#scheme-view-dialog")).isHidden();
+        // и строго по горизонтали влево-вправо
+        int before = ((Number) viewport.evaluate("v => v.scrollLeft")).intValue();
+        page.mouse().move(point[0], point[1]);
+        page.mouse().down();
+        page.mouse().move(point[0] + 60, point[1], new com.microsoft.playwright.Mouse.MoveOptions().setSteps(6));
+        page.mouse().up();
+        int after = ((Number) viewport.evaluate("v => v.scrollLeft")).intValue();
+        assertTrue(after < before || before == 0, "горизонтальный сдвиг: " + before + " -> " + after);
     }
 
     /** Точка внутри поля схемы, где нет ни блока, ни стрелки. */

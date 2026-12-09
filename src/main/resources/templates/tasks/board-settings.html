@@ -36,8 +36,27 @@
             </div>
             <span class="error" th:if="${errors != null and errors.containsKey('title.' + s)}" th:text="#{${errors['title.' + s]}}"></span>
         </div>
+        <p class="error" th:if="${errors != null and errors.containsKey('columns')}" th:text="#{${errors['columns']}}"></p>
         <div class="form-actions"><button type="submit" class="primary" th:text="#{common.save}">Сохранить</button></div>
     </form>
+
+    <section class="block" id="columns" th:if="${boardInfo.owner}">
+        <div class="block-head"><h2 th:text="#{boards.columns.manage(${boardInfo.titles.size()}, 10)}">Колонки</h2></div>
+        <form th:action="@{/boards/{id}/columns(id=${boardInfo.id})}" method="post" class="inline" th:if="${boardInfo.titles.size() < 10}">
+            <button type="submit" th:text="#{boards.columns.add}">Добавить колонку</button>
+        </form>
+        <p class="muted small" th:if="${boardInfo.titles.size() >= 10}" th:text="#{boards.columns.max}">Максимум 10 колонок</p>
+        <ul class="member-list">
+            <li th:each="s : ${statuses}" th:if="${s.extra}">
+                <span th:text="${boardInfo.titles.get(s)}">Колонка</span>
+                <form th:action="@{/boards/{id}/columns/{st}/remove(id=${boardInfo.id}, st=${s})}" method="post" class="inline"
+                      th:attr="data-confirm=#{boards.columns.remove.confirm}">
+                    <button type="submit" class="link-btn" th:text="#{boards.columns.remove}">Убрать</button>
+                </form>
+            </li>
+        </ul>
+        <p class="muted small" th:text="#{boards.columns.hint}">Новая колонка появляется перед "Закрыто". Убрать можно только пустую дополнительную колонку.</p>
+    </section>
 
     <section class="block">
         <div class="block-head"><h2 th:text="#{boards.members}">Участники</h2></div>

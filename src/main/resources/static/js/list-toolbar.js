@@ -29,6 +29,12 @@
         form.addEventListener('input', syncActive);
         syncActive();
         form.classList.add('has-filter-menu');
+        // Задачи: кнопка фильтров уходит в правый край строки вкладок, иначе панель вылезает влево за экран
+        var tabs = document.querySelector('main nav.task-tabs');
+        if (tabs && /^\/tasks(\/archive)?$/.test(action)) {
+            form.classList.add('in-tabs');
+            tabs.appendChild(form);
+        }
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape' && details.open && details.contains(document.activeElement)) {
                 details.open = false; summary.focus();

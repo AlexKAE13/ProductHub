@@ -96,7 +96,7 @@ public class BoardController {
         model.addAttribute("board", board);
         model.addAttribute("boardInfo", info);
         model.addAttribute("filter", filter);
-        model.addAttribute("statuses", TaskStatus.values());
+        model.addAttribute("statuses", TaskStatus.ordered(info.titles().keySet()));
         Set<Long> movable = new HashSet<>();
         board.columns().values().forEach(list -> list.forEach(t -> movable.add(t.getId())));
         model.addAttribute("movable", movable);
@@ -166,7 +166,7 @@ public class BoardController {
         tabs(model, user, "board", info.id());
         model.addAttribute("boardNav", "settings");
         model.addAttribute("boardInfo", info);
-        model.addAttribute("statuses", TaskStatus.values());
+        model.addAttribute("statuses", TaskStatus.ordered(info.titles().keySet()));
         model.addAttribute("palette", BoardColor.KEYS);
         model.addAttribute("candidates", info.owner() ? boards.candidates(info.id(), user) : java.util.List.of());
     }
@@ -179,12 +179,37 @@ public class BoardController {
         Map<TaskStatus, String> titles = new EnumMap<>(TaskStatus.class);
         Map<TaskStatus, String> colors = new EnumMap<>(TaskStatus.class);
         for (TaskStatus s : TaskStatus.values()) {
+            if (!params.containsKey("title." + s)) {
+                continue;
+            }
             titles.put(s, params.get("title." + s));
             colors.put(s, params.get("color." + s));
         }
         try {
             boards.update(id, name, description, titles, colors, user);
             return "redirect:/boards/" + id + "/settings?saved";
+        } catch (FormValidationException e) {
+            fillSettings(model, user, boards.info(id, user));
+            model.addAttribute("errors", e.getErrors());
+            return "tasks/board-settings";
+        }
+    }
+
+    @PostMapping("/boards/{id}/columns")
+    public String addColumn(@PathVariable Long id, @AuthenticationPrincipal HubUserDetails user, Model model) {
+        return columnAction(id, user, model, () -> boards.addColumn(id, user));
+    }
+
+    @PostMapping("/boards/{id}/columns/{status}/remove")
+    public String removeColumn(@PathVariable Long id, @PathVariable TaskStatus status,
+                               @AuthenticationPrincipal HubUserDetails user, Model model) {
+        return columnAction(id, user, model, () -> boards.removeColumn(id, status, user));
+    }
+
+    private String columnAction(Long id, HubUserDetails user, Model model, Runnable action) {
+        try {
+            action.run();
+            return "redirect:/boards/" + id + "/settings?saved#columns";
         } catch (FormValidationException e) {
             fillSettings(model, user, boards.info(id, user));
             model.addAttribute("errors", e.getErrors());

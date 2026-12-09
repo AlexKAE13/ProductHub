@@ -1365,3 +1365,9 @@ td .inline .link-btn.danger { margin-left: 12px; }
 .crm-archive-day summary { cursor: pointer; }
 .crm-archive-item { display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 12px 0; border-top: 1px solid var(--line); }
 .crm-archive-item > * { flex: 1 1 180px; }
+.chat-msg.deleted .chat-bubble { opacity: .75; }
+
+/* Задачи: фильтры - кнопка в правом краю строки вкладок */
+.task-tabs { align-items: center; }
+.task-tabs > form.filters.in-tabs { margin: 0 0 2px auto; padding: 0; border: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; flex: none; }
+.task-tabs > form.filters.in-tabs .list-filter-panel { max-width: calc(100vw - 48px); }

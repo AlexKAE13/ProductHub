@@ -107,7 +107,7 @@
                     <dt th:text="#{tasks.assignee}">Исполнитель</dt><dd th:text="${t.assignee.fullName}">Исполнитель</dd>
                     <dt th:text="#{tasks.createdBy}">Создал</dt><dd th:text="${t.createdBy}">SYSTEM</dd>
                     <dt th:text="#{tasks.dueDate}">Срок</dt>
-                    <dd><span th:text="${t.dueDate != null} ? ${#temporals.format(t.dueDate, 'dd.MM.yyyy')} : '-'">-</span>
+                    <dd><span th:if="${t.dueDate != null and t.dueMode != 'ON_DAY'}" th:text="#{crm.task.before} + ' '"></span><span th:text="${t.dueDate != null} ? ${#temporals.format(t.dueDate, 'dd.MM.yyyy')} : '-'">-</span>
                         <span class="overdue" th:if="${t.isOverdue(today)}" th:text="#{tasks.overdue}">просрочено</span></dd>
                     <dt th:text="#{tasks.priority}">Приоритет</dt><dd class="prio-dd"><span th:replace="~{tasks/prio :: flag(${t.priority.name()})}"></span> <span th:text="#{'taskPriority.' + ${t.priority}}">Обычный</span></dd>
                     <dt th:text="#{tasks.related}">Объект</dt>
