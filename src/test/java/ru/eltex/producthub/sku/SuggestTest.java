@@ -64,6 +64,19 @@ class SuggestTest {
     }
 
     @Test
+    @WithUserDetails("product")
+    void tagSuggestionsShowRussianCategoryAndWholeListOnEmptyQuery() throws Exception {
+        mvc.perform(get("/suggest/tags").param("q", "hua"))
+                .andExpect(jsonPath("$[0].value").value("Huawei"))
+                .andExpect(jsonPath("$[0].hint").value("Конкурент"));
+        // пустой запрос (фокус в поле) - весь справочник, а не первые 8
+        mvc.perform(get("/suggest/tags").param("q", ""))
+                .andExpect(jsonPath("$.length()").value(org.hamcrest.Matchers.greaterThan(8)));
+        mvc.perform(get("/suggest/lines").param("q", ""))
+                .andExpect(jsonPath("$.length()").value(org.hamcrest.Matchers.greaterThan(8)));
+    }
+
+    @Test
     @WithUserDetails("partner")
     void externalUserGetsNoSuggestions() throws Exception {
         mvc.perform(get("/suggest/skus").param("q", "wep")).andExpect(status().isForbidden());

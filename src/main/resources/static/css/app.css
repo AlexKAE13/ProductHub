@@ -748,7 +748,8 @@ details > summary { cursor: pointer; }
 
 /* Широкие таблицы прокручиваются внутри своей рамки, а не наезжают на соседние элементы */
 .table-scroll { overflow-x: auto; }
-.preview-actions { margin-bottom: 20px; flex-wrap: wrap; }
+/* Кнопки над таблицей предпросмотра импорта: заметный отступ до блока настройки файлов, при переносе строки тоже */
+.preview-actions { margin: 16px 0 28px; flex-wrap: wrap; row-gap: 10px; position: relative; z-index: 1; }
 .catalog-row { cursor: pointer; }
 .home-guide { margin-top: 1rem; }
 .home-onboarding { margin: 20px 0; padding: 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-soft); }
@@ -769,6 +770,10 @@ details > summary { cursor: pointer; }
 .materials-group > summary { cursor: pointer; }
 .materials-group > summary h3 { display: inline; }
 .table.preview { min-width: 1240px; }
+/* В предпросмотре импорта строка не подсвечивается целиком: активным выглядит только поле, по которому щелкнули */
+.table.preview tbody tr:hover, .table.preview tbody tr:hover td { background: transparent; }
+.table.preview :is(input, select):not(:disabled) { position: relative; z-index: 1; cursor: pointer; }
+.table.preview input[type=text]:not(:disabled) { cursor: text; }
 
 /* ---------- Выбор строк и массовые действия ---------- */
 .result-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; min-height: 46px; margin: 0 0 4px; }
@@ -1028,7 +1033,10 @@ td .inline .link-btn.danger { margin-left: 12px; }
 .chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 4px 1px 9px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); font-weight: 500; line-height: 20px; }
 .chip-x { border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 15px; line-height: 1; padding: 0 4px; border-radius: 50%; opacity: .7; }
 .chip-x:hover { opacity: 1; background: color-mix(in srgb, var(--accent) 16%, transparent); }
-.table.preview .chips-field { min-width: 240px; }
+.table.preview .chips-field { min-width: 170px; }
+.table.preview input[name$=".title"] { min-width: 160px; }
+.table.preview select[name$=".type"] { min-width: 160px; }
+.table.preview select[name$=".contour"] { min-width: 150px; }
 
 .sr-recent .sr-head { display: flex; justify-content: space-between; align-items: center; }
 .sr-clear { font-size: 12px; color: var(--muted); }

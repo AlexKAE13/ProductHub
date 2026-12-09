@@ -11,7 +11,7 @@
     <p th:text="#{preview.summary(${plan.createCount}, ${plan.versionCount}, ${plan.skipCount}, ${plan.skipped.size()})}">Итого</p>
     <p class="error" th:if="${plan.conflictCount > 0}" th:text="#{preview.conflicts(${plan.conflictCount})}">Дубли</p>
 
-    <form th:action="@{/artifacts/import/{t}/confirm(t=${plan.token})}" method="post">
+    <form th:action="@{/artifacts/import/{t}/confirm(t=${plan.token})}" method="post" data-no-enter-submit>
         <div class="form-actions preview-actions">
             <button type="submit" class="primary" th:text="#{preview.confirm}">Подтвердить и импортировать</button>
             <button type="submit" name="dryRun" value="true" th:text="#{preview.dryRun}">Проверить без записи (dry-run)</button>

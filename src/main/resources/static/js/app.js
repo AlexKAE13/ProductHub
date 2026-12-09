@@ -63,3 +63,14 @@ document.addEventListener('DOMContentLoaded', function () {
     input.hidden = choice.value !== '__other__';
     input.required = choice.value === '__other__';
 });
+
+// Формы с data-no-enter-submit (предпросмотр импорта) не отправляются нажатием Enter в текстовом поле:
+// в таблице много полей, и случайный Enter запускал бы импорт. Отправка только кнопкой.
+document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' || e.isComposing) { return; }
+    var el = e.target;
+    if (el && el.matches && el.matches('input:not([type=submit]):not([type=button]):not([type=checkbox]):not([type=radio])')
+            && el.form && el.form.hasAttribute('data-no-enter-submit')) {
+        e.preventDefault();
+    }
+});
