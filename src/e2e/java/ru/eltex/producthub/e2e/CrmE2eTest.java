@@ -21,7 +21,12 @@ class CrmE2eTest extends E2eBase {
     private long createCompany(String name) {
         open("/crm/companies/new");
         page.fill("#name", name);
-        page.fill("#region", "Сибирь");
+        // У руководителя поле - ввод со списком, у менеджера - выбор из справочника.
+        if ("select".equals(page.locator("#region").evaluate("e => e.tagName.toLowerCase()"))) {
+            page.selectOption("#region", "Сибирь");
+        } else {
+            page.fill("#region", "Сибирь");
+        }
         page.locator("form[action='/crm/companies'] button[type=submit]").click();
         page.waitForURL("**/crm/companies/*");
         return db.queryForObject("select id from crm_company where name = ?", Long.class, name.strip());
