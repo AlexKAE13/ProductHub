@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head>
+    <title th:text="#{notify.title}">Уведомления</title>
+</head>
+<body>
+<main class="content narrow notif-page">
+    <div class="page-head">
+        <div>
+            <h1 th:text="#{notify.title}">Уведомления</h1>
+            <p class="muted" th:text="#{notify.page.hint}">События по задачам, заявкам и сделкам, на которые вы подписаны.</p>
+        </div>
+        <div class="actions">
+            <form th:action="@{/notifications/read-all}" method="post" class="inline" th:if="${unread > 0}">
+                <button type="submit" class="btn" th:text="#{notify.readAll}">Прочитать все</button>
+            </form>
+            <a class="btn" th:href="@{/notifications/settings}" th:text="#{notify.settings}">Настройки</a>
+        </div>
+    </div>
+    <p class="notice" th:if="${notifyGone}" th:text="#{notify.gone}">Объект недоступен.</p>
+
+    <form th:action="@{/notifications}" method="get" class="filters">
+        <div th:replace="~{components/segmented-switch :: group(#{notify.filter}, true, ~{:: .notif-filter-options})}">
+            <th:block class="notif-filter-options">
+                <label th:replace="~{components/segmented-switch :: option('show', 'all', ${show == 'all'}, #{notify.filter.all})}"></label>
+                <label th:replace="~{components/segmented-switch :: option('show', 'unread', ${show == 'unread'}, #{notify.filter.unread(${unread})})}"></label>
+            </th:block>
+        </div>
+        <noscript><button type="submit" class="btn" th:text="#{common.apply}">Показать</button></noscript>
+    </form>
+
+    <p class="muted" th:if="${result.items().isEmpty()}" th:text="${show == 'unread'} ? #{notify.emptyUnread} : #{notify.empty}">Пусто.</p>
+    <ul class="notif-list notif-list-page" th:unless="${result.items().isEmpty()}">
+        <th:block th:each="n : ${result.items()}"><li th:replace="~{notifications/bell :: item(${n})}"></li></th:block>
+    </ul>
+
+    <nav class="pager" th:if="${result.pages() > 1}" th:aria-label="#{notify.pages}">
+        <a th:if="${result.page() > 0}" th:href="@{/notifications(show=${show},page=${result.page() - 1})}" th:text="#{notify.prev}">Назад</a>
+        <span class="muted" th:text="#{notify.pageOf(${result.page() + 1}, ${result.pages()})}">1 из 2</span>
+        <a th:if="${result.page() + 1 < result.pages()}" th:href="@{/notifications(show=${show},page=${result.page() + 1})}" th:text="#{notify.next}">Дальше</a>
+    </nav>
+</main>
+</body>
+</html>

@@ -6,7 +6,10 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -17,6 +20,8 @@ import ru.eltex.producthub.security.HubUserDetails;
 import ru.eltex.producthub.security.UserRepository;
 import ru.eltex.producthub.task.domain.Task;
 import ru.eltex.producthub.task.domain.TaskMessage;
+import ru.eltex.producthub.task.event.BoardMessagePosted;
+import ru.eltex.producthub.task.event.TaskCommented;
 import ru.eltex.producthub.task.repo.TaskBoardRepository;
 import ru.eltex.producthub.task.repo.TaskMessageRepository;
 import ru.eltex.producthub.task.repo.TaskRepository;
@@ -35,9 +40,11 @@ public class BoardChatService {
     private final TaskBoardRepository boards;
     private final TaskRepository tasks;
     private final UserRepository users;
+    private final ApplicationEventPublisher events;
 
     public BoardChatService(TaskMessageRepository messages, TaskBoardRepository boards, TaskRepository tasks,
-                            UserRepository users) {
+                            UserRepository users, ApplicationEventPublisher events) {
+        this.events = events;
         this.messages = messages;
         this.boards = boards;
         this.tasks = tasks;
@@ -105,6 +112,22 @@ public class BoardChatService {
             body = body.substring(0, MAX_LENGTH);
         }
         messages.save(new TaskMessage(board, taskId, users.getReferenceById(user.getId()), body));
+        publishPosted(board, taskId, body, user);
+    }
+
+    /** Сообщает модулю уведомлений о новом сообщении: в карточке - исполнителю и автору, в чате доски - участникам. */
+    private void publishPosted(Long boardId, Long taskId, String body, HubUserDetails user) {
+        if (taskId != null) {
+            tasks.findDetailed(taskId).ifPresent(t -> {
+                Set<Long> participants = new java.util.HashSet<>();
+                participants.add(t.getAssignee().getId());
+                users.findByLogin(t.getCreatedBy()).ifPresent(u -> participants.add(u.getId()));
+                events.publishEvent(new TaskCommented(t.getId(), t.getTitle(), user.getId(), body, participants));
+            });
+        } else {
+            boards.findActiveWithMembers(boardId).ifPresent(b -> events.publishEvent(new BoardMessagePosted(b.getId(),
+                    b.getName(), user.getId(), body, b.getMembers().stream().map(u -> u.getId()).collect(Collectors.toSet()))));
+        }
     }
 
     /** Мягкое удаление; возвращает, из какого чата сообщение, чтобы его перерисовать. */

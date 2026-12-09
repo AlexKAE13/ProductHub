@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,9 +15,11 @@ public class AuditService {
     public static final String IMPORT_USER = "import";
 
     private final AuditLogRepository repository;
+    private final ApplicationEventPublisher events;
 
-    public AuditService(AuditLogRepository repository) {
+    public AuditService(AuditLogRepository repository, ApplicationEventPublisher events) {
         this.repository = repository;
+        this.events = events;
     }
 
     @Transactional
@@ -24,6 +27,7 @@ public class AuditService {
                        Object newValue, String userLogin, String note) {
         repository.save(new AuditLog(entityType, entityId, action, field, text(oldValue), text(newValue), userLogin,
                 note, LocalDateTime.now()));
+        events.publishEvent(new AuditRecorded(entityType, entityId, action, field, text(oldValue), text(newValue), userLogin, note));
     }
 
     /** Пишет запись только если значение действительно изменилось. Возвращает true, если запись сделана. */

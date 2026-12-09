@@ -988,3 +988,18 @@ html[data-theme="dark"] .crm-content :is(input, textarea)::placeholder {
     color: var(--text-2);
     opacity: 1;
 }
+
+/* Уведомления и тосты: стекло и темная тема (базовые правила в app.css) */
+.notif-bell { color: var(--text-2); border-radius: var(--r-sm); }
+.notif-bell:hover, .notif-bell[aria-expanded="true"] { background: var(--hover); color: var(--text); }
+.notif-panel { background: var(--surface); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
+    border: 1px solid var(--edge); border-radius: var(--r-md); box-shadow: var(--shadow); }
+.notif-head { border-bottom-color: var(--hair); }
+.notif-foot { border-top-color: var(--hair); }
+.notif-item + .notif-item { border-top-color: var(--hair); }
+.notif-item a:hover, .notif-item a:focus-visible { background: var(--hover); }
+.notif-type, .notif-meta { color: var(--text-2); }
+.notif-list-page { background: var(--surface); border-color: var(--edge); border-radius: var(--r-md); }
+.hub-toast { background: var(--surface-solid); color: var(--text); border: 1px solid var(--hair-strong); border-radius: var(--r-md); box-shadow: var(--shadow); }
+.hub-toast-text::before { color: var(--st-green); }
+.hub-toast-close:hover { background: var(--hover); }

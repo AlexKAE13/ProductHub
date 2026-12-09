@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head>
+    <title th:text="#{notify.settings.title}">Настройки уведомлений</title>
+</head>
+<body>
+<main class="content narrow notif-page">
+    <p class="crumbs"><a th:href="@{/notifications}" th:text="#{notify.title}">Уведомления</a></p>
+    <h1 th:text="#{notify.settings.title}">Настройки уведомлений</h1>
+    <p class="muted" th:text="#{notify.settings.hint}">Отметьте, о чем сообщать.</p>
+
+    <form th:action="@{/notifications/settings}" method="post">
+        <section class="block" th:each="g : ${groups}" th:with="items=${g.value}">
+            <fieldset class="notif-prefs">
+                <legend th:text="#{'notify.group.' + ${g.key}}">Группа</legend>
+                <label class="check-line notif-pref" th:each="p : ${items}">
+                    <input type="checkbox" name="enabled" th:value="${p.type()}" th:checked="${p.enabled()}">
+                    <span th:text="#{'notify.type.' + ${p.type()}}">Тип</span>
+                    <small class="muted" th:text="#{'notify.type.' + ${p.type()} + '.hint'}">Пояснение</small>
+                </label>
+            </fieldset>
+        </section>
+        <p class="muted small" th:text="#{notify.settings.channels}">Сейчас уведомления приходят только в приложение.</p>
+        <button type="submit" class="btn primary" th:text="#{common.save}">Сохранить</button>
+    </form>
+
+    <section class="block notif-subs">
+        <h2 th:text="#{notify.subs.title}">Мои подписки</h2>
+        <p class="muted small" th:text="#{notify.subs.hint}">Подписаться можно на карточке сделки или компании.</p>
+        <p class="muted" th:if="${subscriptions.isEmpty()}" th:text="#{notify.subs.empty}">Подписок нет.</p>
+        <table class="table" th:unless="${subscriptions.isEmpty()}">
+            <thead><tr>
+                <th th:text="#{notify.subs.object}">Объект</th>
+                <th th:text="#{notify.subs.how}">Как появилась</th>
+                <th><span class="sr-only" th:text="#{notify.subs.actions}">Действия</span></th>
+            </tr></thead>
+            <tbody>
+            <tr th:each="s : ${subscriptions}">
+                <td><span class="muted small" th:text="#{'notify.object.' + ${s.objectType()}}">Сделка</span>
+                    <a th:href="@{${s.url()}}" th:text="${s.label()}">Название</a></td>
+                <td class="muted" th:text="${s.manual()} ? #{notify.subs.manual} : #{notify.subs.auto}">Сам</td>
+                <td class="right">
+                    <form th:action="@{'/notifications/subscriptions/' + ${s.objectType()} + '/' + ${s.objectId()}}" method="post" class="inline">
+                        <input type="hidden" name="subscribe" value="false">
+                        <input type="hidden" name="back" value="settings">
+                        <button type="submit" class="btn small" th:text="#{notify.follow.unsubscribe}">Отписаться</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>
