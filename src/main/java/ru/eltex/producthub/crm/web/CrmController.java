@@ -92,6 +92,7 @@ public class CrmController {
             return "crm/companies :: results";
         }
         model.addAttribute("leading", leading);
+        model.addAttribute("dictionaries", companies.dictionaries(user));
         model.addAttribute("managers", leading ? companies.managers(user) : List.of());
         return "crm/companies";
     }
@@ -145,8 +146,8 @@ public class CrmController {
     @GetMapping("/companies/new")
     public String newCompany(@AuthenticationPrincipal HubUserDetails user, Model model) {
         access.require(user);
-        model.addAttribute("form", new CompanyForm(null, null, null, null, null, null, false));
-        return form(model, null, "company", "crm.company.new", COMPANIES);
+        model.addAttribute("form", new CompanyForm(null, null, null, null, null, null, null, false, false));
+        return companyForm(user, model, null, "crm.company.new", COMPANIES);
     }
 
     @PostMapping("/companies")
@@ -160,15 +161,15 @@ public class CrmController {
                 ruleError(model, error);
             }
         }
-        return form(model, null, "company", "crm.company.new", COMPANIES);
+        return companyForm(user, model, null, "crm.company.new", COMPANIES);
     }
 
     @GetMapping("/companies/{id}/edit")
     public String editCompany(@AuthenticationPrincipal HubUserDetails user, @PathVariable long id, Model model) {
         Company company = companies.company(user, id);
-        model.addAttribute("form", new CompanyForm(company.name(), company.category(), company.region(), company.industry(),
-                company.channel(), company.version(), false));
-        return form(model, company, "company", "crm.company.edit", path(id, "/edit"));
+        model.addAttribute("form", new CompanyForm(company.name(), company.inn(), company.category(), company.region(),
+                company.industry(), company.channel(), company.version(), false, false));
+        return companyForm(user, model, company, "crm.company.edit", path(id, "/edit"));
     }
 
     @PostMapping("/companies/{id}/edit")
@@ -183,7 +184,13 @@ public class CrmController {
                 ruleError(model, error);
             }
         }
-        return form(model, company, "company", "crm.company.edit", path(id, "/edit"));
+        return companyForm(user, model, company, "crm.company.edit", path(id, "/edit"));
+    }
+
+    private String companyForm(HubUserDetails user, Model model, Company company, String title, String action) {
+        model.addAttribute("dictionaries", companies.dictionaries(user));
+        model.addAttribute("extendDictionaries", companies.canExtendDictionaries(user));
+        return form(model, company, "company", title, action);
     }
 
     @GetMapping("/companies/{id}/legal/new")

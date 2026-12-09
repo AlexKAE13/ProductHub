@@ -268,7 +268,7 @@ html[data-theme="dark"] .menu a.active, html[data-theme="dark"] .menu a.active:h
 .sr-hit:hover, .sr-hit:focus { background: var(--hover-gray); }
 
 /* Поля */
-select, input[type=text], input[type=search], input[type=date], textarea {
+select, input[type=text], input:not([type]), input[type=email], input[type=tel], input[type=search], input[type=date], textarea {
     background: var(--field); border: 1px solid var(--hair-strong); border-radius: 10px; color: var(--text); height: 34px; }
 textarea { height: auto; }
 select, input, textarea { transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease; }

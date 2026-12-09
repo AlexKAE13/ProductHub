@@ -1,8 +1,10 @@
 package ru.eltex.producthub.crm.service;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.springframework.http.HttpStatus;
@@ -34,7 +36,11 @@ public class CompanyMapService {
         STRUCTURE, PEOPLE
     }
 
-    public record Source(String key, String kind, String title, String detail, String unit, List<Long> siteIds) {
+    public record Source(String key, String kind, String title, String detail, String unit, List<Long> siteIds,
+                         String email, String phone) {
+        Source(String key, String kind, String title, String detail, String unit, List<Long> siteIds) {
+            this(key, kind, title, detail, unit, siteIds, "", "");
+        }
     }
 
     public record Document(long version, Diagram diagram, List<Source> sources, List<Site> sites, List<MapDeal> deals) {
@@ -67,6 +73,7 @@ public class CompanyMapService {
         MapContext context = context(scope, company, kind, contextKey);
         var saved = maps.find(id, kind.name(), contextKey);
         Diagram diagram = saved.map(row -> json.readValue(row.diagram(), Diagram.class))
+                .map(map -> kind == Kind.PEOPLE ? withContacts(map, context) : map)
                 .orElseGet(() -> starter(kind, context));
         return new Document(saved.map(CompanyMapRepository.Saved::version).orElse(0L),
                 diagram, context.sources(), context.sites(), deals.companyMapDeals(scope, id));
@@ -161,15 +168,61 @@ public class CompanyMapService {
         return companies.contacts(id).stream()
                 .map(contact -> new Source("contact:" + contact.id(), "person", contact.name(), contact.position(),
                         contact.sites().size() == 1 ? contact.sites().getFirst().name() : "",
-                        contact.sites().stream().map(Site::id).toList()))
+                        contact.sites().stream().map(Site::id).toList(), contact.email(), contact.phone()))
                 .toList();
     }
 
-    private Diagram starter(Kind kind, MapContext context) {
-        List<Source> sources = context.sources();
-        if (kind == Kind.PEOPLE && context.site() != null) {
-            sources = sources.stream().filter(source -> source.siteIds().contains(context.site())).toList();
+    /** Контакты, которые относятся к выбранному контексту карты ЛПР: вся компания или одна площадка. */
+    private static List<Source> contextPeople(MapContext context) {
+        return context.site() == null ? context.sources()
+                : context.sources().stream().filter(source -> source.siteIds().contains(context.site())).toList();
+    }
+
+    /**
+     * Сохраненная карта ЛПР дополняется контактами из карточки клиента, которых на ней еще нет, а почта и телефон
+     * привязанных контактов берутся из карточки. Новые блоки ставятся рядами под уже размещенными.
+     */
+    private Diagram withContacts(Diagram saved, MapContext context) {
+        Map<String, Source> sources = new HashMap<>();
+        context.sources().forEach(source -> sources.put(source.key(), source));
+        var blocks = new ArrayList<Block>(saved.blocks().size());
+        Set<String> placed = new HashSet<>();
+        long nextId = 1;
+        double bottom = 0;
+        for (Block block : saved.blocks()) {
+            Source source = block.source() == null ? null : sources.get(block.source());
+            blocks.add(source == null ? block : block.withContacts(blank(source.email()), blank(source.phone())));
+            if (block.source() != null) {
+                placed.add(block.source());
+            }
+            nextId = Math.max(nextId, Long.parseLong(block.id()) + 1);
+            bottom = Math.max(bottom, block.y() + 140);
         }
+        for (Link link : saved.links()) {
+            nextId = Math.max(nextId, Long.parseLong(link.id()) + 1);
+        }
+        int added = 0;
+        for (Source source : contextPeople(context)) {
+            if (placed.contains(source.key()) || blocks.size() >= 500) {
+                continue;
+            }
+            blocks.add(person(Long.toString(nextId++), source, 28 + (added % 3) * 312, bottom + (added / 3) * 140));
+            added++;
+        }
+        return added == 0 && blocks.equals(saved.blocks()) ? saved : new Diagram(blocks, saved.links());
+    }
+
+    private static Block person(String id, Source source, double x, double y) {
+        return new Block(id, source.kind(), clip(source.title()), clip(source.detail()), "", "", clip(source.unit()),
+                x, y, source.key(), null, null, blank(source.email()), blank(source.phone()));
+    }
+
+    private static String blank(String value) {
+        return value == null || value.isEmpty() ? null : value;
+    }
+
+    private Diagram starter(Kind kind, MapContext context) {
+        List<Source> sources = kind == Kind.PEOPLE ? contextPeople(context) : context.sources();
         var blocks = new ArrayList<Block>();
         var links = new ArrayList<Link>();
         for (int i = 0; i < Math.min(sources.size(), 500); i++) {
@@ -178,7 +231,8 @@ public class CompanyMapService {
             double x = kind == Kind.STRUCTURE && i == 0 ? 340 : 28 + ((kind == Kind.STRUCTURE ? i - 1 : i) % 3) * 312;
             double y = kind == Kind.STRUCTURE && i == 0 ? 28 : (kind == Kind.STRUCTURE ? 166 : 28)
                     + ((kind == Kind.STRUCTURE ? i - 1 : i) / 3) * 140;
-            blocks.add(new Block(key, source.kind(), clip(source.title()), clip(source.detail()), "", "",
+            blocks.add(kind == Kind.PEOPLE ? person(key, source, x, y)
+                    : new Block(key, source.kind(), clip(source.title()), clip(source.detail()), "", "",
                     clip(source.unit()), x, y, source.key()));
             if (kind == Kind.STRUCTURE && i > 0) {
                 links.add(new Link(Integer.toString(i + 501), "1", key, ""));

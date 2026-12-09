@@ -169,10 +169,39 @@ export function setupSchemeStorage(root, messages, readGraph, restoreGraph, edit
         return [block.detail, deals.length ? messages.mapTotal + ': ' + deals.length : ''].filter(Boolean).join(' · ');
     }
 
-    function showDetails(title, detail, source) {
+    function contactRows(block) {
+        if (mode !== 'people' || !block) return [];
+        return [['mapEmail', block.email, 'mailto:'], ['mapPhone', block.phone, 'tel:']]
+            .filter(([, value]) => value)
+            .flatMap(([key, value, scheme]) => {
+                const term = document.createElement('dt');
+                term.textContent = messages[key];
+                const description = document.createElement('dd');
+                const link = document.createElement('a');
+                link.href = scheme + (scheme === 'tel:' ? value.replace(/[^0-9+]/g, '') : value);
+                link.textContent = value;
+                description.append(link);
+                return [term, description];
+            });
+    }
+
+    // Linked people take e-mail and phone from the client card, so the fields are read-only for them.
+    function syncContactFields() {
+        const fields = get('block-form').elements;
+        if (!fields.email) return;
+        const linked = mode === 'people' && Boolean(sourceField?.value);
+        fields.email.readOnly = linked;
+        fields.phone.readOnly = linked;
+        get('contact-note').hidden = !linked;
+    }
+
+    function showDetails(title, detail, source, block) {
         detailTrigger = document.activeElement;
         get('view-title').textContent = title;
         get('view-detail').textContent = detail;
+        const contacts = contactRows(block);
+        get('view-contacts').replaceChildren(...contacts);
+        get('view-contacts').hidden = !contacts.length;
         const deals = dealsFor(source);
         const dealList = get('view-deals');
         dealList.replaceChildren(...deals.map(deal => {
@@ -216,9 +245,14 @@ export function setupSchemeStorage(root, messages, readGraph, restoreGraph, edit
             fields.unit.value = source.unit ? 'manual' : '';
             fields.manualUnit.value = source.unit.slice(0, 160);
             fields.manualUnit.setCustomValidity('');
+            if (fields.email) {
+                fields.email.value = (source.email ?? '').slice(0, 200);
+                fields.phone.value = (source.phone ?? '').slice(0, 80);
+            }
         } else fields.kind.value = source.kind;
         updateManualUnit();
     });
+    sourceField?.addEventListener('change', syncContactFields);
 
     open(requestedContext);
     return {
@@ -234,12 +268,13 @@ export function setupSchemeStorage(root, messages, readGraph, restoreGraph, edit
             sourceField.replaceChildren(new Option(messages.mapManual, ''),
                 ...options.map(item => new Option(item.title, item.key)));
             sourceField.value = block?.source ?? '';
+            syncContactFields();
         },
         selectedSource() {
             return sourceField.value || null;
         },
         viewBlock(block, unit) {
-            showDetails(block.title, [displayDetail(block), unit].filter(Boolean).join(' · '), block.source);
+            showDetails(block.title, [displayDetail(block), unit].filter(Boolean).join(' · '), block.source, block);
         },
         viewLink(link, blocks) {
             showDetails(blocks.get(link.from).title + ' → ' + blocks.get(link.to).title, link.label);
@@ -259,7 +294,8 @@ export function setupSchemeStorage(root, messages, readGraph, restoreGraph, edit
                 button.textContent = block.title;
                 button.onclick = () => openBlock(block.kind, block);
                 row.insertCell().append(button);
-                row.insertCell().textContent = [displayDetail(block), unitName(block)].filter(Boolean).join(' · ');
+                row.insertCell().textContent = [displayDetail(block), unitName(block), block.email, block.phone]
+                    .filter(Boolean).join(' · ');
                 return row;
             }));
             get('list-links').replaceChildren(...[...diagram.links.values()].map(link => {

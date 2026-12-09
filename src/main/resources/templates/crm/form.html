@@ -18,16 +18,27 @@
         <div th:switch="${formKind}">
             <th:block th:case="'company'">
                 <input type="hidden" th:field="*{version}">
-                <div class="field-row">
-                    <div class="field"><label for="category" th:text="#{crm.category}"></label><input th:field="*{category}" maxlength="100"></div>
-                    <div class="field"><label for="region" th:text="#{crm.region}"></label><input th:field="*{region}" maxlength="100"></div>
+                <div class="field">
+                    <label for="inn" th:text="#{crm.inn}"></label>
+                    <input th:field="*{inn}" maxlength="14" inputmode="numeric" pattern="\s*(\d\s*){10}((\d\s*){2})?"
+                           aria-describedby="inn-hint" th:attrappend="aria-invalid=${#fields.hasErrors('inn')} ? 'true'">
+                    <p id="inn-hint" class="muted small" th:classappend="${#fields.hasErrors('inn')} ? 'error'"
+                       th:text="${#fields.hasErrors('inn')} ? #{crm.error.inn} : #{crm.inn.hint}"></p>
                 </div>
-                <div class="field-row">
-                    <div class="field"><label for="industry" th:text="#{crm.industry}"></label><input th:field="*{industry}" maxlength="100"></div>
-                    <div class="field"><label for="channel" th:text="#{crm.channel}"></label><input th:field="*{channel}" maxlength="100"></div>
+                <div class="field-row" th:with="d=${dictionaries}">
+                    <div th:replace="~{crm/dictionary :: field('category', #{crm.category}, ${d.including(d.categories, form?.category)}, ${form?.category}, ${extendDictionaries})}"></div>
+                    <div th:replace="~{crm/dictionary :: field('region', #{crm.region}, ${d.including(d.regions, form?.region)}, ${form?.region}, ${extendDictionaries})}"></div>
                 </div>
+                <div class="field-row" th:with="d=${dictionaries}">
+                    <div th:replace="~{crm/dictionary :: field('industry', #{crm.industry}, ${d.including(d.industries, form?.industry)}, ${form?.industry}, ${extendDictionaries})}"></div>
+                    <div th:replace="~{crm/dictionary :: field('channel', #{crm.channel}, ${d.including(d.channels, form?.channel)}, ${form?.channel}, ${extendDictionaries})}"></div>
+                </div>
+                <p th:if="${extendDictionaries}" id="dictionary-hint" class="muted small" th:text="#{crm.dictionary.hint}"></p>
                 <label th:if="${ruleError == 'crm.error.duplicateName'}" class="check">
                     <input type="checkbox" th:field="*{confirmName}"> <span th:text="#{crm.confirmName}"></span>
+                </label>
+                <label th:if="${ruleError == 'crm.error.duplicateInn'}" class="check">
+                    <input type="checkbox" th:field="*{confirmInn}"> <span th:text="#{crm.confirmInn}"></span>
                 </label>
             </th:block>
             <th:block th:case="'legal'">
