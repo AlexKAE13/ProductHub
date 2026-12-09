@@ -47,13 +47,13 @@ class DuplicateFilesTest {
     }
 
     @Test
-    void twoDifferentFilesWithSameNameInOneUploadAreBothAccountedFor() throws Throwable {
+    void twoDifferentFilesWithSameNameInOneUploadAreBothAccountedFor() {
         // Два разных файла с одним именем (например, из разных папок) в одной загрузке
         ImportPlan plan = importer.stageUploads(List.<MultipartFile>of(pdf("WOP-30LS_RU.pdf"), pdf("WOP-30LS_RU.pdf")), product());
         int files = plan.getRows().stream().mapToInt(r -> r.getFiles().size()).sum() + plan.getSkipped().size();
-        KnownBug.check("при загрузке нескольких файлов с одинаковым именем второй молча перезаписывает первый"
-                        + " (FolderImportService.stageUploads, REPLACE_EXISTING)",
-                () -> assertEquals(2, files, "второй файл с тем же именем не должен пропадать молча: строки " + describe(plan)));
+        // исправлено: оба файла в предпросмотре, у второго явная пометка дубля (тот же язык)
+        assertEquals(2, files, "второй файл с тем же именем не должен пропадать молча: строки " + describe(plan));
+        assertEquals(1, plan.getConflictCount(), "тот же язык - явная пометка дубля");
     }
 
     @Test

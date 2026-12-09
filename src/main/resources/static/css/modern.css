@@ -608,7 +608,11 @@ dl.kv dt { color: var(--text-2); }
 .fw-actions { margin-top: 0; }
 .outdated > summary { color: var(--text-2); }
 .ficon { display: inline-grid; place-items: end center; width: 36px; height: 42px; padding-bottom: 5px; margin-right: 12px; vertical-align: middle; border-radius: 8px; background: var(--surface-solid);
-    border: 1px solid var(--hair-strong); font-size: 9.5px; font-weight: 800; color: var(--st-red); box-shadow: var(--shadow-sm); letter-spacing: 0; }
+    border: 1px solid var(--hair-strong); font-size: 9.5px; font-weight: 800; color: var(--st-red); box-shadow: var(--shadow-sm); letter-spacing: 0; position: relative; flex-shrink: 0; }
+/* Язык материала поверх иконки формата: RU, EN или оба (RU + EN); без языка - ничего */
+.ficon-langs { position: absolute; top: 4px; left: 0; right: 0; display: flex; justify-content: center; gap: 2px; }
+.ficon-lang { padding: 1px 2px; border-radius: 3px; font-size: 7.5px; line-height: 1; font-weight: 700; letter-spacing: 0.02em;
+    color: var(--text); background: var(--field); border: 1px solid var(--hair-strong); }
 .materials td:first-child { white-space: normal; }
 .case-card { padding: 14px; border-radius: 12px; background: var(--field); border: 1px solid var(--hair); box-shadow: none; }
 .media-item img { border-radius: 12px; border-color: var(--hair); }
