@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title th:text="#{crm.prospect.report}"></title></head>
+<body>
+<main class="content wide crm-content" th:with="crmSection='prospects'">
+    <div class="page-head"><h1 th:text="#{crm.prospect.report}"></h1></div>
+    <nav th:replace="~{crm/navigation :: links}"></nav>
+    <form class="filters" method="get" th:action="@{/crm/prospects}">
+        <label><span th:text="#{crm.prospect}"></span>
+            <select name="level" onchange="this.form.submit()">
+                <option value="" th:text="#{crm.prospect.all}"></option>
+                <option th:each="l : ${T(java.util.List).of('HOT','WARM','COLD')}" th:value="${l}"
+                        th:text="#{${'crm.prospect.' + l}}" th:selected="${level == l}"></option>
+            </select>
+        </label>
+        <noscript><button class="btn" type="submit" th:text="#{common.show}"></button></noscript>
+    </form>
+    <p class="empty-note" th:if="${rows.isEmpty()}" th:text="#{crm.prospect.report.empty}"></p>
+    <table class="table" th:unless="${rows.isEmpty()}">
+        <thead><tr><th th:text="#{crm.prospect.contact}"></th><th th:text="#{crm.position}"></th><th th:text="#{crm.name}"></th>
+            <th th:text="#{crm.prospect}"></th><th th:text="#{crm.prospect.changed}"></th></tr></thead>
+        <tbody><tr th:each="r : ${rows}">
+            <td th:text="${r.name}"></td><td th:text="${r.position}"></td>
+            <td><a th:href="@{/crm/companies/{id}(id=${r.companyId},tab='people')}" th:text="${r.companyName}"></a></td>
+            <td th:text="#{${'crm.prospect.' + r.prospect}}"></td>
+            <td th:text="${r.changedAt == null} ? '' : ${#temporals.format(r.changedAt, 'dd.MM.yyyy')}"></td>
+        </tr></tbody>
+    </table>
+</main>
+</body>
+</html>
