@@ -20,6 +20,10 @@
         <producthub.build-dir>${project.basedir}/target.nosync</producthub.build-dir>
         <java.version>21</java.version>
         <lucene.version>10.5.2</lucene.version>
+        <!-- H2 2.4.240: CHECK-ограничения перестают работать ("Check constraint invalid" / "The database has been closed"),
+             когда закрывается соединение, которым создавалась таблица (Hikari закрывает соединение Flyway через 30 минут).
+             В 2.3.232 этой ошибки нет, и эту версию проверял Flyway. H2 используется только в профиле dev. -->
+        <h2.version>2.3.232</h2.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
