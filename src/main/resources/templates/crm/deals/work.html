@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title th:text="#{crm.deal.work}"></title></head>
+<body>
+<main class="content wide crm-content" th:with="crmSection='work'">
+    <div class="page-head">
+        <div>
+            <h1 th:text="#{crm.deal.work}"></h1>
+            <p class="crm-data-scope" th:text="${leading and !mine} ? #{crm.deal.tasks.team} : #{crm.deal.tasks.personal}"></p>
+            <nav class="crm-scope-links" th:if="${leading}" th:aria-label="#{crm.deal.scope}">
+                <a th:if="${!mine}" th:href="@{/crm/deals/work(view=${mode},mine=true)}" th:text="#{crm.deal.scope.showPersonal}"></a>
+                <a th:if="${mine}" th:href="@{/crm/deals/work(view=${mode})}" th:text="#{crm.deal.scope.showTeam}"></a>
+            </nav>
+        </div>
+        <div class="actions"><a class="btn" th:href="@{/crm/deals/work/archive}" th:text="#{crm.task.archive}"></a><button class="btn primary" type="button" id="show-work-task" aria-controls="new-work-task" th:text="#{crm.task.create}"></button></div>
+    </div>
+    <div class="crm-shell-nav"><nav th:replace="~{crm/navigation :: links}"></nav></div>
+    <div class="crm-work-tools">
+        <form class="crm-work-view" method="get" th:action="@{/crm/deals/work}">
+            <input type="hidden" name="mine" value="true" th:if="${mine}">
+            <div th:replace="~{components/segmented-switch :: group(#{crm.deal.work}, true, ~{::workViewOptions})}">
+                <th:block th:fragment="workViewOptions">
+                    <th:block th:each="v : ${modes}">
+                        <th:block th:replace="~{components/segmented-switch :: option('view', ${v.name()}, ${v == mode}, #{${'crm.deal.work.' + v.name()}})}"></th:block>
+                    </th:block>
+                </th:block>
+            </div>
+            <noscript><button class="btn" type="submit" th:text="#{common.show}"></button></noscript>
+        </form>
+    </div>
+    <p class="error" th:if="${error != null}" th:text="#{${error}}"></p>
+    <div class="block" id="new-work-task" hidden>
+        <form class="filters" method="post" th:action="@{/crm/deals/work/tasks}">
+            <label><span th:text="#{crm.deal.companyDeal}"></span><select name="dealId" required><option value=""></option><option th:each="d : ${taskDeals}" th:value="${d.id}" th:text="${d.name}"></option></select></label>
+            <label class="grow"><span th:text="#{crm.deal.task}"></span><input type="text" name="title" maxlength="180" required></label>
+            <label><span th:text="#{crm.deal.assignee}"></span><select name="assignee" required><option th:each="m : ${taskAssignees}" th:value="${m.id}" th:text="${m.name}" th:selected="${m.id == viewer}"></option></select></label>
+            <label><span th:text="#{crm.task.dueMode}"></span><select name="dueMode" data-plain><option value="ON_DAY" th:text="#{crm.task.onDay}"></option><option value="BEFORE" th:text="#{crm.task.before}"></option></select></label>
+            <label><span th:text="#{crm.deal.dueOn}"></span><input type="date" name="dueOn" required></label>
+            <label><span th:text="#{crm.deal.description}"></span><input type="text" name="description" maxlength="1200"></label>
+            <button class="btn primary" th:text="#{common.save}"></button>
+        </form>
+    </div>
+    <p class="empty-note" th:if="${tasks.isEmpty()}" th:text="#{${'crm.deal.tasks.empty.' + mode.name()}}"></p>
+    <div id="crm-task-board" class="kanban crm-task-board" th:unless="${tasks.isEmpty()}">
+        <section class="column" th:each="status : ${ {'NEW', 'IN_PROGRESS', 'REVIEW', 'DONE'} }" th:classappend="${'col-' + status}">
+            <div class="column-head"><span th:text="#{${'crm.task.status.' + status}}"></span><span class="count" th:text="${taskCounts.getOrDefault(status, 0)}"></span></div>
+            <div class="cards" th:attr="data-status=${status}">
+                <article class="task-card movable" th:each="t : ${tasks}" th:if="${t.status == status}" th:id="${'task-' + t.id}" th:attr="data-move=@{/crm/deals/{id}/tasks/{task}/status(id=${t.dealId},task=${t.id})}">
+                    <span th:unless="${t.dealFlag == 'NONE'}" class="crm-flag crm-task-flag" th:classappend="${'crm-flag-' + t.dealFlag}" th:title="#{${'crm.deal.flag.' + t.dealFlag}}" th:aria-label="#{${'crm.deal.flag.' + t.dealFlag}}">⚑</span>
+                    <a class="task-title" th:href="@{/crm/deals/{id}(id=${t.dealId},back=${'/crm/deals/work?view=' + mode.name() + (mine ? '&mine=true' : '') + '#task-' + t.id})} + ${'#task-' + t.id}" th:text="${t.title}"></a>
+                    <div class="muted small" th:text="${t.dealName}"></div>
+                    <div class="crm-deadline"><span th:if="${t.open() and t.dueOn.isBefore(today)}" class="overdue-tag" th:text="#{crm.deal.work.OVERDUE}"></span><span th:if="${t.dueMode == 'BEFORE'}" th:text="#{crm.task.before} + ' '"></span><time th:text="${#temporals.format(t.dueOn, 'dd.MM.yyyy')}"></time></div>
+                    <div class="small muted" th:text="${t.assigneeName}"></div>
+                    <form class="crm-task-controls" method="post" th:action="@{/crm/deals/{id}/tasks/{task}/status(id=${t.dealId},task=${t.id})}">
+                        <input type="hidden" name="view" th:value="${mode}"><input type="hidden" name="mine" th:value="${mine}">
+                        <label class="sr-only" th:for="${'task-status-' + t.id}" th:text="#{crm.deal.state}"></label>
+                        <select name="status" th:id="${'task-status-' + t.id}"><option th:each="option : ${ {'NEW', 'IN_PROGRESS', 'REVIEW', 'DONE'} }" th:value="${option}" th:text="#{${'crm.task.status.' + option}}" th:selected="${option == t.status}"></option></select>
+                        <button class="btn" th:text="#{common.save}"></button>
+                    </form>
+                    <form class="crm-task-archive" method="post" th:action="@{/crm/deals/{id}/tasks/{task}/archive(id=${t.dealId},task=${t.id})}">
+                        <input type="hidden" name="view" th:value="${mode}"><input type="hidden" name="mine" th:value="${mine}">
+                        <button type="submit" class="task-archive-button" th:aria-label="#{tasks.archive.do}" th:title="#{tasks.archive.do}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></svg></button>
+                    </form>
+                </article>
+            </div>
+        </section>
+    </div>
+    <div class="crm-toast" role="status" th:if="${taskCompleted}" th:text="#{crm.task.completedToast}"></div>
+    <script th:src="@{/js/crm-task-toast.js}" defer></script>
+    <script th:src="@{/vendor/Sortable.min.js}" defer></script>
+    <script th:src="@{/js/crm-task-board.js}" defer></script>
+</main>
+</body>
+</html>

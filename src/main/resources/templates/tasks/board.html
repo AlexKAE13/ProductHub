@@ -87,8 +87,8 @@
                     <div class="small muted task-foot">
                         <span th:if="${t.dueDate != null}" th:text="#{tasks.due(${#temporals.format(t.dueDate, 'dd.MM')})}">срок</span>
                         <span th:if="${board.canSeeAll()}" th:text="${t.assignee.fullName}">исполнитель</span>
-                        <button type="button" class="card-act" th:if="${!archiveView and t.status.name() == 'DONE' and movable.contains(t.id)}"
-                                th:attr="data-archive-id=${t.id}" th:text="#{tasks.archive.do}">В архив</button>
+                        <button type="button" class="task-archive-button" th:if="${!archiveView and t.status.name() == 'DONE' and movable.contains(t.id)}"
+                                th:attr="data-archive-id=${t.id},aria-label=#{tasks.archive.do},title=#{tasks.archive.do}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></svg></button>
                         <span class="av" th:attr="data-name=${t.assignee.fullName}" th:title="${t.assignee.fullName}" aria-hidden="true">&nbsp;</span>
                     </div>
                 </div>

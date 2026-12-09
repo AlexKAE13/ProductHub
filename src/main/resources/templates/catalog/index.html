@@ -11,6 +11,17 @@
         <a class="btn primary" th:if="${canCreate}" th:href="@{/skus/new}" th:text="#{catalog.create}">Создать SKU</a>
     </div>
 
+    <template id="catalog-family-segments" th:if="${look.modern}">
+        <div th:replace="~{components/segmented-switch :: group(#{catalog.filter.family}, false, ~{::familyOptions})}">
+            <th:block th:fragment="familyOptions">
+                <th:block th:replace="~{components/segmented-switch :: option('_family_seg', '', ${filter.family == null or !families.contains(filter.family)}, #{common.all})}"></th:block>
+                <th:block th:each="f : ${families}">
+                    <th:block th:replace="~{components/segmented-switch :: option('_family_seg', ${f}, ${f == filter.family}, ${f})}"></th:block>
+                </th:block>
+            </th:block>
+        </div>
+    </template>
+
     <form id="filters" class="filters" th:action="@{/catalog}" method="get"
           hx-get="/catalog" hx-target="#results" hx-push-url="true" hx-swap="innerHTML"
           hx-trigger="change, submit">

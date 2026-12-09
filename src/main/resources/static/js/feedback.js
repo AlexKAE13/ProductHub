@@ -36,7 +36,7 @@
     panel.hidden = true;
     host.appendChild(panel);
     host.appendChild(toggle);
-    document.body.appendChild(host);
+    (document.getElementById('crm-feedback-slot') || document.body).appendChild(host);
     var layer = el('div', 'fb-pins');
     layer.id = 'fb-pins';
     document.body.appendChild(layer);

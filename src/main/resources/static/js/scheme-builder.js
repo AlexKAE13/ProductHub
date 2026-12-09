@@ -1,6 +1,8 @@
 const root = document.getElementById('scheme-builder');
 const [{ alignBlock, drawAlignmentGuides, drawScheme, exportScheme, layoutScheme }, { setupSchemeStorage }] =
     await Promise.all([import(root.dataset.drawingUrl), import(root.dataset.storageUrl)]);
+const companyMode = root.dataset.companyMode;
+const canEdit = !companyMode || root.dataset.editing === 'true';
 const get = id => document.getElementById('scheme-' + id);
 const messages = Object.fromEntries(Array.from(get('messages').content.querySelectorAll('[data-key]'),
     element => [element.dataset.key, element.textContent]));
@@ -20,10 +22,11 @@ const modeButtons = Array.from(root.querySelectorAll('[data-mode]'));
 const exportButtons = Array.from(root.querySelectorAll('[data-export]'));
 const linkSuggestions = Array.from(get('link-suggestions').options);
 const kindNames = new Map(Array.from(blockFields.kind.options, option => [option.value, option.textContent]));
-const diagrams = new Map(modeButtons.map(button => [button.dataset.mode, {
+const diagrams = new Map(['organization', 'people'].map(name => [name, {
     blocks: new Map(), links: new Map(), zoom: 1, scrollLeft: 0, scrollTop: 0
 }]));
-let mode = 'organization';
+let mode = companyMode ?? 'organization';
+let storage;
 let nextId = 1;
 let blockEdit;
 let linkEdit;
@@ -72,7 +75,8 @@ function draw() {
     const focused = document.activeElement;
     const focusedBlock = focused.dataset?.block;
     const focusedLink = focused.dataset?.link;
-    scene = layoutScheme(diagram(), kindNames, unitName);
+    scene = layoutScheme(storage?.forDisplay?.(diagram()) ?? diagram(), kindNames, unitName);
+    storage?.updateList?.(diagram());
     const style = getComputedStyle(root);
     drawScheme(canvas, scene, {
         card: style.getPropertyValue('--scheme-card').trim(),
@@ -124,7 +128,7 @@ function restoreGraph(graph) {
         Object.assign(value, { zoom: 1, scrollLeft: 0, scrollTop: 0 });
         for (const item of [...blocks, ...links]) nextId = Math.max(nextId, Number(item.id) + 1);
     }
-    showMode(!organization().blocks.size && diagrams.get('people').blocks.size ? 'people' : 'organization');
+    showMode(companyMode ?? (!organization().blocks.size && diagrams.get('people').blocks.size ? 'people' : 'organization'));
     if (graph) zoom('fit');
 }
 
@@ -149,6 +153,10 @@ function updateManualUnit() {
 }
 
 function openBlock(kind, block = null) {
+    if (!canEdit) {
+        if (block) storage.viewBlock(block, unitName(block));
+        return;
+    }
     const group = kind === 'group';
     const person = kind === 'person';
     blockEdit = { kind, block };
@@ -163,10 +171,12 @@ function openBlock(kind, block = null) {
     get('group-field').hidden = group || person || groups.length === 0;
     get('unit-field').hidden = !person;
 
-    blockFields.kind.value = kindNames.has(kind) ? kind : 'head';
+    blockFields.kind.value = companyMode && block?.source?.startsWith('legal:') ? 'legal' : (kindNames.has(kind) ? kind : 'head');
     blockFields.title.value = block?.title ?? '';
     blockFields.title.setCustomValidity('');
     blockFields.detail.value = block?.detail ?? '';
+    if (blockFields.role) blockFields.role.value = block?.role ?? '';
+    if (blockFields.influence) blockFields.influence.value = block?.influence ?? '';
     setOptions(blockFields.group, [['', messages.noGroup], ...groups.map(item => [item.id, item.title])],
         block?.group ?? '');
     setOptions(blockFields.unit, [['', messages.noUnit], ...organizationBlocks(false).map(optionFor), ['manual', messages.customUnit]],
@@ -174,6 +184,7 @@ function openBlock(kind, block = null) {
     blockFields.manualUnit.value = block?.manualUnit ?? '';
     blockFields.manualUnit.setCustomValidity('');
     updateManualUnit();
+    storage?.selectableSources?.(block, group);
 
     blockDialog.querySelector('[data-remove]').hidden = !block;
     blockDialog.showModal();
@@ -181,6 +192,10 @@ function openBlock(kind, block = null) {
 }
 
 function openLink(link = null) {
+    if (!canEdit) {
+        if (link) storage.viewLink(link, diagram().blocks);
+        return;
+    }
     linkEdit = link;
     get('link-heading').textContent = link ? messages.editLink : messages.addLink;
     const options = Array.from(diagram().blocks.values(), optionFor);
@@ -250,6 +265,9 @@ blockForm.addEventListener('submit', event => {
         unit: isPeople() && !manual ? blockFields.unit.value : '',
         manualUnit
     };
+    if (companyMode) block.source = group ? null : storage.selectedSource();
+    if (blockFields.role) block.role = blockFields.role.value.trim() || null;
+    if (blockFields.influence) block.influence = blockFields.influence.value || null;
     Object.assign(block, old && (!block.group || old.group === block.group)
         ? { x: old.x, y: old.y } : placeBlock(block));
     diagram().blocks.set(block.id, block);
@@ -315,7 +333,7 @@ function moveBlocks(block, dx, dy) {
 
 canvas.addEventListener('pointerdown', event => {
     const target = event.target.closest('[data-block]');
-    if (!target || !event.isPrimary || event.button !== 0) return;
+    if (!canEdit || !target || !event.isPrimary || event.button !== 0) return;
     event.preventDefault();
     target.focus({ preventScroll: true });
     const id = target.dataset.block;
@@ -359,6 +377,12 @@ function finishDrag(event) {
 canvas.addEventListener('pointerup', finishDrag);
 canvas.addEventListener('lostpointercapture', finishDrag);
 canvas.addEventListener('click', event => {
+    const blockTarget = !canEdit && event.target.closest('[data-block]');
+    if (blockTarget) {
+        const block = diagram().blocks.get(blockTarget.dataset.block);
+        openBlock(block.kind, block);
+        return;
+    }
     const target = event.target.closest('[data-link], [data-link-label]');
     if (target) openLink(diagram().links.get(target.dataset.link ?? target.dataset.linkLabel));
 });
@@ -372,7 +396,7 @@ canvas.addEventListener('keydown', event => {
         else openLink(link);
         return;
     }
-    if (!block) return;
+    if (!canEdit || !block) return;
     const directions = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
     const direction = directions[event.key];
     if (!direction) return;
@@ -448,7 +472,7 @@ linkDialog.querySelector('[data-remove]').addEventListener('click', () => {
 });
 
 linkSuggestions.forEach(option => { option.disabled = option.dataset.for !== mode; });
-const storage = setupSchemeStorage(root, messages, readGraph, restoreGraph);
+storage = setupSchemeStorage(root, messages, readGraph, restoreGraph, { get, draw, zoom, openBlock, updateManualUnit, unitName });
 draw();
 new ResizeObserver(sizeCanvas).observe(viewport);
 new MutationObserver(draw).observe(document.documentElement, { attributeFilter: ['data-theme', 'data-palette'] });

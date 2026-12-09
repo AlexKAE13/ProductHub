@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title th:text="${company.name}"></title></head>
+<body>
+<main class="content wide crm-content">
+    <p class="actions">
+        <a th:href="@{${backToList}}" th:text="#{crm.backToCompanies}"></a>
+    </p>
+    <div class="page-head">
+        <h1 th:text="${company.name}"></h1>
+        <a class="btn" th:unless="${editing}" th:href="@{${modeAddress}}" data-map-edit
+           th:text="${companyTab == 'people'} ? #{crm.company.editPeople} : (${companyTab == 'structure'} ? #{crm.company.editStructure} : #{common.edit})"></a>
+        <div class="actions" th:if="${editing}">
+            <a class="btn" th:if="${companyTab == 'overview'}" th:href="@{${companyPath + '/edit' + registrySuffix}}" th:text="#{crm.company.edit}"></a>
+            <a class="btn primary" th:href="@{${modeAddress}}" data-map-edit th:text="#{crm.edit.done}"></a>
+        </div>
+    </div>
+    <nav class="scheme-modes crm-company-tabs" th:aria-label="#{crm.company.tabs}">
+        <a class="btn" th:href="@{${overviewAddress}}" th:aria-current="${companyTab == 'overview'} ? 'page' : null"
+           th:text="#{crm.company.overview}"></a>
+        <a class="btn" th:href="@{${structureAddress}}" th:aria-current="${companyTab == 'structure'} ? 'page' : null"
+           th:text="#{crm.company.structure}"></a>
+        <a class="btn" th:href="@{${peopleAddress}}" th:aria-current="${companyTab == 'people'} ? 'page' : null"
+           th:text="#{crm.company.people}"></a>
+    </nav>
+    <div th:if="${companyTab != 'overview'}" th:insert="~{crm/company-map :: editor}"></div>
+    <th:block th:if="${companyTab == 'overview'}">
+    <section class="block">
+        <div class="page-head">
+            <h2 th:text="#{crm.deal.activeDeals}"></h2>
+            <a class="crm-secondary-link" th:href="@{/crm/deals(company=${company.id})}" th:text="#{crm.deal.companyDeals}"></a>
+        </div>
+        <p class="empty-note" th:if="${activeDeals.isEmpty()}" th:text="#{crm.deal.activeDeals.empty}"></p>
+        <ul class="crm-overview-deals" th:unless="${activeDeals.isEmpty()}">
+            <li th:each="d : ${activeDeals}">
+                <a th:href="@{/crm/deals/{id}(id=${d.id})}" th:text="${d.name}"></a>
+                <span class="muted" th:text="${d.stage}"></span>
+                <span th:text="${d.next ?: #messages.msg('crm.deal.nextMissing')}"></span>
+            </li>
+        </ul>
+    </section>
+    <section class="block" id="assignments">
+        <h2 th:text="#{crm.assignments}"></h2>
+        <p th:if="${assignmentError != null}" class="error" role="alert" th:text="#{${assignmentError}}"></p>
+        <p class="empty-note" th:if="${detail.assignments.isEmpty()}" th:text="#{crm.assignments.empty}"></p>
+        <table class="table" th:unless="${detail.assignments.isEmpty()}">
+            <thead><tr><th th:text="#{crm.direction}"></th><th th:text="#{crm.assignment.scope}"></th>
+                <th th:text="#{crm.owner}"></th><th th:if="${canAssign}" th:text="#{crm.assignment.transfer}"></th></tr></thead>
+            <tbody><tr th:each="assignment : ${detail.assignments}">
+                <td th:text="${assignment.direction}"></td>
+                <td th:text="${assignment.siteName} ?: #{crm.company.scope}"></td>
+                <td th:text="${assignment.fullName}"></td>
+                <td th:if="${canAssign}">
+                    <form class="filters" method="post" th:action="@{${companyPath + '/assignments' + registrySuffix}}">
+                        <input type="hidden" name="scopeId" th:value="${assignment.scopeId}">
+                        <input type="hidden" name="direction" th:value="${assignment.direction}">
+                        <input type="hidden" name="previousUserId" th:value="${assignment.userId}">
+                        <select name="userId" required th:aria-label="#{crm.owner}">
+                            <option value="" th:text="#{crm.assignment.choose}"></option>
+                            <option th:each="m : ${managers}" th:unless="${m.id == assignment.userId}" th:value="${m.id}" th:text="${m.fullName}"></option>
+                        </select>
+                        <button class="btn" type="submit" th:text="#{crm.assignment.transfer}"></button>
+                    </form>
+                </td>
+            </tr></tbody>
+        </table>
+        <form class="filters" th:if="${canAssign and !managers.isEmpty()}" method="post"
+              th:action="@{${companyPath + '/assignments' + registrySuffix}}">
+            <label><span th:text="#{crm.direction}"></span><input name="direction" maxlength="80" required></label>
+            <label><span th:text="#{crm.assignment.scope}"></span>
+                <select name="scopeId">
+                    <option value="0" th:text="#{crm.company.scope}"></option>
+                    <option th:each="site : ${detail.sites}" th:value="${site.id}" th:text="${site.name}"></option>
+                </select>
+            </label>
+            <label><span th:text="#{crm.owner}"></span>
+                <select name="userId" required>
+                    <option value="" th:text="#{crm.assignment.choose}"></option>
+                    <option th:each="m : ${managers}" th:value="${m.id}" th:text="${m.fullName}"></option>
+                </select>
+            </label>
+            <button class="btn primary" type="submit" th:text="#{crm.assignment.add}"></button>
+        </form>
+    </section>
+
+    <section class="block crm-company-summary" th:aria-label="#{crm.company.overview}">
+    <dl class="specs-grid">
+        <div><dt th:text="#{crm.category}"></dt><dd th:text="${company.category}"></dd></div>
+        <div><dt th:text="#{crm.region}"></dt><dd th:text="${company.region}"></dd></div>
+        <div><dt th:text="#{crm.industry}"></dt><dd th:text="${company.industry}"></dd></div>
+        <div><dt th:text="#{crm.channel}"></dt><dd th:text="${company.channel}"></dd></div>
+    </dl>
+    </section>
+
+    <section class="block">
+        <div class="page-head">
+            <h2 th:text="#{crm.legal}"></h2>
+            <a class="btn" th:if="${editing}" th:href="@{${companyPath + '/legal/new' + registrySuffix}}" th:text="#{crm.legal.new}"></a>
+        </div>
+        <p class="empty-note" th:if="${detail.legalEntities.isEmpty()}" th:text="#{crm.legal.empty}"></p>
+        <table class="table" th:unless="${detail.legalEntities.isEmpty()}">
+            <thead><tr><th th:text="#{crm.company.legalHeading}"></th><th th:text="#{crm.country}"></th>
+                <th th:text="#{crm.identifierNumber}"></th><th th:text="#{crm.address}"></th></tr></thead>
+            <tbody><tr th:each="entry : ${detail.legalEntities}">
+                <td th:text="${entry.name}"></td><td th:text="${entry.country}"></td>
+                <td th:text="${entry.identifierType + ' ' + entry.identifierNumber}"></td><td th:text="${entry.address}"></td>
+            </tr></tbody>
+        </table>
+    </section>
+
+    <section class="block">
+        <div class="page-head">
+            <h2 th:text="#{crm.sites}"></h2>
+            <a class="btn" th:if="${editing}" th:href="@{${companyPath + '/sites/new' + registrySuffix}}" th:text="#{crm.site.new}"></a>
+        </div>
+        <p class="empty-note" th:if="${detail.sites.isEmpty()}" th:text="#{crm.sites.empty}"></p>
+        <table class="table" th:unless="${detail.sites.isEmpty()}">
+            <thead><tr><th th:text="#{crm.company.siteHeading}"></th><th th:text="#{crm.site.kind}"></th>
+                <th th:text="#{crm.city}"></th><th th:text="#{crm.address}"></th></tr></thead>
+            <tbody><tr th:each="site : ${detail.sites}">
+                <td th:text="${site.name}"></td><td th:text="#{${'crm.site.kind.' + site.kind.name()}}"></td>
+                <td th:text="${site.city}"></td><td th:text="${site.address}"></td>
+            </tr></tbody>
+        </table>
+    </section>
+
+    <section class="block">
+        <div class="page-head">
+            <h2 th:text="#{crm.contacts}"></h2>
+            <a class="btn" th:if="${editing}" th:href="@{${companyPath + '/contacts/new' + registrySuffix}}" th:text="#{crm.contact.new}"></a>
+        </div>
+        <p class="empty-note" th:if="${detail.contacts.isEmpty()}" th:text="#{crm.contacts.empty}"></p>
+        <table class="table" th:unless="${detail.contacts.isEmpty()}">
+            <thead><tr><th th:text="#{crm.company.contactHeading}"></th><th th:text="#{crm.position}"></th><th th:text="#{crm.email}"></th>
+                <th th:text="#{crm.phone}"></th><th th:text="#{crm.sites}"></th></tr></thead>
+            <tbody><tr th:each="contact : ${detail.contacts}">
+                <td>
+                    <span th:unless="${editing}" th:text="${contact.name}"></span>
+                    <a th:if="${editing}" th:href="@{${companyPath + '/contacts/' + contact.id + '/edit' + registrySuffix}}"
+                       th:text="${contact.name}"></a>
+                </td>
+                <td th:text="${contact.position}"></td><td th:text="${contact.email}"></td><td th:text="${contact.phone}"></td>
+                <td><span th:each="site, it : ${contact.sites}" th:text="${site.name} + (${it.last} ? '' : ', ')"></span></td>
+            </tr></tbody>
+        </table>
+    </section>
+
+    <section class="block">
+        <h2 th:text="#{crm.history}"></h2>
+        <p class="empty-note" th:if="${detail.history.isEmpty()}" th:text="#{crm.history.empty}"></p>
+        <table class="table" th:unless="${detail.history.isEmpty()}">
+            <thead><tr><th th:text="#{crm.history.when}"></th><th th:text="#{crm.history.who}"></th>
+                <th th:text="#{crm.history.field}"></th><th th:text="#{crm.history.before}"></th><th th:text="#{crm.history.after}"></th></tr></thead>
+            <tbody><tr th:each="event : ${detail.history}">
+                <td th:text="${#temporals.format(event.at, 'dd.MM.yyyy HH:mm')}"></td><td th:text="${event.userLogin}"></td>
+                <td><span th:text="#{${'crm.history.field.' + event.field}}"></span>
+                    <small class="muted" th:if="${event.note != null}" th:text="${event.note}"></small></td>
+                <td th:text="${event.oldValue}"></td><td th:text="${event.newValue}"></td>
+            </tr></tbody>
+        </table>
+    </section>
+    </th:block>
+</main>
+</body>
+</html>

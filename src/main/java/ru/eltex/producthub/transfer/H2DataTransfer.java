@@ -9,6 +9,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -19,14 +20,21 @@ import java.util.Set;
  * Перенос данных из файловой базы H2 (пилот на рабочем компьютере) в PostgreSQL (сервер компании). Схема в обеих базах
  * создается одними миграциями, поэтому таблицы совпадают. Перед переносом таблицы PostgreSQL очищаются (кроме истории миграций),
  * затем строки копируются в порядке зависимостей. Связи таблицы на саму себя и циклы (SKU - преемник, комментарий - ответ,
- * материал - текущая версия) заполняются вторым проходом.
+ * материал - текущая версия, сделка CRM - следующая задача) заполняются вторым проходом. Составная связь (например, этап CRM -
+ * этап-замена в той же воронке) откладывается только по столбцам, которые могут быть пустыми: обязательная часть ключа
+ * копируется сразу.
  */
 public class H2DataTransfer {
 
     private static final String HISTORY = "flyway_schema_history";
     private static final int BATCH = 500;
 
-    private record Fk(String table, String column, String parent) {
+    /** Внешний ключ: столбцы связи и те из них, которые можно временно оставить пустыми, чтобы отложить связь. */
+    private record Fk(String table, String name, String parent, List<String> columns, List<String> nullable) {
+
+        boolean deferrable() {
+            return !nullable.isEmpty();
+        }
     }
 
     /** Копирует данные, возвращает число строк по таблицам. Транзакция одна: при ошибке в PostgreSQL ничего не меняется. */
@@ -100,10 +108,27 @@ public class H2DataTransfer {
         List<Fk> out = new ArrayList<>();
         DatabaseMetaData md = target.getMetaData();
         for (String t : tables) {
+            Set<String> nullableColumns = new HashSet<>();
+            try (ResultSet rs = md.getColumns(null, "public", t, "%")) {
+                while (rs.next()) {
+                    if ("YES".equalsIgnoreCase(rs.getString("IS_NULLABLE"))) {
+                        nullableColumns.add(rs.getString("COLUMN_NAME").toLowerCase());
+                    }
+                }
+            }
+            // строки одного составного ключа идут подряд с одним FK_NAME, порядок столбцов - KEY_SEQ
+            Map<String, String> parents = new LinkedHashMap<>();
+            Map<String, List<String>> columns = new LinkedHashMap<>();
             try (ResultSet rs = md.getImportedKeys(null, "public", t)) {
                 while (rs.next()) {
-                    out.add(new Fk(t, rs.getString("FKCOLUMN_NAME"), rs.getString("PKTABLE_NAME")));
+                    String name = rs.getString("FK_NAME");
+                    parents.put(name, rs.getString("PKTABLE_NAME"));
+                    columns.computeIfAbsent(name, k -> new ArrayList<>()).add(rs.getString("FKCOLUMN_NAME").toLowerCase());
                 }
+            }
+            for (var e : columns.entrySet()) {
+                List<String> cols = List.copyOf(e.getValue());
+                out.add(new Fk(t, e.getKey(), parents.get(e.getKey()), cols, cols.stream().filter(nullableColumns::contains).toList()));
             }
         }
         return out;
@@ -117,7 +142,7 @@ public class H2DataTransfer {
         }
         for (Fk fk : fks) {
             if (fk.table().equals(fk.parent())) {
-                deferred.add(fk);
+                deferred.add(requireDeferrable(fk));
             } else {
                 parents.get(fk.table()).add(fk.parent());
             }
@@ -133,8 +158,13 @@ public class H2DataTransfer {
                 }
             }
             if (next == null) {
-                // цикл: берем таблицу с наименьшим числом неготовых родителей и откладываем ее связи на оставшиеся таблицы
-                String cut = left.stream().min((x, y) -> Long.compare(pending(parents, x, left), pending(parents, y, left))).orElseThrow();
+                // цикл: берем таблицу с наименьшим числом неготовых родителей, у которой все такие связи можно отложить
+                // (есть столбец, допускающий пустое значение), и откладываем ее связи на оставшиеся таблицы
+                String cut = left.stream()
+                        .filter(t -> fks.stream().noneMatch(fk -> fk.table().equals(t) && left.contains(fk.parent()) && !fk.deferrable()))
+                        .min((x, y) -> Long.compare(pending(parents, x, left), pending(parents, y, left)))
+                        .orElseThrow(() -> new IllegalStateException("Не удалось определить порядок переноса таблиц " + left
+                                + ": в цикле связей нет столбца, который можно временно оставить пустым"));
                 for (Fk fk : fks) {
                     if (fk.table().equals(cut) && left.contains(fk.parent())) {
                         deferred.add(fk);
@@ -149,6 +179,14 @@ public class H2DataTransfer {
         return order;
     }
 
+    private static Fk requireDeferrable(Fk fk) {
+        if (!fk.deferrable()) {
+            throw new IllegalStateException("Связь " + fk.name() + " таблицы " + fk.table() + " на саму себя не перенести:"
+                    + " все ее столбцы обязательные");
+        }
+        return fk;
+    }
+
     private static long pending(Map<String, Set<String>> parents, String table, Set<String> left) {
         return parents.get(table).stream().filter(left::contains).count();
     }
@@ -158,7 +196,7 @@ public class H2DataTransfer {
         Set<String> deferredColumns = new LinkedHashSet<>();
         for (Fk fk : deferred) {
             if (fk.table().equals(table)) {
-                deferredColumns.add(fk.column().toLowerCase());
+                deferredColumns.addAll(fk.nullable());
             }
         }
         int rows = 0;

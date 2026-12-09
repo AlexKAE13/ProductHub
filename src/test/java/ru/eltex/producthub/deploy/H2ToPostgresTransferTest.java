@@ -21,7 +21,10 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import ru.eltex.producthub.transfer.H2DataTransfer;
 
-/** Перенос пилотных данных из H2 в PostgreSQL: строки, связи на себя и по кругу, счетчики id. Нужен Docker. */
+/**
+ * Перенос пилотных данных из H2 в PostgreSQL: строки, связи на себя и по кругу (в том числе составные связи CRM), счетчики id.
+ * Нужен Docker.
+ */
 @Testcontainers(disabledWithoutDocker = true)
 class H2ToPostgresTransferTest {
 
@@ -68,6 +71,21 @@ class H2ToPostgresTransferTest {
             st.execute("insert into artifact_version (artifact_id, version_no, uploaded_by, uploaded_at) select id, 1, 'test', now() from artifact");
             st.execute("update artifact set current_version_id = (select id from artifact_version)");
             st.execute("insert into search_log (kind, user_login, query_text, at) values ('PAGE', 'kuznetsov', 'запрос', now())");
+            // CRM: этап с заменой в той же воронке (составная связь на себя) и сделка со следующей задачей (составной цикл)
+            st.execute("insert into crm_team (code) values ('transfer')");
+            st.execute("insert into crm_member (user_id, team_code, is_lead) select id, 'transfer', true from app_user where login = 'kuznetsov'");
+            st.execute("insert into crm_company (team_code, name, category, region, industry, channel)"
+                    + " values ('transfer', 'Компания переноса', 'Оператор', 'Москва', 'Связь', 'Прямой')");
+            st.execute("insert into crm_pipeline (team_code, name, is_published) values ('transfer', 'Воронка переноса', true)");
+            st.execute("insert into crm_stage (pipeline_id, name, draft_name, draft_order) select id, 'Новая', 'Новая', 10 from crm_pipeline");
+            st.execute("insert into crm_stage (pipeline_id, name, draft_name, draft_order, draft_active, replacement_id)"
+                    + " select pipeline_id, 'Старая', 'Старая', 20, false, id from crm_stage where name = 'Новая'");
+            st.execute("insert into crm_deal (company_id, pipeline_id, stage_id, owner_id, name, direction)"
+                    + " select c.id, s.pipeline_id, s.id, m.user_id, 'Сделка переноса', 'Wi-Fi'"
+                    + " from crm_company c, crm_stage s, crm_member m where s.name = 'Новая'");
+            st.execute("insert into crm_deal_task (deal_id, assignee_id, title, due_on)"
+                    + " select id, owner_id, 'Следующий шаг', current_date from crm_deal");
+            st.execute("update crm_deal set next_task_id = (select id from crm_deal_task)");
             users = one(c, "select count(*) from app_user");
         }
 
@@ -88,6 +106,9 @@ class H2ToPostgresTransferTest {
             assertEquals(1, one(c, "select count(*) from sku n join sku o on o.id = n.successor_id where n.model = 'P-NEW' and o.model = 'P-OLD'"));
             assertEquals(1, one(c, "select count(*) from feedback_comment r join feedback_comment p on p.id = r.parent_id where r.body = 'Ответ'"));
             assertEquals(1, one(c, "select count(*) from artifact a join artifact_version v on v.id = a.current_version_id"));
+            assertEquals(1, one(c, "select count(*) from crm_stage o join crm_stage n on n.id = o.replacement_id and n.pipeline_id = o.pipeline_id"
+                    + " where o.name = 'Старая' and n.name = 'Новая'"));
+            assertEquals(1, one(c, "select count(*) from crm_deal d join crm_deal_task t on t.id = d.next_task_id and t.deal_id = d.id"));
             // счетчики id продолжаются после максимума
             st.execute("insert into feedback_comment (page_path, kind, status, body, author_login, author_name, created_at, updated_at)"
                     + " values ('/x', 'BUG', 'NEW', 'Новый после переноса', 'smith', 'Смит', now(), now())");

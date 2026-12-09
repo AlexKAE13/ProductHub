@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<body>
+    <span th:fragment="amount(amount, currency)" class="crm-amount"
+          th:text="${amount == null ? '–' : #numbers.formatDecimal(amount, 1, 'WHITESPACE', amount.stripTrailingZeros().scale() > 0 ? 2 : 0, 'COMMA') + ' ' + (currency == 'RUB' ? '₽' : currency)}"></span>
+    <div th:fragment="next(title, due)" class="crm-next">
+        <span th:if="${title == null or title.isBlank()}" class="crm-step-status"
+              th:text="#{crm.deal.nextMissing}"></span>
+        <span th:unless="${title == null or title.isBlank()}" th:text="${title}"></span>
+        <div th:if="${due != null}" class="crm-deadline">
+            <span th:if="${due.isBefore(today)}" class="crm-step-status overdue-tag" th:text="#{crm.deal.work.OVERDUE}"></span>
+            <span th:if="${due.isEqual(today)}" class="crm-step-status" th:text="#{crm.deal.dueToday}"></span>
+            <time class="muted" th:datetime="${due}" th:text="${#temporals.format(due, 'dd.MM.yyyy')}"></time>
+        </div>
+    </div>
+</body>
+</html>

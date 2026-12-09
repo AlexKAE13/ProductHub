@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.test.context.support.WithUserDetails;
 import org.springframework.test.context.ActiveProfiles;
@@ -39,6 +40,8 @@ class SettingsTest {
     HubUserDetailsService users;
     @Autowired
     SeedImportService importer;
+    @Autowired
+    JdbcTemplate jdbc;
 
     HubUserDetails sales;
     HubUserDetails product;
@@ -158,9 +161,14 @@ class SettingsTest {
         // без настроек: все SKU, EOL скрыты
         mvc.perform(get("/catalog")).andExpect(content().string(not(containsString("Найдено: 0"))));
         service.save(product.getId(), new UserSettingsView(MenuLayout.TOP, false, Density.NORMAL, StartPage.HOME, true, true));
-        // только мои + EOL: владелец по умолчанию - тест-продакт, у него SKU нет
-        mvc.perform(get("/catalog")).andExpect(content().string(containsString("Найдено: 0")));
+        // только мои + EOL: владелец по умолчанию - тест-продакт. В сиде у него SKU нет, но другие тесты создают
+        // SKU от его имени в общей базе, поэтому ожидаемое число берем из базы
+        long own = jdbc.queryForObject("select count(*) from sku s where s.deleted = false and exists"
+                + " (select 1 from sku_owner so where so.sku_id = s.id and so.user_id = ?)", Long.class, product.getId());
+        long all = jdbc.queryForObject("select count(*) from sku where deleted = false", Long.class);
+        assertTrue(own < all);
+        mvc.perform(get("/catalog")).andExpect(content().string(containsString("Найдено: " + own + "<")));
         // явные параметры в адресе важнее настроек
-        mvc.perform(get("/catalog?owner=")).andExpect(content().string(not(containsString("Найдено: 0"))));
+        mvc.perform(get("/catalog?owner=")).andExpect(content().string(not(containsString("Найдено: " + own + "<"))));
     }
 }

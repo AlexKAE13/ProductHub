@@ -50,6 +50,7 @@ public class SecurityConfig {
                         // Контроллер /dev существует только в профиле dev, в prod здесь будет 404.
                         .requestMatchers("/dev/**").permitAll()
                         .requestMatchers("/feedback", "/feedback/export", "/feedback/comments/*/status").hasAnyRole("PRODUCT", "ADMIN")
+                        .requestMatchers("/crm", "/crm/**").hasAnyRole("SALES", "HEAD")
                         .requestMatchers("/dashboard/**").hasAnyRole("PRODUCT", "HEAD", "ADMIN")
                         .requestMatchers("/directories/import", "/directories/daily-checks", "/directories/reindex").hasRole("ADMIN")
                         .requestMatchers("/directories/**").hasAnyRole("PRODUCT", "ADMIN")

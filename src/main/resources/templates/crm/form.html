@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title th:text="#{${titleKey}}"></title></head>
+<body>
+<main class="content crm-content">
+    <p><a th:href="@{${backPath}}" th:text="${company == null} ? #{crm.companies} : ${company.name}"></a></p>
+    <h1 th:text="#{${titleKey}}"></h1>
+    <form class="block" th:action="@{${formAction}}" method="post" th:object="${form}">
+        <p th:if="${ruleError != null}" class="error" role="alert" th:text="#{${ruleError}}"></p>
+        <p th:if="${matchingCompany != null}">
+            <a th:href="@{/crm/companies/{id}(id=${matchingCompany.id})}" th:text="${matchingCompany.name}"></a>
+        </p>
+        <p th:if="${#fields.hasAnyErrors()}" class="error" role="alert" th:text="#{crm.error.fields}"></p>
+        <div class="field">
+            <label for="name" th:text="#{crm.name}"></label>
+            <input th:field="*{name}" maxlength="200" required>
+        </div>
+        <div th:switch="${formKind}">
+            <th:block th:case="'company'">
+                <input type="hidden" th:field="*{version}">
+                <div class="field-row">
+                    <div class="field"><label for="category" th:text="#{crm.category}"></label><input th:field="*{category}" maxlength="100"></div>
+                    <div class="field"><label for="region" th:text="#{crm.region}"></label><input th:field="*{region}" maxlength="100"></div>
+                </div>
+                <div class="field-row">
+                    <div class="field"><label for="industry" th:text="#{crm.industry}"></label><input th:field="*{industry}" maxlength="100"></div>
+                    <div class="field"><label for="channel" th:text="#{crm.channel}"></label><input th:field="*{channel}" maxlength="100"></div>
+                </div>
+                <label th:if="${ruleError == 'crm.error.duplicateName'}" class="check">
+                    <input type="checkbox" th:field="*{confirmName}"> <span th:text="#{crm.confirmName}"></span>
+                </label>
+            </th:block>
+            <th:block th:case="'legal'">
+                <div class="field-row">
+                    <div class="field"><label for="country" th:text="#{crm.country}"></label><input th:field="*{country}" maxlength="2" pattern="[A-Za-z]{2}" required></div>
+                    <div class="field"><label for="identifierType" th:text="#{crm.identifierType}"></label><input th:field="*{identifierType}" maxlength="40" required></div>
+                    <div class="field"><label for="identifierNumber" th:text="#{crm.identifierNumber}"></label><input th:field="*{identifierNumber}" maxlength="80" required></div>
+                </div>
+                <div class="field"><label for="address" th:text="#{crm.address}"></label><input th:field="*{address}" maxlength="300"></div>
+            </th:block>
+            <th:block th:case="'site'">
+                <div class="field-row">
+                    <div class="field">
+                        <label for="kind" th:text="#{crm.site.kind}"></label>
+                        <select th:field="*{kind}" required>
+                            <option th:each="kind : ${kinds}" th:value="${kind}" th:text="#{${'crm.site.kind.' + kind.name()}}"></option>
+                        </select>
+                    </div>
+                    <div class="field"><label for="city" th:text="#{crm.city}"></label><input th:field="*{city}" maxlength="120"></div>
+                </div>
+                <div class="field"><label for="address" th:text="#{crm.address}"></label><input th:field="*{address}" maxlength="300"></div>
+            </th:block>
+            <th:block th:case="'contact'">
+                <input type="hidden" th:field="*{version}">
+                <div class="field"><label for="position" th:text="#{crm.position}"></label><input th:field="*{position}" maxlength="200"></div>
+                <div class="field-row">
+                    <div class="field"><label for="email" th:text="#{crm.email}"></label><input type="email" th:field="*{email}" maxlength="200"></div>
+                    <div class="field"><label for="phone" th:text="#{crm.phone}"></label><input type="tel" th:field="*{phone}" maxlength="80"></div>
+                </div>
+                <fieldset th:unless="${sites.isEmpty()}">
+                    <legend th:text="#{crm.sites}"></legend>
+                    <div class="tag-picker">
+                        <label class="check" th:each="site : ${sites}">
+                            <input type="checkbox" th:field="*{siteIds}" th:value="${site.id}">
+                            <span th:text="${site.name}"></span>
+                        </label>
+                    </div>
+                </fieldset>
+            </th:block>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn primary" th:text="#{common.save}"></button>
+            <a class="btn" th:href="@{${backPath}}" th:text="#{common.cancel}"></a>
+        </div>
+    </form>
+</main>
+</body>
+</html>

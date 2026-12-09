@@ -17,6 +17,7 @@
     <description>Внутренняя база знаний по продуктам Eltex</description>
 
     <properties>
+        <producthub.build-dir>${project.basedir}/target.nosync</producthub.build-dir>
         <java.version>21</java.version>
         <lucene.version>10.5.2</lucene.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -139,7 +140,7 @@
 
     <build>
         <!-- Папка сборки с суффиксом .nosync: iCloud ее не синхронизирует. Иначе файлы сборки зависают на чтении и тесты не запускаются -->
-        <directory>${project.basedir}/target.nosync</directory>
+        <directory>${producthub.build-dir}</directory>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
