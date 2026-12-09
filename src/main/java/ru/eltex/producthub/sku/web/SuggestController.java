@@ -1,11 +1,13 @@
 package ru.eltex.producthub.sku.web;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 
+import org.springframework.context.MessageSource;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,6 +16,8 @@ import org.springframework.web.bind.annotation.ResponseBody;
 
 import ru.eltex.producthub.sku.service.ModelNormalizer;
 import ru.eltex.producthub.sku.service.ReferenceDataService;
+import ru.eltex.producthub.tag.domain.Tag;
+import ru.eltex.producthub.tag.service.TagService;
 
 /**
  * Подсказки артикулов и линеек в полях форм (загрузка материалов, прошивки, кейсы, задачи).
@@ -23,16 +27,21 @@ import ru.eltex.producthub.sku.service.ReferenceDataService;
 public class SuggestController {
 
     private static final int LIMIT = 8;
+    /** Сколько показывать по фокусу в пустом поле: весь короткий справочник, список прокручивается. */
+    private static final int LIST_LIMIT = 50;
+    private static final Locale RU = Locale.forLanguageTag("ru");
 
     @PersistenceContext
     private EntityManager em;
 
     private final ReferenceDataService reference;
-    private final ru.eltex.producthub.tag.service.TagService tags;
+    private final TagService tags;
+    private final MessageSource messages;
 
-    public SuggestController(ReferenceDataService reference, ru.eltex.producthub.tag.service.TagService tags) {
+    public SuggestController(ReferenceDataService reference, TagService tags, MessageSource messages) {
         this.reference = reference;
         this.tags = tags;
+        this.messages = messages;
     }
 
     public record Item(String value, String hint) {
@@ -60,6 +69,7 @@ public class SuggestController {
         return rows.stream().map(r -> new Item((String) r[0], hint((String) r[1], (String) r[2], (String) r[3]))).toList();
     }
 
+    /** Линейки по коду или названию. Пустой запрос (фокус в пустом поле) показывает весь список. */
     @GetMapping("/suggest/lines")
     @ResponseBody
     public List<Item> lines(@RequestParam String q) {
@@ -69,17 +79,37 @@ public class SuggestController {
                         || (l.getName() != null && l.getName().toLowerCase(Locale.ROOT).contains(text)))
                 .sorted((a, b) -> Boolean.compare(!a.getCode().toLowerCase(Locale.ROOT).startsWith(text),
                         !b.getCode().toLowerCase(Locale.ROOT).startsWith(text)))
-                .limit(LIMIT)
+                .limit(text.isEmpty() ? LIST_LIMIT : LIMIT)
                 .map(l -> new Item(l.getCode(), hint(l.getName(), l.getFamily(), null)))
                 .toList();
     }
 
+    /**
+     * Теги из справочника: по значению, английскому варианту и синонимам. Сначала те, что начинаются с набранного.
+     * Подсказка - категория по-русски. Пустой запрос показывает весь справочник (с прокруткой).
+     */
     @GetMapping("/suggest/tags")
     @ResponseBody
     public List<Item> tags(@RequestParam String q) {
         String text = q == null ? "" : q.strip().toLowerCase(Locale.ROOT);
-        return tags.active().stream().filter(t -> text.isEmpty() || t.getValue().toLowerCase(Locale.ROOT).contains(text))
-                .limit(LIMIT).map(t -> new Item(t.getValue(), t.getCategory().name())).toList();
+        return tags.active().stream()
+                .filter(t -> text.isEmpty() || tagMatches(t, text))
+                .sorted(Comparator.comparing((Tag t) -> !t.getValue().toLowerCase(Locale.ROOT).startsWith(text))
+                        .thenComparing(t -> t.getValue().toLowerCase(Locale.ROOT)))
+                .limit(text.isEmpty() ? LIST_LIMIT : LIMIT)
+                .map(t -> new Item(t.getValue(), messages.getMessage("tagCategory." + t.getCategory().name(), null,
+                        t.getCategory().name(), RU)))
+                .toList();
+    }
+
+    private static boolean tagMatches(Tag t, String text) {
+        if (t.getValue().toLowerCase(Locale.ROOT).contains(text)) {
+            return true;
+        }
+        if (t.getValueEn() != null && t.getValueEn().toLowerCase(Locale.ROOT).contains(text)) {
+            return true;
+        }
+        return t.getAliasList().stream().anyMatch(a -> a.toLowerCase(Locale.ROOT).contains(text));
     }
 
     private static String hint(String name, String a, String b) {

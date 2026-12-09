@@ -765,9 +765,10 @@ table.preview select[name$=".language"] { min-width: 90px; }
 table.preview input[name$=".skus"] { min-width: 120px; }
 table.preview input[name$=".line"] { min-width: 70px; }
 table.preview input[name$=".tags"] { min-width: 140px; }
-table.preview select[name$=".contour"] { min-width: 100px; }
 table.preview select[name$=".ownerId"] { min-width: 170px; }
 table.preview td.small { min-width: 130px; }
+table.preview tbody tr:hover td { background: transparent; }
+table.preview select[name$=".contour"] { min-width: 170px; }
 
 /* Выбор строк: крупные галочки, подсветка выбранных, панель на стекле */
 .bulk-box { -webkit-appearance: none; appearance: none; width: 22px; height: 22px; padding: 0; border-radius: 7px; border: 1.5px solid var(--hair-strong); background-color: var(--field);
