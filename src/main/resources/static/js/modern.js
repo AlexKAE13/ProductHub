@@ -8,10 +8,9 @@
         return root.dataset.theme === 'dark' ? 'dark' : 'light';
     }
     function applyTint() {
-        var dim = parseFloat(getComputedStyle(root).getPropertyValue('--dim')) || 0;
         var th = resolvedTheme();
         var auto = th === 'dark' ? Math.max(0, Math.min(0.78, (luma - 0.2) * 1.25)) : Math.max(0, Math.min(0.72, (0.62 - luma) * 1.2));
-        var eff = root.dataset.bgtype === 'photo' ? Math.max(auto, dim) : 0;
+        var eff = root.dataset.bgtype === 'photo' ? auto : 0;
         root.style.setProperty('--tint', (th === 'dark' ? 'rgba(0,0,0,' : 'rgba(255,255,255,') + eff.toFixed(2) + ')');
     }
     function measure() {
@@ -175,11 +174,13 @@
         }
         root.style.setProperty('--wall-blur', val('wallBlur') + 'px');
         root.style.setProperty('--dim', (val('wallDim') / 100).toFixed(2));
+        var glass = val('glass');
+        if (glass !== null) { root.style.setProperty('--glass-op', (0.95 - 0.85 * glass / 100).toFixed(2)); }
         if (wall) { measure(); } else { applyTint(); }
     }
     form.addEventListener('input', function (e) {
         var out = e.target.type === 'range' && e.target.parentNode.querySelector('output');
-        if (out) { out.textContent = e.target.value + (e.target.name === 'wallDim' ? '%' : ''); }
+        if (out) { out.textContent = e.target.value + (e.target.name === 'wallDim' || e.target.name === 'glass' ? '%' : ''); }
         preview();
     });
     var wallFile = document.getElementById('wallFile');

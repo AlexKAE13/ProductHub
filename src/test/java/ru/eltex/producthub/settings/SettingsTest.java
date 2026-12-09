@@ -76,6 +76,36 @@ class SettingsTest {
     }
 
     @Test
+    void activeSidebarIsSavedAndCollapsesBody() {
+        UserSettingsView d = UserSettingsView.DEFAULTS;
+        service.save(sales.getId(), new UserSettingsView(d.menuLayout(), false, d.density(), d.startPage(), false, false,
+                d.look(), true));
+        UserSettingsView mine = service.get(sales.getId());
+        assertTrue(mine.sidebarActive());
+        assertEquals("layout-side sidebar-collapsed sidebar-active theme-modern", mine.bodyClasses());
+        assertFalse(service.get(product.getId()).sidebarActive());
+    }
+
+    @Test
+    void glassIsNormalizedAndMapsToOpacity() {
+        Look l = new Look(UiTheme.MODERN, ColorMode.LIGHT, Palette.PINE, Background.MESH, "dunes", null, 18, 0, 500).sanitized();
+        assertEquals(100, l.glass());
+        assertEquals(0.10, l.glassOpacity(), 0.001);
+        assertEquals(0.95, new Look(UiTheme.MODERN, ColorMode.LIGHT, Palette.PINE, Background.MESH, "dunes", null, 18, 0, -3)
+                .sanitized().glassOpacity(), 0.001);
+    }
+
+    @Test
+    @WithUserDetails("sales")
+    void settingsPageShowsRenamedPaletteAndActiveSidebar() throws Exception {
+        mvc.perform(get("/settings")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Бор")))
+                .andExpect(content().string(not(containsString("Хвоя"))))
+                .andExpect(content().string(containsString("Активный сайдбар")))
+                .andExpect(content().string(containsString("name=\"glass\"")));
+    }
+
+    @Test
     @WithUserDetails("sales")
     void settingsPageOpensForAnyInternalUser() throws Exception {
         mvc.perform(get("/settings")).andExpect(status().isOk())

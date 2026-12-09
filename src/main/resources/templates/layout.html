@@ -2,7 +2,7 @@
 <html lang="ru" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       th:fragment="page(title, content)" th:with="look=${@currentSettings.get().look()}"
       th:attr="data-ui=${look.modern} ? 'modern' : 'classic',data-mode=${#strings.toLowerCase(look.mode.name())},data-theme=${look.mode.name() == 'DARK'} ? 'dark' : 'light',data-palette=${look.palette.css()},data-bgtype=${look.background.css()}"
-      th:style="${look.modern} ? '--wall:url(' + ${look.wallpaperUrl()} + ');--wall-blur:' + ${look.blur} + 'px;--dim:' + ${look.dim / 100.0}">
+      th:style="${look.modern} ? '--wall:url(' + ${look.wallpaperUrl()} + ');--wall-blur:' + ${look.blur} + 'px;--dim:' + ${look.dim / 100.0} + ';--glass-op:' + ${look.glassOpacity()}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -58,7 +58,7 @@
         <a th:href="@{/tasks}" th:title="#{menu.tasks}" th:classappend="${activeMenu == 'tasks'} ? 'active'"
            sec:authorize="hasAnyRole('PRODUCT','SERVICE_CENTER','SALES','RND','HEAD','ADMIN')"><svg class="ico tasks" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="8 12.5 11 15.5 16.5 9"/></svg><span class="label" th:text="#{menu.tasks}">tasks</span><span class="badge" th:if="${@taskCounter.count() > 0}" th:text="${@taskCounter.count()}" th:title="#{tasks.newCount}">1</span></a>
         <a th:href="@{/crm}" th:title="#{menu.crm}" th:classappend="${activeMenu == 'crm'} ? 'active'"
-           th:if="${@crmAccess.canOpen()}"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           th:if="${@crmAccess.canOpen()}"><svg class="ico crm" viewBox="0 0 24 24" fill="none" stroke="currentColor"
            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M8 6V4h8v2M3 11h18m-11 0v3h4v-3"/></svg><span class="label" th:text="#{menu.crm}"></span></a>
         <a th:href="@{/scheme-builder}" th:title="#{menu.schemeBuilder}" th:classappend="${activeMenu == 'scheme-builder'} ? 'active'"
            sec:authorize="hasAnyRole('PRODUCT','SERVICE_CENTER','SALES','RND','HEAD','ADMIN')"><svg class="ico scheme" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/><path d="M12 7v5M5 16v-4h14v4"/></svg><span class="label" th:text="#{menu.schemeBuilder}"></span></a>

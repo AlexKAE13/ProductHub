@@ -8,15 +8,22 @@ public record UserSettingsView(
         StartPage startPage,
         boolean catalogOnlyMine,
         boolean catalogIncludeEol,
-        Look look) {
+        Look look,
+        boolean sidebarActive) {
+
+    public UserSettingsView(MenuLayout menuLayout, boolean sidebarCollapsed, Density density, StartPage startPage,
+                            boolean catalogOnlyMine, boolean catalogIncludeEol, Look look) {
+        this(menuLayout, sidebarCollapsed, density, startPage, catalogOnlyMine, catalogIncludeEol, look, false);
+    }
 
     public UserSettingsView(MenuLayout menuLayout, boolean sidebarCollapsed, Density density, StartPage startPage,
                             boolean catalogOnlyMine, boolean catalogIncludeEol) {
-        this(menuLayout, sidebarCollapsed, density, startPage, catalogOnlyMine, catalogIncludeEol, Look.DEFAULT);
+        this(menuLayout, sidebarCollapsed, density, startPage, catalogOnlyMine, catalogIncludeEol, Look.DEFAULT, false);
     }
 
     public UserSettingsView withLook(Look newLook) {
-        return new UserSettingsView(menuLayout, sidebarCollapsed, density, startPage, catalogOnlyMine, catalogIncludeEol, newLook);
+        return new UserSettingsView(menuLayout, sidebarCollapsed, density, startPage, catalogOnlyMine, catalogIncludeEol, newLook,
+                sidebarActive);
     }
 
 
@@ -34,8 +41,11 @@ public record UserSettingsView(
     /** CSS-классы для body. */
     public String bodyClasses() {
         StringBuilder sb = new StringBuilder(isSide() ? "layout-side" : "layout-top");
-        if (isSide() && sidebarCollapsed) {
+        if (isSide() && (sidebarCollapsed || sidebarActive)) {
             sb.append(" sidebar-collapsed");
+        }
+        if (isSide() && sidebarActive) {
+            sb.append(" sidebar-active");
         }
         if (isCompact()) {
             sb.append(" density-compact");

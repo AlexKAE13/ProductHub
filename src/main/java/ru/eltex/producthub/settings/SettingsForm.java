@@ -5,6 +5,7 @@ public class SettingsForm {
 
     private MenuLayout menuLayout = MenuLayout.SIDE;
     private boolean sidebarCollapsed;
+    private boolean sidebarActive;
     private Density density = Density.NORMAL;
     private StartPage startPage = StartPage.HOME;
     private boolean catalogOnlyMine;
@@ -16,11 +17,13 @@ public class SettingsForm {
     private String wallpaper = "dunes";
     private int wallBlur = 18;
     private int wallDim;
+    private int glass = Look.DEFAULT_GLASS;
 
     public static SettingsForm from(UserSettingsView v) {
         SettingsForm f = new SettingsForm();
         f.menuLayout = v.menuLayout();
         f.sidebarCollapsed = v.sidebarCollapsed();
+        f.sidebarActive = v.sidebarActive();
         f.density = v.density();
         f.startPage = v.startPage();
         f.catalogOnlyMine = v.catalogOnlyMine();
@@ -33,14 +36,15 @@ public class SettingsForm {
         f.wallpaper = l.wallpaper();
         f.wallBlur = l.blur();
         f.wallDim = l.dim();
+        f.glass = l.glass();
         return f;
     }
 
     /** Ключ загруженных обоев берется из сохраненных настроек: форма его не передает. */
     public UserSettingsView toView(String wallpaperKey) {
-        Look look = new Look(uiTheme, colorMode, palette, background, wallpaper, wallpaperKey, wallBlur, wallDim);
+        Look look = new Look(uiTheme, colorMode, palette, background, wallpaper, wallpaperKey, wallBlur, wallDim, glass);
         return new UserSettingsView(menuLayout, sidebarCollapsed, density, startPage, catalogOnlyMine, catalogIncludeEol,
-                look);
+                look, sidebarActive);
     }
 
     public MenuLayout getMenuLayout() {
@@ -57,6 +61,22 @@ public class SettingsForm {
 
     public void setSidebarCollapsed(boolean sidebarCollapsed) {
         this.sidebarCollapsed = sidebarCollapsed;
+    }
+
+    public boolean isSidebarActive() {
+        return sidebarActive;
+    }
+
+    public void setSidebarActive(boolean sidebarActive) {
+        this.sidebarActive = sidebarActive;
+    }
+
+    public int getGlass() {
+        return glass;
+    }
+
+    public void setGlass(int glass) {
+        this.glass = glass;
     }
 
     public Density getDensity() {

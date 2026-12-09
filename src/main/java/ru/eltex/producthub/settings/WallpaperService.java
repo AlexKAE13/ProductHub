@@ -57,7 +57,7 @@ public class WallpaperService {
             deleteQuietly(current.look().wallpaperKey());
             Look look = current.look();
             settings.save(userId, current.withLook(new Look(look.theme(), look.mode(), look.palette(),
-                    Background.PHOTO, "custom", stored.key(), look.blur(), look.dim())));
+                    Background.PHOTO, "custom", stored.key(), look.blur(), look.dim(), look.glass())));
         } catch (IOException e) {
             throw new IllegalStateException("Не удалось сохранить обои", e);
         }
@@ -68,7 +68,7 @@ public class WallpaperService {
         deleteQuietly(current.look().wallpaperKey());
         Look look = current.look();
         settings.save(userId, current.withLook(new Look(look.theme(), look.mode(), look.palette(), look.background(),
-                "dunes", null, look.blur(), look.dim())));
+                "dunes", null, look.blur(), look.dim(), look.glass())));
     }
 
     /** Файл обоев пользователя или null. */
