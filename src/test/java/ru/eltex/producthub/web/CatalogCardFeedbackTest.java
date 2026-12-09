@@ -96,9 +96,9 @@ class CatalogCardFeedbackTest {
     @Test
     void versionComesFromConfigAndIsShownInFooterAndHome() throws Exception {
         String version = env.getProperty("producthub.version");
-        assertTrue("Beta 0.1.1".equals(version), "версия записана в application.yml: " + version);
+        assertTrue("Beta 0.1.2".equals(version), "версия записана в application.yml: " + version);
         String home = page("/");
-        assertTrue(home.split("Версия Beta 0.1.1", -1).length - 1 >= 2, "версия на главной и в подвале");
-        assertTrue(page("/catalog").contains("Версия Beta 0.1.1"), "версия в подвале любой страницы");
+        assertTrue(home.split("Версия Beta 0.1.2", -1).length - 1 >= 2, "версия на главной и в подвале");
+        assertTrue(page("/catalog").contains("Версия Beta 0.1.2"), "версия в подвале любой страницы");
     }
 }
