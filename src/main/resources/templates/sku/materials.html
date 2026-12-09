@@ -4,7 +4,7 @@
 
 <!-- Строка материала. Параметр: item (SkuMaterialsService.Item) -->
 <tr th:fragment="row(item)" th:classappend="${item.outdated} ? 'faded'">
-    <td><span class="ficon" th:text="${item.main != null and #strings.contains(item.main.fileName, '.')} ? ${#strings.toUpperCase(#strings.substringAfter(item.main.fileName, '.'))} : 'URL'" aria-hidden="true">PDF</span><a th:href="@{/artifacts/{id}(id=${item.artifact.id})}" th:text="${item.artifact.title}">Название</a>
+    <td><span class="ficon" aria-hidden="true" th:with="lang=${item.artifact.language.name()}"><span class="ficon-langs" th:if="${lang != 'NONE'}"><span class="ficon-lang" th:if="${lang == 'RU' or lang == 'RU_EN'}">RU</span><span class="ficon-lang" th:if="${lang == 'EN' or lang == 'RU_EN'}">EN</span></span><span class="ficon-ext" th:text="${item.main != null and #strings.contains(item.main.fileName, '.')} ? ${#strings.toUpperCase(item.main.fileName.substring(item.main.fileName.lastIndexOf('.') + 1))} : 'URL'">PDF</span></span><a th:href="@{/artifacts/{id}(id=${item.artifact.id})}" th:text="${item.artifact.title}">Название</a>
         <span class="tag" th:each="t : ${item.competitors}" th:text="${t.value}">Huawei</span></td>
     <td th:text="#{'language.' + ${item.artifact.language}}">RU</td>
     <td><span class="st" th:classappend="'st-' + ${item.artifact.status}" th:text="#{'artifactStatus.' + ${item.artifact.status}}">Актуален</span></td>
