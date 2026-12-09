@@ -1018,3 +1018,9 @@ td .inline .link-btn.danger { margin-left: 12px; }
 .task-attachment-actions { display: inline-flex; flex-wrap: wrap; gap: 12px; margin-left: 12px; }
 .task-file-names { margin: 10px 0 0; padding-left: 22px; overflow-wrap: anywhere; }
 .task-file-names:empty { display: none; }
+
+.games-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.games-tabs [aria-pressed="true"] { font-weight: bold; }
+.games-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr); gap: 1rem; align-items: start; }
+.games-frame iframe { width: 100%; height: 760px; border: 0; }
+@media (max-width: 800px) { .games-layout { grid-template-columns: 1fr; } }
