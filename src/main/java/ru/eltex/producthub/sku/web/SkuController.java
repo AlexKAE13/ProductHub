@@ -107,13 +107,13 @@ public class SkuController {
                             @AuthenticationPrincipal HubUserDetails user, Model ui) {
         fillCard(ui, service.loadCard(id, user));
         ui.addAttribute("today", java.time.LocalDate.now());
-        return "sku/card :: block-" + SkuBlock.parse(block).name().toLowerCase();
+        return "sku/card :: block-" + block(block).name().toLowerCase();
     }
 
     @GetMapping("/skus/{id}/edit/{block}")
     public String editBlock(@PathVariable Long id, @PathVariable String block,
                             @AuthenticationPrincipal HubUserDetails user, Model ui) {
-        SkuBlock b = SkuBlock.parse(block);
+        SkuBlock b = block(block);
         fillCard(ui, service.loadCard(id, user));
         ui.addAttribute("form", service.formFor(id, user));
         fillEditModel(ui, id, b, user);
@@ -123,7 +123,7 @@ public class SkuController {
     @PostMapping("/skus/{id}/edit/{block}")
     public String saveBlock(@PathVariable Long id, @PathVariable String block, @ModelAttribute("form") SkuForm form,
                             @AuthenticationPrincipal HubUserDetails user, Model ui) {
-        SkuBlock b = SkuBlock.parse(block);
+        SkuBlock b = block(block);
         try {
             service.update(id, b, form, user);
         } catch (SkuValidationException e) {
@@ -203,7 +203,8 @@ public class SkuController {
                          Model ui) {
         try {
             var sku = service.create(form, user);
-            return "redirect:/sku/" + sku.getModel().replace(" ", "%20");
+            // Артикул кодируется целиком: кириллица, #, ? и % в "сыром" адресе давали пустую страницу или 404 после создания
+            return "redirect:/sku/" + org.springframework.web.util.UriUtils.encodePath(sku.getModel(), java.nio.charset.StandardCharsets.UTF_8);
         } catch (SkuValidationException e) {
             ui.addAttribute("errors", e.getErrors());
             fillCreateModel(ui, form);
@@ -220,6 +221,15 @@ public class SkuController {
         ui.addAttribute("statuses", LifecycleStatus.values());
         ui.addAttribute("activeMenu", "catalog");
         ui.addAttribute("errors", ui.getAttribute("errors") == null ? Map.of() : ui.getAttribute("errors"));
+    }
+
+    /** Неизвестный блок в адресе - это 404, а не ошибка сервера. */
+    private static SkuBlock block(String code) {
+        try {
+            return SkuBlock.parse(code);
+        } catch (IllegalArgumentException e) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
+        }
     }
 
     @org.springframework.web.bind.annotation.ExceptionHandler(SkuNotFoundException.class)

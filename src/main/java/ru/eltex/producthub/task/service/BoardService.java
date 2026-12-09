@@ -107,6 +107,12 @@ public class BoardService {
         if (title.isEmpty()) {
             throw new FormValidationException(Map.of("name", "validation.required"));
         }
+        if (title.length() > NAME_MAX) {
+            throw new FormValidationException(Map.of("name", "validation.tooLong"));
+        }
+        if (clean(description).length() > DESCRIPTION_MAX) {
+            throw new FormValidationException(Map.of("description", "validation.tooLong"));
+        }
         User owner = users.findById(user.getId()).orElseThrow();
         TaskBoard b = new TaskBoard(title, blankToNull(description), owner);
         for (TaskStatus s : TaskStatus.values()) {
@@ -184,6 +190,11 @@ public class BoardService {
         String title = clean(name);
         if (title.isEmpty()) {
             errors.put("name", "validation.required");
+        } else if (title.length() > NAME_MAX) {
+            errors.put("name", "validation.tooLong");
+        }
+        if (clean(description).length() > DESCRIPTION_MAX) {
+            errors.put("description", "validation.tooLong");
         }
         Map<TaskStatus, ColumnStyle> styles = new EnumMap<>(TaskStatus.class);
         for (TaskStatus s : TaskStatus.values()) {
@@ -262,6 +273,10 @@ public class BoardService {
     public void delete(Long id, HubUserDetails user) {
         loadOwned(id, user).markDeleted();
     }
+
+    /** Длины колонок task_board.name и task_board.description (V17). */
+    private static final int NAME_MAX = 120;
+    private static final int DESCRIPTION_MAX = 500;
 
     private static String clean(String s) {
         return s == null ? "" : s.trim();

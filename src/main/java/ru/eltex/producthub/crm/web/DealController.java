@@ -205,6 +205,7 @@ public class DealController {
     @PostMapping
     public String create(@AuthenticationPrincipal HubUserDetails user, @Valid @ModelAttribute("form") DealForm form,
                          BindingResult validation, Model model) {
+        keepRejectedForm(form, validation, model);
         if (!validation.hasErrors()) {
             try {
                 return redirect(service.create(user, form), (String) model.getAttribute("dealBack"));
@@ -228,6 +229,7 @@ public class DealController {
     public String save(@AuthenticationPrincipal HubUserDetails user, @PathVariable long id,
                        @Valid @ModelAttribute("form") DealForm form, BindingResult validation, Model model) {
         Deal d = service.deal(user, id);
+        keepRejectedForm(form, validation, model);
         if (!validation.hasErrors()) {
             try {
                 service.edit(user, id, form);
@@ -237,6 +239,27 @@ public class DealController {
             }
         }
         return editPage(user, d, model);
+    }
+
+    /**
+     * Если значение не удалось даже преобразовать (текст в сумме, неверная дата), Spring не кладет форму в модель,
+     * и страница с ошибками падала с 500. Подставляем пустую форму с теми же ошибками и введенными значениями.
+     */
+    private static void keepRejectedForm(DealForm form, BindingResult validation, Model model) {
+        if (validation.getTarget() != null) {
+            return;
+        }
+        DealForm blank = form != null ? form
+                : new DealForm(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        org.springframework.validation.BeanPropertyBindingResult fresh =
+                new org.springframework.validation.BeanPropertyBindingResult(blank, "form");
+        for (org.springframework.validation.FieldError e : validation.getFieldErrors()) {
+            fresh.addError(new org.springframework.validation.FieldError("form", e.getField(), e.getRejectedValue(), true,
+                    e.getCodes(), e.getArguments(), e.getDefaultMessage()));
+        }
+        validation.getGlobalErrors().forEach(fresh::addError);
+        model.addAttribute("form", blank);
+        model.addAttribute(BindingResult.MODEL_KEY_PREFIX + "form", fresh);
     }
 
     private String editPage(HubUserDetails user, Deal deal, Model model) {

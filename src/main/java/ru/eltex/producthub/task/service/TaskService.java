@@ -422,7 +422,8 @@ public class TaskService {
         } else if (!canAssignAny(user) || !(canManageAll(user) || t.getAssignee().getId().equals(user.getId()))) {
             throw new AccessDeniedException("Переназначать входящие задачи могут PRODUCT (свои) и ADMIN");
         }
-        User assignee = users.findById(assigneeId).filter(User::isActive).orElseThrow();
+        User assignee = users.findById(assigneeId).filter(User::isActive).orElseThrow(
+                () -> new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST));
         boolean changed = !t.getAssignee().getId().equals(assignee.getId());
         t.setAssignee(assignee);
         if (t.getBoard() != null && changed) {
