@@ -15,17 +15,25 @@ import org.springframework.web.server.ResponseStatusException;
 import ru.eltex.producthub.common.AuditAction;
 import ru.eltex.producthub.common.AuditService;
 import ru.eltex.producthub.crm.domain.CrmData.Company;
+import ru.eltex.producthub.crm.domain.CrmData.CompanyRef;
 import ru.eltex.producthub.crm.domain.CrmData.Detail;
 import ru.eltex.producthub.crm.domain.CrmData.Dictionaries;
 import ru.eltex.producthub.crm.domain.CrmData.DictionaryKind;
+import ru.eltex.producthub.crm.domain.CrmData.HistoryPage;
+import ru.eltex.producthub.crm.domain.CrmData.Holding;
 import ru.eltex.producthub.crm.domain.CrmData.Manager;
+import ru.eltex.producthub.crm.domain.CrmData.PersonOption;
+import ru.eltex.producthub.crm.domain.CrmData.Profile;
+import ru.eltex.producthub.crm.domain.CrmData.ProspectRow;
 import ru.eltex.producthub.crm.domain.CrmData.Scope;
 import ru.eltex.producthub.crm.domain.CrmData.Site;
 import ru.eltex.producthub.crm.domain.CrmForms.AssignmentForm;
 import ru.eltex.producthub.crm.domain.CrmForms.CompanyForm;
 import ru.eltex.producthub.crm.domain.CrmForms.ContactForm;
 import ru.eltex.producthub.crm.domain.CrmForms.Filter;
+import ru.eltex.producthub.crm.domain.CrmForms.FlagsForm;
 import ru.eltex.producthub.crm.domain.CrmForms.LegalForm;
+import ru.eltex.producthub.crm.domain.CrmForms.ProfileForm;
 import ru.eltex.producthub.crm.domain.CrmForms.SiteForm;
 import ru.eltex.producthub.crm.repo.CrmRepository;
 import ru.eltex.producthub.security.HubUserDetails;
@@ -36,6 +44,7 @@ import ru.eltex.producthub.security.Role;
 public class CrmCompanyService {
 
     private static final String ENTITY = "CRM_COMPANY";
+    private static final String ENTITY_REF = "COMPANY";
     private static final String GENERAL_DIRECTION = "Общее";
     private final CrmRepository repo;
     private final CrmAccess access;
@@ -56,8 +65,189 @@ public class CrmCompanyService {
     }
 
     public Detail detail(HubUserDetails user, long id) {
-        return new Detail(company(user, id), repo.legalEntities(id), repo.sites(id), repo.contacts(id),
-                repo.assignments(id), audit.history(ENTITY, id, 30));
+        Scope scope = access.require(user);
+        return new Detail(visible(scope, id), repo.legalEntities(id), repo.sites(id), repo.contacts(scope, id),
+                repo.assignments(id), audit.history(ENTITY, id, 30), repo.profile(id), repo.holding(scope, id),
+                repo.externalRefs(ENTITY_REF, id));
+    }
+
+    /** Полная история изменений компании, страницами по 50 записей. */
+    public HistoryPage history(HubUserDetails user, long id, int page) {
+        company(user, id);
+        int size = 50;
+        long total = audit.count(ENTITY, id);
+        int safe = Math.max(0, Math.min(page, (int) Math.max(0, (total - 1) / size)));
+        return new HistoryPage(audit.history(ENTITY, id, safe, size), safe, total, size);
+    }
+
+    /** Если компания слита в другую и пользователь видит целевую, возвращает ее id для перенаправления. */
+    public java.util.Optional<Long> mergedTarget(HubUserDetails user, long id) {
+        Scope scope = access.require(user);
+        return repo.mergedInto(id).filter(target -> repo.company(scope, target).isPresent());
+    }
+
+    public Profile profile(HubUserDetails user, long id) {
+        company(user, id);
+        return repo.profile(id);
+    }
+
+    public Holding holdingOptions(HubUserDetails user, long id) {
+        return repo.holding(access.require(user), id);
+    }
+
+    public List<CompanyRef> otherCompanies(HubUserDetails user, long id) {
+        return repo.otherCompanies(access.require(user), id);
+    }
+
+    public boolean leads(HubUserDetails user) {
+        return access.require(user).leading();
+    }
+
+    public List<PersonOption> peopleElsewhere(HubUserDetails user, long id) {
+        return repo.peopleElsewhere(access.require(user), id);
+    }
+
+    public List<ProspectRow> prospects(HubUserDetails user, String level) {
+        return repo.prospects(access.require(user), level);
+    }
+
+    @Transactional
+    public void editProfile(HubUserDetails user, long id, ProfileForm form) {
+        Scope scope = access.require(user);
+        Company company = lockVisible(scope, id);
+        Profile before = repo.profile(id);
+        if (!form.kpp().equals(before.kpp()) || !form.ogrn().equals(before.ogrn())) {
+            repo.sameRequisites(scope.team(), company.inn(), form.kpp(), form.ogrn(), id).ifPresent(matchId -> {
+                throw new CrmRuleException("crm.error.duplicateRequisites", repo.company(scope, matchId).orElse(null));
+            });
+        }
+        if (!repo.updateProfile(id, form)) {
+            throw new CrmRuleException("crm.error.stale");
+        }
+        String login = user.getUsername();
+        audit.recordChange(ENTITY, id, AuditAction.UPDATE, "fullName", before.fullName(), form.fullName(), login, null);
+        audit.recordChange(ENTITY, id, AuditAction.UPDATE, "shortName", before.shortName(), form.shortName(), login, null);
+        audit.recordChange(ENTITY, id, AuditAction.UPDATE, "kpp", before.kpp(), form.kpp(), login, null);
+        audit.recordChange(ENTITY, id, AuditAction.UPDATE, "ogrn", before.ogrn(), form.ogrn(), login, null);
+        audit.recordChange(ENTITY, id, AuditAction.UPDATE, "country", before.country(), form.country(), login, null);
+        audit.recordChange(ENTITY, id, AuditAction.UPDATE, "macroregion", before.macroregion(), form.macroregion(), login, null);
+        audit.recordChange(ENTITY, id, AuditAction.UPDATE, "locality", before.locality(), form.locality(), login, null);
+        audit.recordChange(ENTITY, id, AuditAction.UPDATE, "activityType", before.activityType(), form.activityType(), login, null);
+        audit.recordChange(ENTITY, id, AuditAction.UPDATE, "priceLevel", before.priceLevel(), form.priceLevel(), login, null);
+        audit.recordChange(ENTITY, id, AuditAction.UPDATE, "workTerms", before.workTerms(), form.workTerms(), login, null);
+    }
+
+    /** Черный список, архив и запрет регистрации проектов ставит только руководитель. */
+    @Transactional
+    public void editFlags(HubUserDetails user, long id, FlagsForm form) {
+        Scope scope = access.require(user);
+        if (!scope.leading()) {
+            throw new AccessDeniedException("CRM team lead required");
+        }
+        lockVisible(scope, id);
+        Profile before = repo.profile(id);
+        FlagsForm next = new FlagsForm(form.blacklisted(), form.blacklisted() ? form.blacklistReason() : "", form.archived(),
+                form.projectsForbidden(), form.projectsForbidden() ? form.projectsForbiddenReason() : "", form.version());
+        if (!repo.updateFlags(id, next)) {
+            throw new CrmRuleException("crm.error.stale");
+        }
+        String login = user.getUsername();
+        audit.recordChange(ENTITY, id, AuditAction.STATUS_CHANGE, "blacklisted", before.blacklisted(), next.blacklisted(), login, note(next.blacklistReason()));
+        audit.recordChange(ENTITY, id, AuditAction.STATUS_CHANGE, "archived", before.archived(), next.archived(), login, null);
+        audit.recordChange(ENTITY, id, AuditAction.STATUS_CHANGE, "projectsForbidden", before.projectsForbidden(), next.projectsForbidden(),
+                login, note(next.projectsForbiddenReason()));
+    }
+
+    private static String note(String reason) {
+        return reason.isEmpty() ? null : reason.length() > 190 ? reason.substring(0, 190) : reason;
+    }
+
+    @Transactional
+    public void setParent(HubUserDetails user, long id, Long parent) {
+        Scope scope = access.require(user);
+        requireLead(scope);
+        Company company = lockVisible(scope, id);
+        Long before = repo.parentOf(id).orElse(null);
+        if (parent != null) {
+            Company target = visible(scope, parent);
+            if (parent == id || isAncestor(id, parent)) {
+                throw new CrmRuleException("crm.error.holdingLoop");
+            }
+            audit.recordChange(ENTITY, id, AuditAction.UPDATE, "parent", before == null ? null : name(scope, before), target.name(), user.getUsername(), null);
+        } else {
+            audit.recordChange(ENTITY, id, AuditAction.UPDATE, "parent", before == null ? null : name(scope, before), null, user.getUsername(), null);
+        }
+        repo.setParent(id, parent);
+    }
+
+    private boolean isAncestor(long candidate, long of) {
+        Long cursor = of;
+        for (int i = 0; i < 50 && cursor != null; i++) {
+            if (cursor == candidate) {
+                return true;
+            }
+            cursor = repo.parentOf(cursor).orElse(null);
+        }
+        return false;
+    }
+
+    private String name(Scope scope, long id) {
+        return repo.company(scope, id).map(Company::name).orElse("#" + id);
+    }
+
+    @Transactional
+    public void addRelated(HubUserDetails user, long id, long other) {
+        Scope scope = access.require(user);
+        requireLead(scope);
+        lockVisible(scope, id);
+        Company target = visible(scope, other);
+        if (other == id) {
+            throw new CrmRuleException("crm.error.holdingLoop");
+        }
+        if (repo.relationExists(id, other)) {
+            return;
+        }
+        repo.addRelation(id, other);
+        audit.record(ENTITY, id, AuditAction.UPDATE, "related", null, target.name(), user.getUsername(), null);
+    }
+
+    @Transactional
+    public void removeRelated(HubUserDetails user, long id, long other) {
+        Scope scope = access.require(user);
+        requireLead(scope);
+        lockVisible(scope, id);
+        if (repo.removeRelation(id, other)) {
+            audit.record(ENTITY, id, AuditAction.UPDATE, "related", name(scope, other), null, user.getUsername(), null);
+        }
+    }
+
+    /** Слияние дублей: все данные компании id переезжают в target, карточка id скрывается и ведет на target. */
+    @Transactional
+    public void merge(HubUserDetails user, long id, long target, long version) {
+        Scope scope = access.require(user);
+        requireLead(scope);
+        if (id == target) {
+            throw new CrmRuleException("crm.error.mergeSelf");
+        }
+        Company source = lockVisible(scope, id);
+        Company destination = visible(scope, target);
+        repo.lock(target);
+        if (source.version() != version) {
+            throw new CrmRuleException("crm.error.stale");
+        }
+        // Нельзя слить головную организацию в собственную дочернюю: сначала связь холдинга снимается.
+        if (isAncestor(id, target)) {
+            repo.setParent(target, repo.parentOf(id).orElse(null));
+        }
+        repo.mergeInto(id, target);
+        audit.record(ENTITY, target, AuditAction.UPDATE, "merge", source.name(), destination.name(), user.getUsername(), "слита компания #" + id);
+        audit.record(ENTITY, id, AuditAction.UPDATE, "mergedInto", null, destination.name(), user.getUsername(), "в компанию #" + target);
+    }
+
+    private static void requireLead(Scope scope) {
+        if (!scope.leading()) {
+            throw new AccessDeniedException("CRM team lead required");
+        }
     }
 
     public List<Site> sites(HubUserDetails user, long id) {
@@ -145,7 +335,7 @@ public class CrmCompanyService {
         company(user, id);
         var existing = repo.contact(id, contactId).orElseThrow(CrmCompanyService::notFound);
         return new ContactForm(existing.name(), existing.position(), existing.email(), existing.phone(),
-                repo.contactSiteIds(id, contactId), existing.version());
+                repo.contactSiteIds(id, contactId), existing.version(), existing.personId(), existing.prospect());
     }
 
     @Transactional
@@ -155,10 +345,20 @@ public class CrmCompanyService {
         if (!repo.sites(id).stream().map(Site::id).toList().containsAll(selected)) {
             throw new CrmRuleException("crm.error.site");
         }
+        Scope scope = access.require(user);
+        if (form.personId() != null && (!repo.personInTeam(scope.team(), form.personId())
+                || repo.peopleElsewhere(scope, id).stream().noneMatch(p -> p.id() == form.personId()))) {
+            throw new CrmRuleException("crm.error.person");
+        }
         long contact;
         if (contactId == null) {
             contact = repo.addContact(id, form);
+            repo.setContactPerson(id, contact, form.personId() != null ? form.personId() : repo.addPerson(scope.team(), form.name()));
             record(user, id, AuditAction.CREATE, "contact", null, form.name(), null);
+            if (!form.prospect().isEmpty()) {
+                repo.setProspect(id, contact, form.prospect());
+                record(user, id, AuditAction.UPDATE, "prospect", null, form.prospect(), form.name());
+            }
         } else {
             var existing = repo.contact(id, contactId).orElseThrow(CrmCompanyService::notFound);
             if (!repo.updateContact(id, contactId, form)) {
@@ -166,6 +366,13 @@ public class CrmCompanyService {
             }
             contact = contactId;
             record(user, id, AuditAction.UPDATE, "contact", existing.name(), form.name(), null);
+            if (form.personId() != null && !form.personId().equals(existing.personId())) {
+                repo.setContactPerson(id, contact, form.personId());
+            }
+            if (!existing.prospect().equals(form.prospect())) {
+                repo.setProspect(id, contact, form.prospect());
+                record(user, id, AuditAction.UPDATE, "prospect", existing.prospect(), form.prospect(), form.name());
+            }
         }
         repo.replaceContactSites(id, contact, selected);
     }

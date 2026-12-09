@@ -165,7 +165,7 @@ public class CompanyMapService {
     }
 
     private List<Source> people(long id) {
-        return companies.contacts(id).stream()
+        return companies.contacts(null, id).stream()
                 .map(contact -> new Source("contact:" + contact.id(), "person", contact.name(), contact.position(),
                         contact.sites().size() == 1 ? contact.sites().getFirst().name() : "",
                         contact.sites().stream().map(Site::id).toList(), contact.email(), contact.phone()))

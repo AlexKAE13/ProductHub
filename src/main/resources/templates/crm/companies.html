@@ -28,6 +28,7 @@
             <input type="hidden" name="category" th:if="${!filter.category.isEmpty()}" th:value="${filter.category}">
             <input type="hidden" name="channel" th:if="${!filter.channel.isEmpty()}" th:value="${filter.channel}">
             <input type="hidden" name="owner" th:if="${filter.owner != null}" th:value="${filter.owner}">
+            <input type="hidden" name="status" th:if="${!filter.status.isEmpty()}" th:value="${filter.status}">
             <input type="hidden" name="descending" th:if="${descending}" value="true">
             <button type="button" class="btn hub-icon-button" id="crm-company-filters-toggle" hidden
                     aria-controls="crm-company-filters" aria-expanded="false"
@@ -48,6 +49,15 @@
             <label th:replace="~{crm/dictionary :: filter('category', #{crm.category}, ${d.including(d.categories, filter.category)}, ${filter.category})}"></label>
             <label th:replace="~{crm/dictionary :: filter('channel', #{crm.channel}, ${d.including(d.channels, filter.channel)}, ${filter.channel})}"></label>
         </th:block>
+        <label>
+            <span th:text="#{crm.status}"></span>
+            <select name="status">
+                <option value="" th:text="#{crm.status.active}"></option>
+                <option value="archived" th:text="#{crm.status.archived}" th:selected="${filter.status == 'archived'}"></option>
+                <option value="blacklist" th:text="#{crm.status.blacklist}" th:selected="${filter.status == 'blacklist'}"></option>
+                <option value="holding" th:text="#{crm.status.holding}" th:selected="${filter.status == 'holding'}"></option>
+            </select>
+        </label>
         <label th:if="${leading}">
             <span th:text="#{crm.owner}"></span>
             <select th:field="*{owner}">
