@@ -135,6 +135,8 @@ form.inline { display: inline; margin: 0; }
     text-align: center;
     pointer-events: none;
 }
+.scheme-viewport { cursor: grab; }
+.scheme-viewport.is-panning, .scheme-viewport.is-panning * { cursor: grabbing; }
 .scheme-canvas { display: block; max-width: none; user-select: none; }
 .scheme-canvas [data-block] { cursor: grab; touch-action: none; }
 .scheme-canvas.is-dragging, .scheme-canvas.is-dragging [data-block] { cursor: grabbing; }
@@ -142,6 +144,7 @@ form.inline { display: inline; margin: 0; }
 .scheme-canvas [data-block]:focus-visible, .scheme-canvas [data-link]:focus-visible { outline: none; }
 .scheme-canvas [data-block]:focus-visible [data-outline] { stroke: var(--accent); stroke-width: 2.5; }
 .scheme-canvas [data-link]:focus-visible [data-link-line] { stroke: var(--accent); stroke-width: 3; }
+.scheme-canvas .is-link-target [data-outline] { stroke: var(--accent); stroke-width: 2.5; stroke-dasharray: 6 4; }
 .scheme-guides { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; }
 .scheme-dialog {
     box-sizing: border-box;

@@ -21,7 +21,9 @@ const addLinkButton = get('add-link');
 const modeButtons = Array.from(root.querySelectorAll('[data-mode]'));
 const exportButtons = Array.from(root.querySelectorAll('[data-export]'));
 const linkSuggestions = Array.from(get('link-suggestions').options);
-const kindNames = new Map(Array.from(blockFields.kind.options, option => [option.value, option.textContent]));
+// The empty option means "type not set": it is a valid choice but is never printed on the card.
+const kindNames = new Map(Array.from(blockFields.kind.options).filter(option => option.value)
+    .map(option => [option.value, option.textContent]));
 const diagrams = new Map(['organization', 'people'].map(name => [name, {
     blocks: new Map(), links: new Map(), zoom: 1, scrollLeft: 0, scrollTop: 0
 }]));
@@ -31,6 +33,7 @@ let nextId = 1;
 let blockEdit;
 let linkEdit;
 let drag;
+let pan;
 let drawFrame;
 let exporting = false;
 let scene;
@@ -40,8 +43,19 @@ const diagram = () => diagrams.get(mode);
 const organization = () => diagrams.get('organization');
 const isPeople = () => mode === 'people';
 
+function titleOf(block) {
+    return block.title || messages.untitled;
+}
+
 function unitName(block) {
-    return organization().blocks.get(block.unit)?.title ?? block.manualUnit ?? '';
+    const unit = organization().blocks.get(block.unit);
+    return unit ? titleOf(unit) : block.manualUnit ?? '';
+}
+
+function withPlaceholders(model) {
+    if (Array.from(model.blocks.values()).every(block => block.title)) return model;
+    return { ...model, blocks: new Map(Array.from(model.blocks, ([id, block]) =>
+        [id, block.title ? block : { ...block, title: messages.untitled, placeholder: true }])) };
 }
 
 function updateControls() {
@@ -75,7 +89,7 @@ function draw() {
     const focused = document.activeElement;
     const focusedBlock = focused.dataset?.block;
     const focusedLink = focused.dataset?.link;
-    scene = layoutScheme(storage?.forDisplay?.(diagram()) ?? diagram(), kindNames, unitName);
+    scene = layoutScheme(withPlaceholders(storage?.forDisplay?.(diagram()) ?? diagram()), kindNames, unitName);
     storage?.updateList?.(diagram());
     const style = getComputedStyle(root);
     drawScheme(canvas, scene, {
@@ -87,6 +101,7 @@ function draw() {
         muted: style.getPropertyValue('--muted').trim()
     }, true);
     drawAlignmentGuides(canvas, drag?.guides);
+    if (drag?.target) canvas.querySelector('[data-block="' + drag.target + '"]')?.classList.add('is-link-target');
     sizeCanvas();
     updateControls();
     if (focusedBlock) focusItem('block', focusedBlock);
@@ -143,7 +158,7 @@ function organizationBlocks(groups) {
 
 function optionFor(block) {
     const description = [kindNames.get(block.kind), block.detail].filter(Boolean).join(', ');
-    return [block.id, block.title + (description ? ' (' + description + ')' : '')];
+    return [block.id, titleOf(block) + (description ? ' (' + description + ')' : '')];
 }
 
 function updateManualUnit() {
@@ -171,13 +186,15 @@ function openBlock(kind, block = null) {
     get('group-field').hidden = group || person || groups.length === 0;
     get('unit-field').hidden = !person;
 
-    blockFields.kind.value = companyMode && block?.source?.startsWith('legal:') ? 'legal' : (kindNames.has(kind) ? kind : 'head');
+    blockFields.kind.value = companyMode && block?.source?.startsWith('legal:') ? 'legal' : (kindNames.has(kind) ? kind : '');
     blockFields.title.value = block?.title ?? '';
+    // Only a person needs a name; organization blocks and groups may stay untitled.
+    blockFields.title.required = person;
     blockFields.title.setCustomValidity('');
     blockFields.detail.value = block?.detail ?? '';
     if (blockFields.role) blockFields.role.value = block?.role ?? '';
     if (blockFields.influence) blockFields.influence.value = block?.influence ?? '';
-    setOptions(blockFields.group, [['', messages.noGroup], ...groups.map(item => [item.id, item.title])],
+    setOptions(blockFields.group, [['', messages.noGroup], ...groups.map(item => [item.id, titleOf(item)])],
         block?.group ?? '');
     setOptions(blockFields.unit, [['', messages.noUnit], ...organizationBlocks(false).map(optionFor), ['manual', messages.customUnit]],
         block?.unit ?? (block?.manualUnit ? 'manual' : ''));
@@ -251,7 +268,7 @@ blockForm.addEventListener('submit', event => {
     const title = blockFields.title.value.trim();
     const manual = isPeople() && blockFields.unit.value === 'manual';
     const manualUnit = manual ? blockFields.manualUnit.value.trim() : '';
-    blockFields.title.setCustomValidity(title ? '' : messages.emptyName);
+    blockFields.title.setCustomValidity(title || !blockFields.title.required ? '' : messages.emptyName);
     blockFields.manualUnit.setCustomValidity(manual && !manualUnit ? messages.emptyName : '');
     if (!blockForm.reportValidity()) return;
     const old = blockEdit.block;
@@ -342,7 +359,8 @@ canvas.addEventListener('pointerdown', event => {
     const peers = Array.from(scene.boxes.values())
         .filter(box => box.block.id !== id && box.block.group !== id && box.block.id !== block.group)
         .map(box => box.area);
-    drag = { id, area, peers, pointer: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, dy: 0, moved: false };
+    drag = { id, area, peers, pointer: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, dy: 0, moved: false,
+        target: null };
     canvas.setPointerCapture(event.pointerId);
 });
 
@@ -354,17 +372,65 @@ canvas.addEventListener('pointermove', event => {
     const aligned = alignBlock(drag.area, drag.peers, dx, dy, view.zoom);
     moveBlocks(diagram().blocks.get(drag.id), aligned.dx - drag.dx, aligned.dy - drag.dy);
     Object.assign(drag, aligned, { moved: true });
+    const target = dropTarget(event, drag.id);
+    if (target !== drag.target) {
+        drag.target = target;
+        status.textContent = target ? messages.linkDrop.replace('{0}', titleOf(diagram().blocks.get(target))) : '';
+    }
     canvas.classList.add('is-dragging');
     if (!drawFrame) drawFrame = requestAnimationFrame(() => { drawFrame = null; draw(); });
 });
 
+function scenePoint(event) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: view.x + (event.clientX - rect.left) / view.zoom, y: view.y + (event.clientY - rect.top) / view.zoom };
+}
+
+// The block or group header under the pointer, ignoring the moving block, its members and its own group.
+function dropTarget(event, id) {
+    const moving = diagram().blocks.get(id);
+    const { x, y } = scenePoint(event);
+    const candidates = Array.from(scene.boxes.values())
+        .filter(box => box.block.id !== id && box.block.group !== id && box.block.id !== moving.group)
+        .filter(({ anchor }) => x >= anchor.x && x <= anchor.x + anchor.width && y >= anchor.y && y <= anchor.y + anchor.height);
+    // Cards are drawn above groups, so a card wins over the group header behind it.
+    return (candidates.find(box => box.block.kind !== 'group') ?? candidates[0])?.block.id ?? null;
+}
+
+// Mind-map style: the dropped block becomes a child of the target and is placed under it, top to bottom.
+function connect(parentId, childId) {
+    const { blocks, links } = diagram();
+    const parent = blocks.get(parentId);
+    const child = blocks.get(childId);
+    const exists = Array.from(links.values()).some(link =>
+        (link.from === parentId && link.to === childId) || (link.from === childId && link.to === parentId));
+    if (!exists) {
+        const id = String(nextId++);
+        links.set(id, { id, from: parentId, to: childId, label: '' });
+    }
+    const parentArea = scene.boxes.get(parentId).area;
+    const childArea = scene.boxes.get(childId).area;
+    const siblings = Array.from(links.values())
+        .filter(link => link.from === parentId && link.to !== childId && scene.boxes.has(link.to))
+        .map(link => scene.boxes.get(link.to).area)
+        .filter(area => area.y >= parentArea.y + parentArea.height);
+    const y = siblings.length ? Math.min(...siblings.map(area => area.y)) : parentArea.y + parentArea.height + 56;
+    const x = siblings.length ? Math.max(...siblings.map(area => area.x + area.width)) + 32
+        : parentArea.x + (parentArea.width - childArea.width) / 2;
+    moveBlocks(child, Math.round(x - childArea.x), Math.round(y - childArea.y));
+    status.textContent = (exists ? messages.linkExists : messages.linkAdded)
+        .replace('{0}', titleOf(parent)).replace('{1}', titleOf(child));
+}
+
 function finishDrag(event) {
     if (drag?.pointer !== event.pointerId) return;
-    const { id, moved, dx, dy } = drag;
+    const { id, moved, dx, dy, target } = drag;
     drag = null;
     canvas.classList.remove('is-dragging');
     if (moved) {
-        if (dx || dy) storage.changed();
+        if (target && event.type === 'pointerup') connect(target, id);
+        else if (target) status.textContent = '';
+        if (dx || dy || target) storage.changed();
         if (drawFrame) cancelAnimationFrame(drawFrame);
         drawFrame = null;
         draw();
@@ -375,6 +441,29 @@ function finishDrag(event) {
 }
 
 canvas.addEventListener('pointerup', finishDrag);
+
+// Pan the field by holding the left mouse button on an empty place (touch screens scroll natively).
+viewport.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0 || event.pointerType === 'touch'
+        || event.target.closest('[data-block], [data-link], [data-link-label]')) return;
+    if (event.target === viewport && (event.offsetX >= viewport.clientWidth || event.offsetY >= viewport.clientHeight)) return;
+    event.preventDefault();
+    pan = { pointer: event.pointerId, x: event.clientX, y: event.clientY,
+        left: viewport.scrollLeft, top: viewport.scrollTop };
+    viewport.setPointerCapture(event.pointerId);
+    viewport.classList.add('is-panning');
+});
+viewport.addEventListener('pointermove', event => {
+    if (pan?.pointer !== event.pointerId) return;
+    viewport.scrollTo(pan.left - (event.clientX - pan.x), pan.top - (event.clientY - pan.y));
+});
+function finishPan(event) {
+    if (pan?.pointer !== event.pointerId) return;
+    pan = null;
+    viewport.classList.remove('is-panning');
+}
+viewport.addEventListener('pointerup', finishPan);
+viewport.addEventListener('lostpointercapture', finishPan);
 canvas.addEventListener('lostpointercapture', finishDrag);
 canvas.addEventListener('click', event => {
     const blockTarget = !canEdit && event.target.closest('[data-block]');
@@ -450,7 +539,7 @@ async function download(format) {
 modeButtons.forEach(button => button.addEventListener('click', () => setMode(button.dataset.mode)));
 exportButtons.forEach(button => button.addEventListener('click', () => download(button.dataset.export)));
 root.querySelectorAll('[data-zoom]').forEach(button => button.addEventListener('click', () => zoom(button.dataset.zoom)));
-addBlockButton.addEventListener('click', () => openBlock(isPeople() ? 'person' : 'head'));
+addBlockButton.addEventListener('click', () => openBlock(isPeople() ? 'person' : ''));
 addGroupButton.addEventListener('click', () => openBlock('group'));
 addLinkButton.addEventListener('click', () => openLink());
 blockFields.unit.addEventListener('change', updateManualUnit);
