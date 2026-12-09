@@ -7,6 +7,7 @@
         <a th:href="@{${backToList}}" th:text="#{crm.backToCompanies}"></a>
     </p>
     <div class="page-head">
+        <form th:replace="~{notifications/follow :: button('CRM_COMPANY', ${company.id})}"></form>
         <h1 th:text="${company.name}"></h1>
         <a class="btn" th:unless="${editing or companyTab == 'history'}" th:href="@{${modeAddress}}" data-map-edit
            th:text="${companyTab == 'people'} ? #{crm.company.editPeople} : (${companyTab == 'structure'} ? #{crm.company.editStructure} : #{common.edit})"></a>

@@ -48,6 +48,7 @@ import ru.eltex.producthub.crm.service.CrmAccess;
 import ru.eltex.producthub.crm.service.CrmRuleException;
 import ru.eltex.producthub.crm.service.DealService;
 import ru.eltex.producthub.security.HubUserDetails;
+import ru.eltex.producthub.web.Toasts;
 
 @Controller
 @RequestMapping("/crm/deals")
@@ -347,7 +348,7 @@ public class DealController {
                              @RequestParam(defaultValue = "false") boolean mine, RedirectAttributes redirect) {
         try {
             service.changeTaskStatus(user, id, task, status);
-            if ("DONE".equals(status)) redirect.addFlashAttribute("taskCompleted", true);
+            if ("DONE".equals(status)) Toasts.success(redirect, "crm.task.completedToast");
         } catch (CrmRuleException error) { redirect.addFlashAttribute("error", error.code()); }
         return "redirect:/crm/deals/work?view=" + view.name() + (mine ? "&mine=true" : "");
     }
@@ -423,7 +424,7 @@ public class DealController {
                            @RequestParam(required = false) String back, RedirectAttributes redirect) {
         try {
             service.complete(user, id, task);
-            redirect.addFlashAttribute("taskCompleted", true);
+            Toasts.success(redirect, "crm.task.completedToast");
         } catch (CrmRuleException error) { redirect.addFlashAttribute("error", error.code()); }
         return redirect(id, back);
     }

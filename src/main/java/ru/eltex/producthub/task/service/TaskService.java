@@ -12,6 +12,7 @@ import java.util.stream.Stream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +34,8 @@ import ru.eltex.producthub.task.domain.TaskBoard;
 import ru.eltex.producthub.task.domain.TaskPriority;
 import ru.eltex.producthub.task.domain.TaskStatus;
 import ru.eltex.producthub.task.domain.TaskType;
+import ru.eltex.producthub.task.event.TaskAssigned;
+import ru.eltex.producthub.task.event.TaskCompleted;
 import ru.eltex.producthub.task.repo.TaskBoardRepository;
 import ru.eltex.producthub.task.repo.TaskQueryRepository;
 import ru.eltex.producthub.task.repo.TaskRepository;
@@ -55,10 +58,13 @@ public class TaskService {
     private final TaskBoardRepository boards;
     private final BoardActivity activity;
     private final BattlecardRequestService bcRequests;
+    private final ApplicationEventPublisher events;
 
     public TaskService(TaskRepository repository, TaskQueryRepository queries, UserRepository users,
                        SkuRepository skus, QuestionService questions, TaskProperties props,
-                       TaskBoardRepository boards, BoardActivity activity, BattlecardRequestService bcRequests) {
+                       TaskBoardRepository boards, BoardActivity activity, BattlecardRequestService bcRequests,
+                       ApplicationEventPublisher events) {
+        this.events = events;
         this.bcRequests = bcRequests;
         this.boards = boards;
         this.activity = activity;
@@ -148,7 +154,9 @@ public class TaskService {
         int days = spec.type() == TaskType.ANSWER_QUESTION || spec.type() == TaskType.REVIEW_EDIT
                 ? props.questionDueDays() : props.otherDueDays();
         t.setDueDate(LocalDate.now().plusDays(days));
-        return Optional.of(repository.save(t));
+        Task saved = repository.save(t);
+        events.publishEvent(new TaskAssigned(saved.getId(), saved.getTitle(), spec.assignee().getId(), null));
+        return Optional.of(saved);
     }
 
     private boolean isDuplicate(TaskSpec spec) {
@@ -231,6 +239,7 @@ public class TaskService {
             t.setRelated(RelatedType.SKU, sku.getId(), sku.getModel(), "/sku/" + sku.getModel());
         }
         Task saved = repository.save(t);
+        events.publishEvent(new TaskAssigned(saved.getId(), title, assignee.getId(), user.getId()));
         if (board != null) {
             activity.record(board.getId(), saved.getId(), user.getId(), BoardActivity.CARD_CREATED, title,
                     assignee.getFullName(), null);
@@ -314,6 +323,9 @@ public class TaskService {
         }
         TaskStatus before = t.getStatus();
         t.moveTo(status);
+        if (status == TaskStatus.DONE && before != TaskStatus.DONE) {
+            events.publishEvent(new TaskCompleted(t.getId(), t.getTitle(), t.getCreatedBy(), user.getId()));
+        }
         if (t.getBoard() != null && before != status) {
             var cols = t.getBoard().getColumns();
             activity.record(t.getBoard().getId(), t.getId(), user.getId(), BoardActivity.CARD_MOVED, t.getTitle(),
@@ -441,6 +453,9 @@ public class TaskService {
                 () -> new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST));
         boolean changed = !t.getAssignee().getId().equals(assignee.getId());
         t.setAssignee(assignee);
+        if (changed) {
+            events.publishEvent(new TaskAssigned(t.getId(), t.getTitle(), assignee.getId(), user.getId()));
+        }
         if (t.getBoard() != null && changed) {
             activity.record(t.getBoard().getId(), t.getId(), user.getId(), BoardActivity.CARD_ASSIGNED, t.getTitle(),
                     assignee.getFullName(), null);

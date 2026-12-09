@@ -9,6 +9,7 @@
     </p>
     <div class="page-head">
         <div><p class="muted small" th:text="${d.number()}"></p><h1 th:text="${d.name}"></h1></div>
+        <form th:replace="~{notifications/follow :: button('CRM_DEAL', ${d.id})}"></form>
         <a class="btn" th:if="${canManage}" th:href="@{/crm/deals/{id}/edit(id=${d.id},back=${dealBack})}" th:text="#{common.edit}"></a>
     </div>
     <form class="filters crm-flag-form" method="post" th:if="${lead}" th:action="@{/crm/deals/{id}/flag(id=${d.id})}">
@@ -260,8 +261,6 @@
         </dl>
     </details>
     <script th:src="@{/js/crm-deal-stage.js}" defer></script>
-<div class="crm-toast" role="status" th:if="${taskCompleted}" th:text="#{crm.task.completedToast}"></div>
-<script th:src="@{/js/crm-task-toast.js}" defer></script>
 </main>
 </body>
 </html>

@@ -16,6 +16,7 @@ public class WebConfig implements org.springframework.web.servlet.config.annotat
     @Override
     public void addInterceptors(org.springframework.web.servlet.config.annotation.InterceptorRegistry registry) {
         registry.addInterceptor(new PageContextInterceptor());
+        registry.addInterceptor(new ToastInterceptor(messageSource()));
     }
 
 

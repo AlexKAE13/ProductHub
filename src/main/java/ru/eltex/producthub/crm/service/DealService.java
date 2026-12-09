@@ -14,6 +14,7 @@ import java.util.Objects;
 import java.util.function.Supplier;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -46,6 +47,8 @@ import ru.eltex.producthub.crm.domain.DealForms.Filter;
 import ru.eltex.producthub.crm.domain.DealForms.PartyForm;
 import ru.eltex.producthub.crm.domain.DealForms.ProposalForm;
 import ru.eltex.producthub.crm.domain.DealForms.TaskForm;
+import ru.eltex.producthub.crm.event.DealChanged;
+import ru.eltex.producthub.crm.event.DealTaskAssigned;
 import ru.eltex.producthub.crm.repo.CrmRepository;
 import ru.eltex.producthub.crm.repo.DealRepository;
 import ru.eltex.producthub.crm.repo.PipelineRepository;
@@ -65,9 +68,11 @@ public class DealService {
     private final DealRepository deals;
     private final PipelineRepository pipelines;
     private final ZoneId zone;
+    private final ApplicationEventPublisher publisher;
 
     public DealService(CrmAccess access, CrmRepository companies, DealRepository deals, PipelineRepository pipelines,
-                       @Value("${producthub.crm.zone:Asia/Novosibirsk}") String zone) {
+                       @Value("${producthub.crm.zone:Asia/Novosibirsk}") String zone, ApplicationEventPublisher publisher) {
+        this.publisher = publisher;
         this.access = access;
         this.companies = companies;
         this.deals = deals;
@@ -247,6 +252,7 @@ public class DealService {
         if (rule != null && !rule.taskTitle().isBlank()) {
             long assignee = rule.taskAssignee() == RuleAssignee.AUTHOR ? user.getId() : d.ownerId();
             long task = deals.addTask(id, assignee, rule.taskTitle(), "", workingDays(today(), rule.taskDays()));
+            publisher.publishEvent(new DealTaskAssigned(id, task, rule.taskTitle(), assignee, user.getId()));
             if (d.nextTaskId() == null) {
                 deals.next(id, task);
             }
@@ -322,6 +328,7 @@ public class DealService {
             throw new CrmRuleException("crm.deal.error.assignee");
         }
         long task = deals.addTask(id, f.assignee(), clean(f.title()), clean(f.description()), f.dueOn(), "BEFORE".equals(f.dueMode()) ? "BEFORE" : "ON_DAY");
+        publisher.publishEvent(new DealTaskAssigned(id, task, clean(f.title()), f.assignee(), user.getId()));
         event(user, id, EventKind.TASK, null, f.title(), "", "");
         if (Boolean.TRUE.equals(f.next())) {
             deals.next(id, task);
@@ -565,6 +572,7 @@ public class DealService {
 
     private void event(HubUserDetails user, long deal, EventKind kind, LocalDate day, String details, String before, String after) {
         deals.event(deal, kind, user.getUsername(), day, details, before, after);
+        publisher.publishEvent(new DealChanged(deal, kind, user.getId(), details, before, after));
     }
 
     private static String location(Deal d) {
