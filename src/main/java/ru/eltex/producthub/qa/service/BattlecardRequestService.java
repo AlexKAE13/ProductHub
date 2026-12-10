@@ -134,8 +134,11 @@ public class BattlecardRequestService {
     /** Задачу по заявке закрыли на доске: заявка считается выполненной. */
     @Transactional
     public void completeFromTask(Long id, HubUserDetails user) {
-        repository.findDetailed(id).filter(r -> r.getStatus().isOpen()).ifPresent(r ->
-                r.resolve(BattlecardRequestStatus.DONE, null, users.findById(user.getId()).orElseThrow()));
+        repository.findDetailed(id).filter(r -> r.getStatus().isOpen()).ifPresent(r -> {
+            r.resolve(BattlecardRequestStatus.DONE, null, users.findById(user.getId()).orElseThrow());
+            // Автор заявки получает то же уведомление, что и при выполнении на карточке (повторно не придет: заявка уже закрыта)
+            events.publishEvent(new BattlecardRequestResolved(r.getId()));
+        });
     }
 
     /** Задачу по заявке взяли в работу на доске. */

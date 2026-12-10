@@ -64,6 +64,8 @@ class BattlecardRequestTest {
     @Autowired
     MockMvc mvc;
     @Autowired
+    ru.eltex.producthub.notify.service.NotificationService notifications;
+    @Autowired
     EntityManagerFactory emf;
 
     HubUserDetails product;
@@ -139,6 +141,23 @@ class BattlecardRequestTest {
         service.resolve(r.getId(), false, "Есть общий battle card", product);
         assertEquals(BattlecardRequestStatus.REJECTED, service.get(r.getId()).getStatus());
         assertTrue(taskRepository.findOpenByRelated(RelatedType.BC_REQUEST, r.getId()).isEmpty());
+    }
+
+    @Test
+    void doneOnBoardNotifiesRequestAuthorOnceAndOwnActionDoesNot() {
+        HubUserDetails admin = users.loadUserByUsername("admin");
+        long before = notifications.unreadCount(sales);
+        BattlecardRequest r = service.create(skuId, "Juniper " + unique(), null, null, sales);
+        tasks.move(openTask(r.getId()).getId(), TaskStatus.DONE, admin);
+        assertEquals(before + 1, notifications.unreadCount(sales), "автор заявки получил уведомление");
+        // повторный перевод и ответ на карточке дублей не дают
+        assertThrows(FormValidationException.class, () -> service.resolve(r.getId(), true, null, product));
+        assertEquals(before + 1, notifications.unreadCount(sales));
+        // свое действие не уведомляет
+        long adminBefore = notifications.unreadCount(admin);
+        BattlecardRequest own = service.create(skuId, "Aruba " + unique(), null, null, admin);
+        tasks.move(openTask(own.getId()).getId(), TaskStatus.DONE, admin);
+        assertEquals(adminBefore, notifications.unreadCount(admin));
     }
 
     @Test
