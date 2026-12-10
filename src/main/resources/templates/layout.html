@@ -86,9 +86,11 @@
 <!-- Строка поиска в шапке: результаты приходят по мере ввода (HTMX), от двух символов -->
 <div class="hub-search" th:fragment="search-box" sec:authorize="isAuthenticated()" th:attr="data-l-recent=#{search.recent},data-l-clear=#{search.recent.clear}">
     <form th:action="@{/search}" method="get" role="search">
+        <svg class="hub-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
         <input type="search" name="q" class="hub-search-input" autocomplete="off" th:placeholder="#{search.placeholder}"
                th:aria-label="#{search.placeholder}"
                hx-get="/search/suggest" hx-trigger="input changed delay:150ms, search" hx-target="next .hub-search-drop" hx-swap="innerHTML">
+        <kbd aria-hidden="true">/</kbd>
         <div class="hub-search-drop" hidden></div>
     </form>
 </div>

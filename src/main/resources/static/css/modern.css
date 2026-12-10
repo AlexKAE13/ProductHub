@@ -541,13 +541,11 @@ td.owners.has-avatars .avatars { display: inline-flex; }
 td.owners.has-avatars > .owners-text { display: none; }
 
 /* Поиск в шапке: значок, подсказка "/" и название раздела */
-.hub-search-input { padding-left: 38px; padding-right: 36px; background-repeat: no-repeat; background-position: 13px center; background-size: 16px;
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='M20 20l-3.5-3.5'/></svg>"); }
 .hub-search { position: relative; }
-.hub-search kbd { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font: 12px -apple-system, sans-serif; color: var(--text-3); border: 1px solid var(--hair-strong);
+.hub-search kbd { color: var(--text-3); border: 1px solid var(--hair-strong);
     border-radius: 6px; padding: 0 6px; pointer-events: none; }
 .hub-search:focus-within kbd { opacity: 0; }
-.searchbar { align-items: center; gap: 12px; }
+.searchbar { align-items: center; }
 .searchbar .crumb { margin-left: auto; color: var(--text-2); font-size: 13px; }
 
 /* Поля и списки: капсулы со стрелкой, как в макете */
@@ -920,10 +918,6 @@ html[data-theme="dark"] .tone-grey { --col-c: #8793a1; }
 @media (max-width: 700px) { .home-card { padding: 14px 16px 4px; border-radius: 16px; } }
 
 /* ---------- Поиск по центру страницы, на главной шире ---------- */
-.searchbar { justify-content: center; }
-.searchbar .hub-search { flex: 0 1 560px; }
-body[data-route="/"] .searchbar .hub-search { flex-basis: 860px; }
-.searchbar .hub-search-drop { left: 0; right: 0; width: auto; max-width: none; }
 
 /* ---------- Главная: фото на всю ширину блока ---------- */
 .home-hero { max-width: none; width: 100%; margin: 0; }
@@ -959,11 +953,8 @@ html[data-theme="dark"] .prio-flag.prio-LOW { color: #5b97ee; } html[data-theme=
 }
 .crm-content :is(input, select, textarea) { box-shadow: none; }
 .crm-content .crm-table-scroll .table { background: var(--crm-surface); box-shadow: none; }
-/* Компактная кнопка поиска не наследует позиционирование подсказки поля. */
-.hub-search .hub-search-toggle kbd { position: static; transform: none; border: 0; background: none; }
-.searchbar .hub-search.is-compact { flex: 0 0 auto; }
-.searchbar .hub-search.is-compact.is-open { flex: 0 1 600px; }
-.hub-search.is-compact.is-open .hub-search-input { height: 46px; border-radius: 23px; font-size: 16px; transition: height 0.3s var(--ease-menu), border-radius 0.3s var(--ease-menu), box-shadow 0.3s ease; box-shadow: var(--shadow); }
+/* Поле поиска не меняет высоту при раскрытии, только ширину (см. app.css). */
+.hub-search:focus-within .hub-search-input { box-shadow: var(--shadow); transition: box-shadow 0.22s ease; }
 .list-filter-panel { background: #fff; }
 html[data-theme="dark"] .list-filter-panel { background: #25272c; }
 .task-card .task-archive-button { border: 0; background: transparent; box-shadow: none; }

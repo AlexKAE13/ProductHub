@@ -6,27 +6,8 @@
     }
     var input = box.querySelector('.hub-search-input');
     var drop = box.querySelector('.hub-search-drop');
-    var compact = !!document.querySelector('main input[type=search]');
-    var toggle;
-    function openSearch() {
-        if (compact) { box.classList.add('is-open'); toggle.setAttribute('aria-expanded', 'true'); }
-        input.focus();
-    }
-    function closeSearch() {
-        if (!compact) { return; }
-        box.classList.remove('is-open'); toggle.setAttribute('aria-expanded', 'false'); drop.hidden = true;
-    }
-    if (compact) {
-        box.classList.add('is-compact');
-        toggle = document.createElement('button');
-        toggle.type = 'button'; toggle.className = 'hub-search-toggle';
-        toggle.setAttribute('aria-expanded', 'false');
-        toggle.setAttribute('aria-label', input.getAttribute('aria-label'));
-        toggle.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m16.5 16.5 4 4"></path></svg><span></span><kbd>/</kbd>';
-        toggle.querySelector('span').textContent = input.getAttribute('aria-label');
-        box.insertBefore(toggle, box.firstChild);
-        toggle.addEventListener('click', function () { if (box.classList.contains('is-open')) { closeSearch(); } else { openSearch(); } });
-    }
+    function openSearch() { input.focus(); }
+    function closeSearch() { drop.hidden = true; }
 
     // ---- Недавно открытое из поиска: последние 5 переходов, хранятся в браузере пользователя ----
     var KEY = 'hub.recentSearch';
@@ -144,7 +125,7 @@
         }
         if (e.key === 'Escape') {
             drop.hidden = true;
-            if (compact) { closeSearch(); toggle.focus(); } else { input.focus(); }
+            input.focus();
         } else if (e.key === 'ArrowDown' && hits.length) {
             e.preventDefault();
             hits[Math.min(at + 1, hits.length - 1)].focus();
