@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Рамка виджета на сетке: заголовок, инструменты настройки и тело, которое догружается отдельно -->
+<article th:fragment="shell(id, size, owner)" class="dash-w block" th:classappend="'size-' + ${size}"
+         th:attr="data-id=${id},data-size=${size}" th:aria-labelledby="'dash-t-' + ${id}">
+    <header class="dash-w-head">
+        <span class="dash-handle" th:title="#{dashboard.drag}" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
+        </span>
+        <h2 th:id="'dash-t-' + ${id}" th:text="#{'dashboard.w.' + ${id}}">Виджет</h2>
+        <div class="dash-w-tools">
+            <div th:replace="~{components/segmented-switch :: group(#{dashboard.size}, false, ~{dashboard/widget :: sizeOptions(${id}, ${size.name()})})}">
+                <th:block th:fragment="sizeOptions(wid, wsize)">
+                    <th:block th:replace="~{components/segmented-switch :: option(${'size-' + wid}, 'S', ${wsize == 'S'}, #{dashboard.size.S})}"></th:block>
+                    <th:block th:replace="~{components/segmented-switch :: option(${'size-' + wid}, 'M', ${wsize == 'M'}, #{dashboard.size.M})}"></th:block>
+                    <th:block th:replace="~{components/segmented-switch :: option(${'size-' + wid}, 'L', ${wsize == 'L'}, #{dashboard.size.L})}"></th:block>
+                </th:block>
+            </div>
+            <button type="button" class="hub-icon-button dash-hide" th:title="#{dashboard.hide}" th:aria-label="#{dashboard.hide} + ': ' + #{'dashboard.w.' + ${id}}">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+            </button>
+        </div>
+    </header>
+    <div class="dash-w-body" aria-live="polite"
+         th:attr="hx-get=@{/dashboard/widgets/{id}(id=${id},owner=${owner})}" hx-trigger="load" hx-swap="innerHTML">
+        <span class="sk l" style="width:40%"></span><span class="sk l" style="width:75%"></span><span class="sk l" style="width:60%"></span>
+    </div>
+</article>
+
+<!-- Содержимое виджета, отдается отдельным запросом -->
+<th:block th:fragment="widgetBody">
+    <th:block th:switch="${w.kind().name()}">
+
+        <div th:case="'DENIED'" class="muted dash-empty" th:text="#{dashboard.denied}">Нет доступа</div>
+
+        <div th:case="'KPI'" class="dash-kpi" th:with="k=${w.kpi()}">
+            <a th:if="${k.url() != null}" class="dash-kpi-v" th:classappend="${k.level() != ''} ? 'lvl-' + ${k.level()}"
+               th:href="@{${k.url()}}" th:text="${k.value()}">5</a>
+            <span th:if="${k.url() == null}" class="dash-kpi-v" th:classappend="${k.level() != ''} ? 'lvl-' + ${k.level()}"
+                  th:text="${k.value()}">5</span>
+            <div class="muted small" th:text="${k.sub()}">подпись</div>
+            <ul class="dash-rows" th:unless="${w.rows().isEmpty()}">
+                <th:block th:each="r : ${w.rows()}"><li th:replace="~{:: row(${r})}"></li></th:block>
+            </ul>
+        </div>
+
+        <div th:case="'LIST'">
+            <ul class="dash-rows" th:unless="${w.rows().isEmpty()}">
+                <th:block th:each="r : ${w.rows()}"><li th:replace="~{:: row(${r})}"></li></th:block>
+            </ul>
+            <p th:if="${w.rows().isEmpty()}" class="muted dash-empty" th:text="${w.empty()}">Пусто</p>
+        </div>
+
+        <div th:case="'BARS'">
+            <ul class="dash-bars" th:unless="${w.rows().isEmpty()}">
+                <li th:each="r : ${w.rows()}">
+                    <div class="dash-bar-l">
+                        <a th:if="${r.url() != null}" th:href="@{${r.url()}}" th:text="${r.title()}">Этап</a>
+                        <span th:if="${r.url() == null}" th:text="${r.title()}">Этап</span>
+                        <span class="muted small" th:if="${r.sub() != null and r.sub() != ''}" th:text="${r.sub()}"></span>
+                    </div>
+                    <span class="dash-bar-n" th:text="${r.right()}">3</span>
+                    <span class="dash-bar"><i th:classappend="${r.level() != ''} ? 'lvl-' + ${r.level()}" th:style="'width:' + ${r.pct()} + '%'"></i></span>
+                </li>
+            </ul>
+            <p th:if="${w.rows().isEmpty()}" class="muted dash-empty" th:text="${w.empty()}">Пусто</p>
+        </div>
+
+        <div th:case="'NUMS'" class="dash-nums">
+            <div th:each="c : ${w.cells()}" class="dash-num">
+                <a th:if="${c.url() != null}" th:href="@{${c.url()}}" class="v" th:classappend="${c.level() != ''} ? 'lvl-' + ${c.level()}" th:text="${c.value()}">9</a>
+                <span th:if="${c.url() == null}" class="v" th:classappend="${c.level() != ''} ? 'lvl-' + ${c.level()}" th:text="${c.value()}">9</span>
+                <span class="muted small" th:text="${c.label()}">отправлено</span>
+            </div>
+        </div>
+
+        <div th:case="'TABLE'" class="dash-table-wrap">
+            <table class="table dense dash-table" th:unless="${w.table().rows().isEmpty()}">
+                <thead><tr><th th:each="h, s : ${w.table().head()}" th:classappend="${!s.first} ? 'num'" th:text="${h}">Менеджер</th></tr></thead>
+                <tbody>
+                <tr th:each="row : ${w.table().rows()}">
+                    <td th:each="c, s : ${row}" th:classappend="${!s.first} ? 'num'">
+                        <a th:if="${c.url() != null}" th:href="@{${c.url()}}" th:classappend="${c.level() != ''} ? 'lvl-' + ${c.level()}" th:text="${c.value()}">x</a>
+                        <span th:if="${c.url() == null}" th:classappend="${c.level() != ''} ? 'lvl-' + ${c.level()}" th:text="${c.value()}">x</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+            <p th:if="${w.table().rows().isEmpty()}" class="muted dash-empty" th:text="${w.empty()}">Пусто</p>
+        </div>
+
+        <div th:case="'TIPS'">
+            <ul class="dash-tips" th:unless="${w.tips().isEmpty()}">
+                <li th:each="t : ${w.tips()}" class="dash-tip" th:classappend="'lvl-' + ${t.level()}">
+                    <span class="dash-tip-lvl" th:text="#{'dashboard.tip.level.' + ${t.level()}}">Срочно</span>
+                    <span class="dash-tip-text" th:text="${t.text()}">Текст</span>
+                    <a class="btn" th:href="@{${t.url()}}" th:text="${t.action()}">Открыть</a>
+                    <button type="button" class="link-btn" th:text="#{dashboard.tip.hide}"
+                            th:attr="hx-post=@{/dashboard/tips/{k}/hide(k=${t.key()})}" hx-target="closest li" hx-swap="outerHTML">Скрыть</button>
+                </li>
+            </ul>
+            <p th:if="${w.tips().isEmpty()}" class="muted dash-empty" th:text="${w.empty()}">Все спокойно</p>
+        </div>
+
+        <ul th:case="'LINKS'" class="dash-links">
+            <li th:each="l : ${w.links()}"><a th:href="@{${l.url()}}" th:text="${l.label()}">Создать сделку</a></li>
+        </ul>
+    </th:block>
+    <p class="dash-more" th:if="${w.moreUrl() != null}"><a th:href="@{${w.moreUrl()}}" th:text="#{dashboard.more}">Все</a></p>
+</th:block>
+
+<li th:fragment="row(r)" class="dash-row" th:classappend="${r.level() != ''} ? 'lvl-' + ${r.level()}">
+    <span class="dash-row-t">
+        <a th:if="${r.url() != null}" th:href="@{${r.url()}}" th:text="${r.title()}">Запись</a>
+        <span th:if="${r.url() == null}" th:text="${r.title()}">Запись</span>
+        <span class="muted small" th:if="${r.sub() != null and r.sub() != ''}" th:text="${r.sub()}">пояснение</span>
+    </span>
+    <span class="dash-row-r" th:if="${r.right() != null and r.right() != ''}" th:text="${r.right()}">Сегодня</span>
+</li>
+
+</body>
+</html>
