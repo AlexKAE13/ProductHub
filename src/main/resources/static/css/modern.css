@@ -990,6 +990,19 @@ html[data-theme="dark"] .crm-content :is(input, textarea)::placeholder {
 .layout-side.sidebar-active .app { padding-left: 106px; }
 .layout-side.sidebar-active.sidebar-peek .sidebar { box-shadow: var(--shadow), 0 24px 60px rgba(16, 24, 40, 0.25); }
 @media (max-width: 1100px) { .layout-side.sidebar-active .app { padding-left: 98px; } }
+/* Анимация "мягко" (см. app.css): иконки стоят на месте, меняется только ширина, подписи проявляются по очереди */
+.layout-side.sidebar-active .sidebar { width: 236px; padding: 14px 8px 10px; transition: width 0.26s cubic-bezier(.4, 0, .6, 1), box-shadow 0.26s ease; }
+.layout-side.sidebar-active.sidebar-collapsed .sidebar { width: 74px; }
+.layout-side.sidebar-active.sidebar-peek .sidebar { transition: width 0.42s cubic-bezier(.32, .72, 0, 1), box-shadow 0.42s ease; }
+.layout-side.sidebar-active .sidebar-head { justify-content: flex-start; padding: 4px 0 14px 14px; transition: none; }
+.layout-side.sidebar-active .sidebar .menu a { justify-content: flex-start; padding: 0 10px 0 20px; }
+.layout-side.sidebar-active .sidebar .menu .label, .layout-side.sidebar-active .sidebar .brand-text,
+.layout-side.sidebar-active.sidebar-collapsed .sidebar .menu .label, .layout-side.sidebar-active.sidebar-collapsed .sidebar .brand-text { max-width: 160px; }
+/* заголовки групп в свернутом меню держат место (иконки не прыгают по высоте) и проявляются вместе с подписями */
+.layout-side.sidebar-active .sidebar .nav-label { max-height: 40px; padding: 12px 10px 4px 14px; white-space: nowrap; opacity: 1; transition: opacity 0.3s ease 0.1s; }
+.layout-side.sidebar-active.sidebar-collapsed .sidebar .nav-label { max-height: 40px; padding: 12px 10px 4px 14px; opacity: 0; transition: opacity 0.1s ease; }
+@media (prefers-reduced-motion: reduce) { .layout-side.sidebar-active .sidebar .nav-label { transition: none !important; } }
+.layout-side.sidebar-active .sidebar .badge { position: absolute; left: 34px; right: auto; top: 4px; margin: 0; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; }
 /* Уведомления и тосты: стекло и темная тема (базовые правила в app.css) */
 .notif-bell { color: var(--text-2); border-radius: var(--r-sm); }
 .notif-bell:hover, .notif-bell[aria-expanded="true"] { background: var(--hover); color: var(--text); }

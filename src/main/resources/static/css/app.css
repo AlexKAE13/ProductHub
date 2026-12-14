@@ -737,6 +737,8 @@ details > summary { cursor: pointer; }
 .range-row label { display: flex; align-items: center; gap: 12px; color: var(--muted); }
 .range-row label > span:first-child { width: 90px; }
 .range-row output { min-width: 36px; text-align: right; }
+.range-row .range-default { align-self: center; font-size: 13px; }
+.range-row .range-default[disabled] { opacity: 0.45; cursor: default; text-decoration: none; }
 
 /* Кнопка "Сохранить" рядом со строкой настроек, где были изменения */
 .save-float { position: absolute; z-index: 5; box-shadow: 0 4px 14px rgba(20, 30, 40, 0.18); }
@@ -1378,7 +1380,26 @@ td .inline .link-btn.danger { margin-left: 12px; }
 .layout-side.sidebar-active .sidebar { position: fixed; left: 0; top: 0; z-index: 60; transition: width 0.22s ease; }
 .layout-side.sidebar-active .app { padding-left: 60px; }
 .sidebar-active.sidebar-peek .sidebar { box-shadow: 4px 0 16px rgba(0, 0, 0, 0.12); }
-.sidebar-instant .sidebar, .sidebar-instant .sidebar *, .sidebar-instant .app { transition: none !important; }
+/* Анимация "мягко": раскладка внутри меню не меняется, двигается только ширина панели, подписи проявляются по очереди сверху вниз.
+   Раскрытие 0.42 с, сворачивание 0.26 с; задержки наведения - в layout.js. */
+.layout-side.sidebar-active .sidebar { width: 232px; padding: 12px 8px; overflow-x: hidden; transition: width 0.26s cubic-bezier(.4, 0, .6, 1), box-shadow 0.26s ease; }
+.layout-side.sidebar-active.sidebar-collapsed .sidebar { width: 60px; }
+.layout-side.sidebar-active.sidebar-peek .sidebar { transition: width 0.42s cubic-bezier(.32, .72, 0, 1), box-shadow 0.42s ease; }
+.layout-side.sidebar-active .sidebar-head { justify-content: flex-start; padding: 4px 0 14px 7px; }
+.layout-side.sidebar-active .brand-mark { display: inline-flex; flex: none; }
+.layout-side.sidebar-active .sidebar .menu a { justify-content: flex-start; padding: 0 10px 0 13px; }
+.layout-side.sidebar-active .sidebar .menu .label, .layout-side.sidebar-active .sidebar .brand-text { display: inline; white-space: nowrap; opacity: 1; transform: none;
+    transition: opacity 0.3s ease calc(60ms + var(--i, 0) * 18ms), transform 0.3s cubic-bezier(.2, .8, .2, 1) calc(60ms + var(--i, 0) * 18ms); }
+.layout-side.sidebar-active.sidebar-collapsed .sidebar .menu .label, .layout-side.sidebar-active.sidebar-collapsed .sidebar .brand-text { display: inline; opacity: 0; transform: translateX(-8px);
+    transition: opacity 0.1s ease, transform 0.1s ease; }
+.layout-side.sidebar-active.sidebar-peek .sidebar-foot { animation: sidebarFootIn 0.3s ease 0.15s both; }
+@keyframes sidebarFootIn { from { opacity: 0; } to { opacity: 1; } }
+.layout-side.sidebar-active .sidebar .badge { position: absolute; left: 24px; top: 2px; margin: 0; }
+@media (prefers-reduced-motion: reduce) {
+    .layout-side.sidebar-active .sidebar, .layout-side.sidebar-active .sidebar .menu .label, .layout-side.sidebar-active .sidebar .brand-text { transition: none !important; }
+    .layout-side.sidebar-active.sidebar-peek .sidebar-foot { animation: none; }
+}
+.sidebar-instant .sidebar, .sidebar-instant .sidebar *, .sidebar-instant .app { transition: none !important; animation: none !important; }
 
 /* Список подсказок появляется мягко; ширина формы анимируется в блоке Поиск выше. */
 .hub-search-drop:not([hidden]) { animation: hubSearchDrop 0.26s cubic-bezier(.22, 1, .36, 1) both; transform-origin: top center; }

@@ -54,4 +54,18 @@
     window.addEventListener('resize', function () { if (!button.hidden && lastRow) { place(lastRow); } });
     window.addEventListener('scroll', function () { if (!button.hidden && button.classList.contains('save-fixed') && lastRow) { place(lastRow); } }, {passive: true});
     button.addEventListener('click', function () { form.requestSubmit ? form.requestSubmit() : form.submit(); });
+
+    // "По умолчанию" рядом с ползунком: ставит значение по умолчанию, предпросмотр и кнопка "Сохранить" срабатывают как при перетаскивании
+    form.querySelectorAll('.range-default').forEach(function (b) {
+        var input = form.querySelector('input[name="' + b.dataset.for + '"]');
+        if (!input) { return; }
+        function sync() { b.disabled = input.value === b.value; }
+        input.addEventListener('input', sync);
+        sync();
+        b.addEventListener('click', function () {
+            input.value = b.value;
+            input.dispatchEvent(new Event('input', {bubbles: true}));
+            input.dispatchEvent(new Event('change', {bubbles: true}));
+        });
+    });
 })();
