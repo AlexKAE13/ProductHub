@@ -62,6 +62,27 @@ public class DashboardCrmQueries {
     public record PersonCount(long userId, String name, long n) {
     }
 
+    public record Biggest(long id, String name, String companyName, String currency, BigDecimal amount) {
+    }
+
+    public record Waiting(long dealId, String dealName, String edition, LocalDate sentOn) {
+    }
+
+    /** Самые крупные открытые сделки. */
+    public List<Biggest> biggestOpen(Scope scope, int limit) {
+        return db.sql("select d.id, d.name, c.name company_name, d.currency, d.amount" + SOURCE + VISIBLE
+                        + " and d.state = 'ACTIVE' and d.amount is not null order by d.amount desc, d.id limit " + limit)
+                .params(args(scope)).query(Biggest.class).list();
+    }
+
+    /** КП без подтверждения: сначала самые старые. */
+    public List<Waiting> waitingProposals(Scope scope, int limit) {
+        return db.sql("select d.id deal_id, d.name deal_name, pr.edition, pr.sent_on" + SOURCE
+                        + " join crm_deal_proposal pr on pr.deal_id = d.id " + VISIBLE
+                        + " and d.state <> 'CLOSED' and pr.confirmed_on is null order by pr.sent_on, pr.id limit " + limit)
+                .params(args(scope)).query(Waiting.class).list();
+    }
+
     public record Proposals(long sent, long confirmed, long waiting, long waitingLong) {
     }
 

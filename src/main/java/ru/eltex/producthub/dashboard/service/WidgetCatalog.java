@@ -20,7 +20,7 @@ import ru.eltex.producthub.security.Role;
 @Component
 public class WidgetCatalog {
 
-    /** Размер на сетке из 12 колонок: S - четверть, M - половина, L - вся ширина. */
+    /** Размер на сетке: S - одна клетка, M - две клетки в ширину, L - квадрат 2 x 2 (по высоте как две S). */
     public enum Size { S, M, L }
 
     /** Группа в панели "Добавить виджет". */
@@ -52,14 +52,14 @@ public class WidgetCatalog {
     }
 
     private static final List<Def> ALL = List.of(
-            new Def("tips", Group.TIPS, Size.L, Access.TIPS),
+            new Def("tips", Group.TIPS, Size.M, Access.TIPS),
             // продажи
             new Def("deals-open", Group.SALES, Size.S, Access.CRM),
             new Def("deal-tasks-overdue", Group.SALES, Size.S, Access.CRM),
             new Def("deals-no-next", Group.SALES, Size.S, Access.CRM),
             new Def("deals-stalled", Group.SALES, Size.S, Access.CRM),
             new Def("deal-tasks-week", Group.SALES, Size.M, Access.CRM),
-            new Def("deals-funnel", Group.SALES, Size.M, Access.CRM),
+            new Def("deals-funnel", Group.SALES, Size.L, Access.CRM),
             new Def("deals-flagged", Group.SALES, Size.M, Access.CRM),
             new Def("deals-resume", Group.SALES, Size.S, Access.CRM),
             new Def("deals-registration", Group.SALES, Size.S, Access.CRM),
@@ -73,7 +73,7 @@ public class WidgetCatalog {
             new Def("questions-open", Group.PRODUCT, Size.S, Access.CATALOG),
             new Def("weakest", Group.PRODUCT, Size.M, Access.CATALOG),
             new Def("review-soon", Group.PRODUCT, Size.S, Access.CATALOG),
-            new Def("lifecycle", Group.PRODUCT, Size.S, Access.CATALOG),
+            new Def("lifecycle", Group.PRODUCT, Size.M, Access.CATALOG),
             new Def("languages", Group.PRODUCT, Size.S, Access.CATALOG),
             new Def("battlecards-to-me", Group.PRODUCT, Size.S, Access.OWNER),
             new Def("kb-by-owner", Group.PRODUCT, Size.L, Access.CATALOG_ALL),

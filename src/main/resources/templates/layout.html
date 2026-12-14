@@ -39,6 +39,11 @@
 </head>
 <body th:class="${@currentSettings.get().bodyClasses()}" th:attr="data-view=${pageView},data-route=${pageRoute}">
 <script>(function () { var b = document.body; if (b.classList.contains('layout-side') && window.innerWidth < 1100 && !b.classList.contains('sidebar-collapsed')) { b.classList.add('sidebar-collapsed'); b.dataset.autoCollapsed = '1'; } })();</script>
+<script>(function () { /* активный сайдбар: если переход сделан из раскрытого меню, сразу показать его раскрытым, без мигания */
+    var b = document.body, t = 0;
+    try { t = +sessionStorage.getItem('hub.sidebarPeek') || 0; sessionStorage.removeItem('hub.sidebarPeek'); } catch (e) { }
+    if (b.classList.contains('sidebar-active') && t && Date.now() - t < 15000) { b.classList.add('sidebar-peek', 'sidebar-instant'); b.classList.remove('sidebar-collapsed'); b.dataset.peekRestored = '1'; }
+})();</script>
 <div id="bg" th:if="${look.modern}" aria-hidden="true"><div class="layer"></div><div class="tint"></div><div class="grain"></div></div>
 
 <!-- Определения фрагментов (на странице не выводятся) -->

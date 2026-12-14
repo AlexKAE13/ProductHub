@@ -990,11 +990,26 @@ html[data-theme="dark"] .crm-content :is(input, textarea)::placeholder {
 .layout-side.sidebar-active .app { padding-left: 106px; }
 .layout-side.sidebar-active.sidebar-peek .sidebar { box-shadow: var(--shadow), 0 24px 60px rgba(16, 24, 40, 0.25); }
 @media (max-width: 1100px) { .layout-side.sidebar-active .app { padding-left: 98px; } }
+/* Анимация "мягко" (см. app.css): иконки стоят на месте, меняется только ширина, подписи проявляются по очереди */
+.layout-side.sidebar-active .sidebar { width: 236px; padding: 14px 8px 10px; transition: width 0.26s cubic-bezier(.4, 0, .6, 1), box-shadow 0.26s ease; }
+.layout-side.sidebar-active.sidebar-collapsed .sidebar { width: 74px; }
+.layout-side.sidebar-active.sidebar-peek .sidebar { transition: width 0.42s cubic-bezier(.32, .72, 0, 1), box-shadow 0.42s ease; }
+.layout-side.sidebar-active .sidebar-head { justify-content: flex-start; padding: 4px 0 14px 14px; transition: none; }
+.layout-side.sidebar-active .sidebar .menu a { justify-content: flex-start; padding: 0 10px 0 20px; }
+.layout-side.sidebar-active .sidebar .menu .label, .layout-side.sidebar-active .sidebar .brand-text,
+.layout-side.sidebar-active.sidebar-collapsed .sidebar .menu .label, .layout-side.sidebar-active.sidebar-collapsed .sidebar .brand-text { max-width: 160px; }
+/* заголовки групп в свернутом меню держат место (иконки не прыгают по высоте) и проявляются вместе с подписями */
+.layout-side.sidebar-active .sidebar .nav-label { max-height: 40px; padding: 12px 10px 4px 14px; white-space: nowrap; opacity: 1; transition: opacity 0.3s ease 0.1s; }
+.layout-side.sidebar-active.sidebar-collapsed .sidebar .nav-label { max-height: 40px; padding: 12px 10px 4px 14px; opacity: 0; transition: opacity 0.1s ease; }
+@media (prefers-reduced-motion: reduce) { .layout-side.sidebar-active .sidebar .nav-label { transition: none !important; } }
+.layout-side.sidebar-active .sidebar .badge { position: absolute; left: 34px; right: auto; top: 4px; margin: 0; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; }
 /* Уведомления и тосты: стекло и темная тема (базовые правила в app.css) */
 .notif-bell { color: var(--text-2); border-radius: var(--r-sm); }
 .notif-bell:hover, .notif-bell[aria-expanded="true"] { background: var(--hover); color: var(--text); }
 .notif-panel { background: var(--surface); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
     border: 1px solid var(--edge); border-radius: var(--r-md); box-shadow: var(--shadow); }
+/* Панель уведомлений читается всегда: прозрачность не больше 30 %, даже если в настройках стоит больше */
+.notif-panel { background: color-mix(in srgb, var(--surface-solid) max(70%, calc(var(--glass-op, 0.9) * 100%)), transparent); }
 .notif-head { border-bottom-color: var(--hair); }
 .notif-foot { border-top-color: var(--hair); }
 .notif-item + .notif-item { border-top-color: var(--hair); }
@@ -1005,15 +1020,21 @@ html[data-theme="dark"] .crm-content :is(input, textarea)::placeholder {
 .hub-toast-text::before { color: var(--st-green); }
 .hub-toast-close:hover { background: var(--hover); }
 
-/* ---------- Дашборд из виджетов: стекло, как у блоков */
-.dash-w { padding: 14px 16px; border-radius: 18px; margin: 0; }
+/* ---------- Дашборд из виджетов: стекло, как у блоков. Размеры и сетка общие с классической темой (app.css). */
+.dash { --dash-row: 152px; }
+.dash-w { padding: 13px 16px; border-radius: 18px; margin: 0; }
 .dash-board.editing .dash-w { border-style: dashed; border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 .dash-w-head h2 { color: var(--text-2); font-size: 13px; }
+.dw-more { color: var(--text-3); top: 12px; right: 12px; }
+.dw-more:hover { background: var(--hover-gray); }
 .dash-kpi-v { font-size: 32px; font-weight: 700; letter-spacing: -0.03em; }
-.dash-row { border-top-color: var(--hair); }
-.dash-tip { border-top-color: var(--hair); }
+.size-L .dash-kpi-v { font-size: 38px; }
+.dw-sub { color: var(--text-2); }
+.dash-row, .dash-tip { border-top-color: var(--hair); }
 .dash-bar { background: var(--bar-track); }
-.dash-bar i { background: linear-gradient(90deg, var(--accent-2), var(--accent)); border-radius: 3px; }
+.dash-bar i { background: linear-gradient(90deg, var(--accent-2), var(--accent)); border-radius: 2px; }
 .dash-bar i.lvl-bad { background: var(--st-red); }
 .dash-tip-lvl { border-radius: 12px; }
 .dash-catalog { border-radius: 18px; }
+.dash-table th, .dash-table td { padding: 3px 6px; }
+.dash-table th { font-size: 11px; letter-spacing: 0.02em; }

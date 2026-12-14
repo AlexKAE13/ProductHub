@@ -36,7 +36,7 @@ public class SettingsForm {
         f.wallpaper = l.wallpaper();
         f.wallBlur = l.blur();
         f.wallDim = l.dim();
-        f.glass = l.glass();
+        f.glass = Math.min(Look.MAX_GLASS, l.glass());
         return f;
     }
 
