@@ -29,31 +29,43 @@
     </div>
 </article>
 
-<!-- Содержимое виджета, отдается отдельным запросом -->
+<!-- Содержимое виджета, отдается отдельным запросом. Разметка одна на все размеры:
+     что показывать в S, M и L, решают стили по классу size-* у рамки, поэтому смена размера мгновенная. -->
 <th:block th:fragment="widgetBody">
+    <a class="dw-more" th:if="${w.moreUrl() != null}" th:href="@{${w.moreUrl()}}" th:title="#{dashboard.more}" th:aria-label="#{dashboard.more}">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
+    </a>
     <th:block th:switch="${w.kind().name()}">
 
         <div th:case="'DENIED'" class="muted dash-empty" th:text="#{dashboard.denied}">Нет доступа</div>
 
-        <div th:case="'KPI'" class="dash-kpi" th:with="k=${w.kpi()}">
-            <a th:if="${k.url() != null}" class="dash-kpi-v" th:classappend="${k.level() != ''} ? 'lvl-' + ${k.level()}"
-               th:href="@{${k.url()}}" th:text="${k.value()}">5</a>
-            <span th:if="${k.url() == null}" class="dash-kpi-v" th:classappend="${k.level() != ''} ? 'lvl-' + ${k.level()}"
-                  th:text="${k.value()}">5</span>
-            <div class="muted small" th:text="${k.sub()}">подпись</div>
+        <div th:case="'KPI'" class="dw dw-kpi" th:with="k=${w.kpi()}">
+            <div class="dw-main">
+                <a th:if="${k.url() != null}" class="dash-kpi-v" th:classappend="${k.level() != ''} ? 'lvl-' + ${k.level()}"
+                   th:href="@{${k.url()}}" th:text="${k.value()}">5</a>
+                <span th:if="${k.url() == null}" class="dash-kpi-v" th:classappend="${k.level() != ''} ? 'lvl-' + ${k.level()}"
+                      th:text="${k.value()}">5</span>
+                <div class="dw-sub" th:text="${k.sub()}">подпись</div>
+            </div>
             <ul class="dash-rows" th:unless="${w.rows().isEmpty()}">
                 <th:block th:each="r : ${w.rows()}"><li th:replace="~{:: row(${r})}"></li></th:block>
             </ul>
         </div>
 
-        <div th:case="'LIST'">
-            <ul class="dash-rows" th:unless="${w.rows().isEmpty()}">
-                <th:block th:each="r : ${w.rows()}"><li th:replace="~{:: row(${r})}"></li></th:block>
-            </ul>
+        <div th:case="'LIST'" class="dw dw-list">
+            <th:block th:unless="${w.rows().isEmpty()}">
+                <div class="dw-main dw-s">
+                    <span class="dash-kpi-v" th:text="${w.total()}">3</span>
+                    <div class="dw-sub" th:text="${w.rows()[0].title()}">первая запись</div>
+                </div>
+                <ul class="dash-rows">
+                    <th:block th:each="r : ${w.rows()}"><li th:replace="~{:: row(${r})}"></li></th:block>
+                </ul>
+            </th:block>
             <p th:if="${w.rows().isEmpty()}" class="muted dash-empty" th:text="${w.empty()}">Пусто</p>
         </div>
 
-        <div th:case="'BARS'">
+        <div th:case="'BARS'" class="dw dw-bars">
             <ul class="dash-bars" th:unless="${w.rows().isEmpty()}">
                 <li th:each="r : ${w.rows()}">
                     <div class="dash-bar-l">
@@ -68,20 +80,25 @@
             <p th:if="${w.rows().isEmpty()}" class="muted dash-empty" th:text="${w.empty()}">Пусто</p>
         </div>
 
-        <div th:case="'NUMS'" class="dash-nums">
-            <div th:each="c : ${w.cells()}" class="dash-num">
-                <a th:if="${c.url() != null}" th:href="@{${c.url()}}" class="v" th:classappend="${c.level() != ''} ? 'lvl-' + ${c.level()}" th:text="${c.value()}">9</a>
-                <span th:if="${c.url() == null}" class="v" th:classappend="${c.level() != ''} ? 'lvl-' + ${c.level()}" th:text="${c.value()}">9</span>
-                <span class="muted small" th:text="${c.label()}">отправлено</span>
+        <div th:case="'NUMS'" class="dw dw-nums">
+            <div class="dash-nums">
+                <div th:each="c : ${w.cells()}" class="dash-num">
+                    <a th:if="${c.url() != null}" th:href="@{${c.url()}}" class="v" th:classappend="${c.level() != ''} ? 'lvl-' + ${c.level()}" th:text="${c.value()}">9</a>
+                    <span th:if="${c.url() == null}" class="v" th:classappend="${c.level() != ''} ? 'lvl-' + ${c.level()}" th:text="${c.value()}">9</span>
+                    <span class="muted small" th:text="${c.label()}">отправлено</span>
+                </div>
             </div>
+            <ul class="dash-rows" th:unless="${w.rows().isEmpty()}">
+                <th:block th:each="r : ${w.rows()}"><li th:replace="~{:: row(${r})}"></li></th:block>
+            </ul>
         </div>
 
-        <div th:case="'TABLE'" class="dash-table-wrap">
+        <div th:case="'TABLE'" class="dw dw-table">
             <table class="table dense dash-table" th:unless="${w.table().rows().isEmpty()}">
-                <thead><tr><th th:each="h, s : ${w.table().head()}" th:classappend="${!s.first} ? 'num'" th:text="${h}">Менеджер</th></tr></thead>
+                <thead><tr><th th:each="h, s : ${w.table().head()}" th:classappend="${!s.first ? 'num' : ''} + ${s.index == w.table().keyColumn() ? ' col-key' : ''}" th:text="${h}">Менеджер</th></tr></thead>
                 <tbody>
                 <tr th:each="row : ${w.table().rows()}">
-                    <td th:each="c, s : ${row}" th:classappend="${!s.first} ? 'num'">
+                    <td th:each="c, s : ${row}" th:classappend="${!s.first ? 'num' : ''} + ${s.index == w.table().keyColumn() ? ' col-key' : ''}">
                         <a th:if="${c.url() != null}" th:href="@{${c.url()}}" th:classappend="${c.level() != ''} ? 'lvl-' + ${c.level()}" th:text="${c.value()}">x</a>
                         <span th:if="${c.url() == null}" th:classappend="${c.level() != ''} ? 'lvl-' + ${c.level()}" th:text="${c.value()}">x</span>
                     </td>
@@ -91,24 +108,31 @@
             <p th:if="${w.table().rows().isEmpty()}" class="muted dash-empty" th:text="${w.empty()}">Пусто</p>
         </div>
 
-        <div th:case="'TIPS'">
-            <ul class="dash-tips" th:unless="${w.tips().isEmpty()}">
-                <li th:each="t : ${w.tips()}" class="dash-tip" th:classappend="'lvl-' + ${t.level()}">
-                    <span class="dash-tip-lvl" th:text="#{'dashboard.tip.level.' + ${t.level()}}">Срочно</span>
-                    <span class="dash-tip-text" th:text="${t.text()}">Текст</span>
-                    <a class="btn" th:href="@{${t.url()}}" th:text="${t.action()}">Открыть</a>
-                    <button type="button" class="link-btn" th:text="#{dashboard.tip.hide}"
-                            th:attr="hx-post=@{/dashboard/tips/{k}/hide(k=${t.key()})}" hx-target="closest li" hx-swap="outerHTML">Скрыть</button>
-                </li>
-            </ul>
+        <div th:case="'TIPS'" class="dw dw-tips">
+            <th:block th:unless="${w.tips().isEmpty()}">
+                <div class="dw-main dw-s" th:with="t=${w.tips()[0]}">
+                    <span class="dash-kpi-v" th:classappend="'lvl-' + ${t.level()}" th:text="${w.total()}">3</span>
+                    <a class="dw-sub" th:href="@{${t.url()}}" th:text="${t.text()}">Текст первой подсказки</a>
+                </div>
+                <ul class="dash-tips">
+                    <li th:each="t : ${w.tips()}" class="dash-tip" th:classappend="'lvl-' + ${t.level()}">
+                        <span class="dash-tip-lvl" th:text="#{'dashboard.tip.level.' + ${t.level()}}">Срочно</span>
+                        <span class="dash-tip-text" th:text="${t.text()}" th:title="${t.text()}">Текст</span>
+                        <a class="dash-tip-act" th:href="@{${t.url()}}" th:text="${t.action()}">Открыть</a>
+                        <button type="button" class="hub-icon-button dash-tip-hide" th:title="#{dashboard.tip.hide}" th:aria-label="#{dashboard.tip.hide}"
+                                th:attr="hx-post=@{/dashboard/tips/{k}/hide(k=${t.key()})}" hx-target="closest li" hx-swap="outerHTML">
+                            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+                        </button>
+                    </li>
+                </ul>
+            </th:block>
             <p th:if="${w.tips().isEmpty()}" class="muted dash-empty" th:text="${w.empty()}">Все спокойно</p>
         </div>
 
-        <ul th:case="'LINKS'" class="dash-links">
+        <ul th:case="'LINKS'" class="dw dash-links">
             <li th:each="l : ${w.links()}"><a th:href="@{${l.url()}}" th:text="${l.label()}">Создать сделку</a></li>
         </ul>
     </th:block>
-    <p class="dash-more" th:if="${w.moreUrl() != null}"><a th:href="@{${w.moreUrl()}}" th:text="#{dashboard.more}">Все</a></p>
 </th:block>
 
 <li th:fragment="row(r)" class="dash-row" th:classappend="${r.level() != ''} ? 'lvl-' + ${r.level()}">

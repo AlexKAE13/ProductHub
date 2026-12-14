@@ -89,8 +89,11 @@ class SettingsTest {
     @Test
     void glassIsNormalizedAndMapsToOpacity() {
         Look l = new Look(UiTheme.MODERN, ColorMode.LIGHT, Palette.PINE, Background.MESH, "dunes", null, 18, 0, 500).sanitized();
-        assertEquals(100, l.glass());
-        assertEquals(0.10, l.glassOpacity(), 0.001);
+        assertEquals(85, l.glass(), "прозрачность не больше 85 %");
+        assertEquals(0.23, l.glassOpacity(), 0.001);
+        // старое сохраненное значение 100 % тоже ограничивается
+        assertEquals(0.23, new Look(UiTheme.MODERN, ColorMode.LIGHT, Palette.PINE, Background.MESH, "dunes", null, 18, 0, 100)
+                .glassOpacity(), 0.001);
         assertEquals(0.95, new Look(UiTheme.MODERN, ColorMode.LIGHT, Palette.PINE, Background.MESH, "dunes", null, 18, 0, -3)
                 .sanitized().glassOpacity(), 0.001);
     }

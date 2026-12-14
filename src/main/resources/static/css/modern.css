@@ -995,6 +995,8 @@ html[data-theme="dark"] .crm-content :is(input, textarea)::placeholder {
 .notif-bell:hover, .notif-bell[aria-expanded="true"] { background: var(--hover); color: var(--text); }
 .notif-panel { background: var(--surface); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
     border: 1px solid var(--edge); border-radius: var(--r-md); box-shadow: var(--shadow); }
+/* Панель уведомлений читается всегда: прозрачность не больше 30 %, даже если в настройках стоит больше */
+.notif-panel { background: color-mix(in srgb, var(--surface-solid) max(70%, calc(var(--glass-op, 0.9) * 100%)), transparent); }
 .notif-head { border-bottom-color: var(--hair); }
 .notif-foot { border-top-color: var(--hair); }
 .notif-item + .notif-item { border-top-color: var(--hair); }
@@ -1005,15 +1007,21 @@ html[data-theme="dark"] .crm-content :is(input, textarea)::placeholder {
 .hub-toast-text::before { color: var(--st-green); }
 .hub-toast-close:hover { background: var(--hover); }
 
-/* ---------- Дашборд из виджетов: стекло, как у блоков */
-.dash-w { padding: 14px 16px; border-radius: 18px; margin: 0; }
+/* ---------- Дашборд из виджетов: стекло, как у блоков. Размеры и сетка общие с классической темой (app.css). */
+.dash { --dash-row: 152px; }
+.dash-w { padding: 13px 16px; border-radius: 18px; margin: 0; }
 .dash-board.editing .dash-w { border-style: dashed; border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 .dash-w-head h2 { color: var(--text-2); font-size: 13px; }
+.dw-more { color: var(--text-3); top: 12px; right: 12px; }
+.dw-more:hover { background: var(--hover-gray); }
 .dash-kpi-v { font-size: 32px; font-weight: 700; letter-spacing: -0.03em; }
-.dash-row { border-top-color: var(--hair); }
-.dash-tip { border-top-color: var(--hair); }
+.size-L .dash-kpi-v { font-size: 38px; }
+.dw-sub { color: var(--text-2); }
+.dash-row, .dash-tip { border-top-color: var(--hair); }
 .dash-bar { background: var(--bar-track); }
-.dash-bar i { background: linear-gradient(90deg, var(--accent-2), var(--accent)); border-radius: 3px; }
+.dash-bar i { background: linear-gradient(90deg, var(--accent-2), var(--accent)); border-radius: 2px; }
 .dash-bar i.lvl-bad { background: var(--st-red); }
 .dash-tip-lvl { border-radius: 12px; }
 .dash-catalog { border-radius: 18px; }
+.dash-table th, .dash-table td { padding: 3px 6px; }
+.dash-table th { font-size: 11px; letter-spacing: 0.02em; }

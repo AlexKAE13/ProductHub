@@ -51,7 +51,8 @@ public class WidgetService {
 
     /** Сделка "зависла", если столько дней нет движения. */
     public static final int STALL_DAYS = 14;
-    static final int LIST = 6;
+    static final int LIST = WidgetData.FETCH;
+    static final int ROWS = WidgetData.ROWS;
     private static final Locale RU = Locale.forLanguageTag("ru");
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd.MM");
 
@@ -115,12 +116,14 @@ public class WidgetService {
             case "deals-open" -> {
                 long n = crm.openCount(scope);
                 String sum = money(crm.openAmounts(scope));
+                List<Row> biggest = crm.biggestOpen(scope, ROWS).stream().map(d -> new Row(d.name(), d.companyName(),
+                        money(List.of(new Money(d.currency(), d.amount()))), "/crm/deals/" + d.id(), "", 0)).toList();
                 yield WidgetData.kpi(id, new Kpi(String.valueOf(n), sum.isEmpty() ? msg("dashboard.w.deals-open.sub")
-                        : msg("dashboard.w.deals-open.sum", sum), "/crm/deals?state=ACTIVE", ""), List.of(), null);
+                        : msg("dashboard.w.deals-open.sum", sum), "/crm/deals?state=ACTIVE&sort=AMOUNT", ""), biggest, null);
             }
             case "deal-tasks-overdue" -> {
                 long[] n = crm.overdueCount(scope, today);
-                List<Row> rows = crm.overdueTasks(scope, today, 3).stream().map(t -> taskRow(t, today)).toList();
+                List<Row> rows = crm.overdueTasks(scope, today, ROWS).stream().map(t -> taskRow(t, today)).toList();
                 String sub = n[1] > 0 ? msg("dashboard.w.deal-tasks-overdue.red", n[1]) : msg("dashboard.w.deal-tasks-overdue.sub");
                 yield WidgetData.kpi(id, new Kpi(String.valueOf(n[0]), sub, "/crm/deals/work?view=OVERDUE", n[0] > 0 ? "bad" : "ok"),
                         rows, null);
@@ -129,12 +132,12 @@ public class WidgetService {
                 long n = crm.noNextCount(scope);
                 yield WidgetData.kpi(id, new Kpi(String.valueOf(n), msg("dashboard.w.deals-no-next.sub"),
                         "/crm/deals?state=ACTIVE&noNext=true", n > 0 ? "warn" : "ok"),
-                        crm.noNext(scope, 3).stream().map(d -> dealRow(d, null, "")).toList(), null);
+                        crm.noNext(scope, ROWS).stream().map(d -> dealRow(d, null, "")).toList(), null);
             }
             case "deals-stalled" -> {
                 long n = crm.stalledCount(scope, quiet);
                 yield WidgetData.kpi(id, new Kpi(String.valueOf(n), msg("dashboard.w.deals-stalled.sub", STALL_DAYS), null,
-                        n > 0 ? "warn" : "ok"), crm.stalled(scope, quiet, 3).stream()
+                        n > 0 ? "warn" : "ok"), crm.stalled(scope, quiet, ROWS).stream()
                         .map(d -> dealRow(d, msg("dashboard.since", d.dateValue().format(DAY)), "")).toList(), null);
             }
             case "deal-tasks-week" -> WidgetData.list(id, crm.tasksBetween(scope, today, today.plusDays(7), LIST).stream()
@@ -151,12 +154,15 @@ public class WidgetService {
                     "/crm/deals?registrationThrough=" + today.plusDays(30), msg("dashboard.w.deals-registration.empty"));
             case "deals-proposals" -> {
                 var p = crm.proposals(scope, today.minusDays(STALL_DAYS));
+                List<Row> waiting = crm.waitingProposals(scope, ROWS).stream().map(w -> new Row(w.dealName(), w.edition(),
+                        day(w.sentOn(), today), "/crm/deals/" + w.dealId(), w.sentOn().isBefore(today.minusDays(STALL_DAYS)) ? "warn" : "",
+                        0)).toList();
                 yield WidgetData.nums(id, List.of(
                         new Cell(String.valueOf(p.sent()), msg("dashboard.w.deals-proposals.sent"), null, ""),
                         new Cell(String.valueOf(p.confirmed()), msg("dashboard.w.deals-proposals.confirmed"), null, ""),
                         new Cell(String.valueOf(p.waiting()), msg("dashboard.w.deals-proposals.waiting"), null, ""),
                         new Cell(String.valueOf(p.waitingLong()), msg("dashboard.w.deals-proposals.long", STALL_DAYS), null,
-                                p.waitingLong() > 0 ? "warn" : "")), "/crm/deals?state=ACTIVE");
+                                p.waitingLong() > 0 ? "warn" : "")), waiting, "/crm/deals?state=ACTIVE");
             }
             case "team-summary" -> teamSummary(id, scope, today, quiet);
             case "deal-overdue-by-person" -> {
@@ -223,8 +229,8 @@ public class WidgetService {
         });
         List<String> head = List.of(msg("dashboard.w.team-summary.manager"), msg("dashboard.w.team-summary.open"),
                 msg("dashboard.w.team-summary.amount"), msg("dashboard.w.team-summary.overdue"), msg("dashboard.w.team-summary.noNext"),
-                msg("dashboard.w.team-summary.stalled", STALL_DAYS));
-        return WidgetData.table(id, new Table(head, rows), "/crm/deals?state=ACTIVE", msg("dashboard.w.team-summary.empty"));
+                msg("dashboard.w.team-summary.stalled"));
+        return WidgetData.table(id, new Table(head, rows, 3), "/crm/deals?state=ACTIVE", msg("dashboard.w.team-summary.empty"));
     }
 
     private Row taskRow(TaskRow t, LocalDate today) {
@@ -244,15 +250,19 @@ public class WidgetService {
         return switch (id) {
             case "artifacts-stale" -> WidgetData.kpi(id, new Kpi(String.valueOf(d.staleArtifacts()), msg("dashboard.w.artifacts-stale.sub"),
                     "/artifacts?reviewDue=true" + o, d.staleArtifacts() > 0 ? "bad" : "ok"),
-                    d.staleArtifactList().stream().limit(3).map(i -> new Row(i.title(), null, date(i.sub()), i.url(), "", 0)).toList(), null);
+                    d.staleArtifactList().stream().limit(ROWS).map(i -> new Row(i.title(), null, date(i.sub()), i.url(), "", 0)).toList(), null);
             case "skus-stale" -> WidgetData.kpi(id, new Kpi(String.valueOf(d.staleSkus()), msg("dashboard.w.skus-stale.sub"),
                     "/catalog?reviewDue=true&includeEol=true" + o, d.staleSkus() > 0 ? "warn" : "ok"),
-                    d.staleSkuList().stream().limit(3).map(i -> new Row(i.title(), null, date(i.sub()), i.url(), "", 0)).toList(), null);
+                    d.staleSkuList().stream().limit(ROWS).map(i -> new Row(i.title(), null, date(i.sub()), i.url(), "", 0)).toList(), null);
             case "completeness" -> WidgetData.kpi(id, new Kpi(Math.round(d.avgCompleteness()) + "%",
-                    msg("dashboard.w.completeness.sub", d.skuTotal()), "/catalog?includeEol=true" + o, ""), List.of(), null);
+                    msg("dashboard.w.completeness.sub", d.skuTotal()), "/catalog?includeEol=true" + o, ""),
+                    d.weakestSkus().stream().limit(ROWS).map(i -> new Row(i.title(), i.sub(), i.n() + "%", i.url(),
+                            i.n() < 50 ? "bad" : i.n() < 80 ? "warn" : "", 0)).toList(), null);
             case "questions-open" -> WidgetData.kpi(id, new Kpi(String.valueOf(d.openQuestions()), d.avgAnswerHours() == null
                     ? msg("dashboard.questions.none") : msg("dashboard.w.questions-open.sub", hours(d.avgAnswerHours())),
-                    "/tasks?assignee=all&type=ANSWER_QUESTION", d.openQuestions() > 0 ? "warn" : "ok"), List.of(), null);
+                    "/tasks?assignee=all&type=ANSWER_QUESTION", d.openQuestions() > 0 ? "warn" : "ok"),
+                    kb.openQuestions(owner, ROWS).stream().map(q -> new Row(shorten(q.text()), null, q.date().format(DAY),
+                            "/tasks?type=ANSWER_QUESTION", q.date().isBefore(LocalDate.now().minusDays(2)) ? "warn" : "", 0)).toList(), null);
             case "weakest" -> WidgetData.bars(id, d.weakestSkus().stream().limit(8)
                     .map(i -> new Row(i.title(), i.sub(), i.n() + "%", i.url(), "", (int) i.n())).toList(),
                     "/catalog?sort=completeness" + o, msg("dashboard.empty"));
@@ -304,8 +314,8 @@ public class WidgetService {
                 new Cell(String.valueOf(q.staleArtifacts()), null, "/artifacts?reviewDue=true&owner=" + q.userId(),
                         q.staleArtifacts() > 0 ? "bad" : "ok"),
                 new Cell(String.valueOf(q.openQuestions()), null, null, q.openQuestions() > 0 ? "warn" : "ok"))).toList();
-        return WidgetData.table(id, new Table(List.of(msg("dashboard.owner"), "SKU", msg("dashboard.kpi.completeness"),
-                msg("dashboard.kpi.stale"), msg("dashboard.kpi.questions")), rows), null, msg("dashboard.empty"));
+        return WidgetData.table(id, new Table(List.of(msg("dashboard.owner"), "SKU", msg("dashboard.kb.completeness"),
+                msg("dashboard.kb.stale"), msg("dashboard.kb.questions")), rows, 3), null, msg("dashboard.empty"));
     }
 
     // ------------------------------------------------------------ для всех
@@ -313,7 +323,7 @@ public class WidgetService {
     private WidgetData myTasks(String id, HubUserDetails user) {
         LocalDate today = LocalDate.now();
         long[] n = kb.myTaskCounts(user.getId(), today);
-        List<Row> rows = kb.myTasks(user.getId(), LIST).stream().map(t -> new Row(t.title(), msg("taskStatus." + t.status()),
+        List<Row> rows = kb.myTasks(user.getId(), ROWS).stream().map(t -> new Row(t.title(), msg("taskStatus." + t.status()),
                 t.due() == null ? "" : day(t.due(), today), "/tasks/" + t.id(),
                 t.due() != null && t.due().isBefore(today) ? "bad" : "", 0)).toList();
         String sub = n[1] > 0 ? msg("dashboard.w.my-tasks.overdue", n[0], n[1]) : msg("dashboard.w.my-tasks.sub", n[0]);
@@ -334,8 +344,10 @@ public class WidgetService {
 
     private WidgetData unread(String id, HubUserDetails user) {
         long n = notifications.unreadCount(user);
+        List<Row> rows = notifications.latest(user).stream().limit(ROWS).map(x -> new Row(x.title(), x.summary(),
+                x.createdAt().toLocalDate().format(DAY), "/notifications/" + x.id() + "/open", x.unread() ? "info" : "", 0)).toList();
         return WidgetData.kpi(id, new Kpi(String.valueOf(n), msg("dashboard.w.notifications.sub"), "/notifications",
-                n > 0 ? "warn" : ""), List.of(), null);
+                n > 0 ? "warn" : ""), rows, "/notifications");
     }
 
     private WidgetData quick(String id, HubUserDetails user) {

@@ -30,6 +30,23 @@
     sidebar.addEventListener('mouseleave', function () { if (!sidebar.contains(document.activeElement) || !document.activeElement.matches(':focus-visible')) { close(); } });
     sidebar.addEventListener('focusin', function (e) { if (e.target.matches(':focus-visible')) { open(); } });
     sidebar.addEventListener('focusout', function (e) { if (!sidebar.contains(e.relatedTarget) && !sidebar.matches(':hover')) { close(); } });
+    // Переход по ссылке или форме из раскрытого меню: следующая страница откроется с раскрытым меню (курсор остался на месте).
+    window.addEventListener('pagehide', function () {
+        if (body.classList.contains('sidebar-peek') && sidebar.matches(':hover')) {
+            try { sessionStorage.setItem('hub.sidebarPeek', String(Date.now())); } catch (e) { }
+        }
+    });
+    if (body.dataset.peekRestored === '1') {
+        delete body.dataset.peekRestored;
+        // анимацию включаем обратно после первой отрисовки
+        requestAnimationFrame(function () { requestAnimationFrame(function () { body.classList.remove('sidebar-instant'); }); });
+        // меню раскрыто заранее; первое движение мыши показывает, где курсор на самом деле
+        var check = function (e) {
+            document.removeEventListener('mousemove', check, true);
+            if (!sidebar.contains(e.target)) { close(); }
+        };
+        document.addEventListener('mousemove', check, true);
+    }
 })();
 
 // Узкое окно (например, половина экрана ноутбука): боковое меню само сворачивается в иконки.

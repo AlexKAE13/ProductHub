@@ -31,6 +31,24 @@ public class DashboardCatalogQueries {
     public record QuestionRow(long id, String text, String status) {
     }
 
+    public record OpenQuestion(long id, String text, LocalDate date) {
+    }
+
+    /** Открытые вопросы по SKU владельца (owner пуст - все): сначала самые старые. */
+    public List<OpenQuestion> openQuestions(Long owner, int limit) {
+        List<Object> args = new ArrayList<>();
+        if (owner != null) {
+            args.add(owner);
+        }
+        return jdbc.query("""
+                        select q.id, q.question_text, q.created_at from question q left join sku s on q.target_type = 'SKU' and s.id = q.target_id
+                        where q.kind = 'QUESTION' and q.status in ('NEW', 'IN_PROGRESS')
+                        """ + (owner == null ? "" : " and exists (select 1 from sku_owner so where so.sku_id = s.id and so.user_id = ?)")
+                        + " order by q.created_at, q.id limit " + limit,
+                (rs, i) -> new OpenQuestion(rs.getLong("id"), rs.getString("question_text"),
+                        rs.getTimestamp("created_at").toLocalDateTime().toLocalDate()), args.toArray());
+    }
+
     public record OwnerQuality(long userId, String name, long skus, double completeness, long staleArtifacts, long openQuestions) {
     }
 

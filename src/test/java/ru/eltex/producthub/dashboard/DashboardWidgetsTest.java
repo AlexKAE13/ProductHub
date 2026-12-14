@@ -181,7 +181,7 @@ class DashboardWidgetsTest {
         mvc.perform(post("/dashboard/layout").param("widgets", "artifacts-stale:S,deals-open:L,bogus:M,deals-open:S,deals-funnel:X")
                 .with(asUser("sales")).with(csrf())).andExpect(status().isNoContent());
         assertThat(db.queryForObject("select widgets from dashboard_layout where user_id = ?", String.class, id("sales")))
-                .isEqualTo("deals-open:L,deals-funnel:M");
+                .isEqualTo("deals-open:L,deals-funnel:L");
         mvc.perform(get("/dashboard").with(asUser("sales")))
                 .andExpect(content().string(containsString("data-id=\"deals-open\" data-size=\"L\"")))
                 .andExpect(content().string(containsString("size-L")));

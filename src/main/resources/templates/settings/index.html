@@ -45,7 +45,7 @@
                 <div class="setting setting-wide">
                     <div class="range-row">
                         <label><span th:text="#{settings.glass}">Прозрачность интерфейса</span>
-                            <input type="range" name="glass" min="0" max="100" step="1" th:value="${form.glass}" th:aria-label="#{settings.glass}"><output th:text="${form.glass} + '%'">30%</output></label>
+                            <input type="range" name="glass" min="0" th:max="${T(ru.eltex.producthub.settings.Look).MAX_GLASS}" step="1" th:value="${form.glass}" th:aria-label="#{settings.glass}"><output th:text="${form.glass} + '%'">30%</output></label>
                     </div>
                     <p class="muted small" th:text="#{settings.glass.hint}"></p>
                 </div>
