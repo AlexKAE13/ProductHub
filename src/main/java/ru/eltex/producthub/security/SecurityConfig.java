@@ -51,7 +51,6 @@ public class SecurityConfig {
                         .requestMatchers("/dev/**").permitAll()
                         .requestMatchers("/feedback", "/feedback/export", "/feedback/comments/*/status").hasAnyRole("PRODUCT", "ADMIN")
                         .requestMatchers("/crm", "/crm/**").hasAnyRole("SALES", "HEAD", "PRODUCT")
-                        .requestMatchers("/dashboard/**").hasAnyRole("PRODUCT", "HEAD", "ADMIN")
                         .requestMatchers("/directories/import", "/directories/daily-checks", "/directories/reindex").hasRole("ADMIN")
                         .requestMatchers("/directories/**").hasAnyRole("PRODUCT", "ADMIN")
                         .anyRequest().hasAnyRole(Role.INTERNAL))

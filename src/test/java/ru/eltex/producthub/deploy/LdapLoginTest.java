@@ -150,7 +150,11 @@ class LdapLoginTest {
                 .andReturn().getRequest().getSession();
         mvc.perform(get("/dashboard").session(product)).andExpect(status().isOk());
         mvc.perform(get("/catalog").session(sales)).andExpect(status().isOk());
-        mvc.perform(get("/dashboard").session(sales)).andExpect(status().isForbidden());
+        // дашборд открыт всем ролям, данные виджетов ограничены правами
+        mvc.perform(get("/dashboard").session(sales)).andExpect(status().isOk());
+        mvc.perform(get("/dashboard/widgets/artifacts-stale").session(sales))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string(
+                        org.hamcrest.Matchers.containsString("Нет доступа")));
         mvc.perform(get("/feedback").session(sales)).andExpect(status().isForbidden());
     }
 

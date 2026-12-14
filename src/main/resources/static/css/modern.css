@@ -1004,3 +1004,16 @@ html[data-theme="dark"] .crm-content :is(input, textarea)::placeholder {
 .hub-toast { background: var(--surface-solid); color: var(--text); border: 1px solid var(--hair-strong); border-radius: var(--r-md); box-shadow: var(--shadow); }
 .hub-toast-text::before { color: var(--st-green); }
 .hub-toast-close:hover { background: var(--hover); }
+
+/* ---------- Дашборд из виджетов: стекло, как у блоков */
+.dash-w { padding: 14px 16px; border-radius: 18px; margin: 0; }
+.dash-board.editing .dash-w { border-style: dashed; border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.dash-w-head h2 { color: var(--text-2); font-size: 13px; }
+.dash-kpi-v { font-size: 32px; font-weight: 700; letter-spacing: -0.03em; }
+.dash-row { border-top-color: var(--hair); }
+.dash-tip { border-top-color: var(--hair); }
+.dash-bar { background: var(--bar-track); }
+.dash-bar i { background: linear-gradient(90deg, var(--accent-2), var(--accent)); border-radius: 3px; }
+.dash-bar i.lvl-bad { background: var(--st-red); }
+.dash-tip-lvl { border-radius: 12px; }
+.dash-catalog { border-radius: 18px; }

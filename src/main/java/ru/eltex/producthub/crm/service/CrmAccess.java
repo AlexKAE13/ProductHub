@@ -34,6 +34,11 @@ public class CrmAccess {
         return scope(user).orElseThrow(() -> new AccessDeniedException("CRM membership required"));
     }
 
+    /** Область CRM пользователя без исключения: пусто, если CRM ему недоступна (дашборд, подсказки). */
+    public Optional<Scope> find(HubUserDetails user) {
+        return scope(user);
+    }
+
     private Optional<Scope> scope(HubUserDetails user) {
         if (user == null || user.getId() == null
                 || !(user.getRoles().contains(Role.SALES) || leads(user))) {

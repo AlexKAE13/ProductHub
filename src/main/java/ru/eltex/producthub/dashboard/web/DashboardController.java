@@ -1,38 +1,96 @@
 package ru.eltex.producthub.dashboard.web;
 
-import org.springframework.security.access.AccessDeniedException;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
 
-import ru.eltex.producthub.dashboard.service.DashboardService;
+import ru.eltex.producthub.dashboard.service.LayoutService;
+import ru.eltex.producthub.dashboard.service.TipService;
+import ru.eltex.producthub.dashboard.service.WidgetCatalog.Def;
+import ru.eltex.producthub.dashboard.service.WidgetCatalog.Group;
+import ru.eltex.producthub.dashboard.service.WidgetCatalog.Placed;
+import ru.eltex.producthub.dashboard.service.WidgetService;
 import ru.eltex.producthub.security.HubUserDetails;
+import ru.eltex.producthub.security.Role;
 import ru.eltex.producthub.sku.service.ReferenceDataService;
 
-/** Дашборд: PRODUCT по своим SKU, HEAD и ADMIN по всем или по выбранному продакту. */
+/**
+ * Личный дашборд из виджетов. Страница отдает только сетку, каждый виджет догружается отдельно,
+ * поэтому медленный виджет не задерживает остальные.
+ */
 @Controller
 public class DashboardController {
 
-    private final DashboardService service;
+    private final LayoutService layouts;
+    private final WidgetService widgets;
+    private final TipService tips;
     private final ReferenceDataService reference;
 
-    public DashboardController(DashboardService service, ReferenceDataService reference) {
-        this.service = service;
+    public DashboardController(LayoutService layouts, WidgetService widgets, TipService tips, ReferenceDataService reference) {
+        this.layouts = layouts;
+        this.widgets = widgets;
+        this.tips = tips;
         this.reference = reference;
     }
 
     @GetMapping("/dashboard")
     public String dashboard(@RequestParam(required = false) Long owner, @AuthenticationPrincipal HubUserDetails user, Model ui) {
-        if (!service.canView(user)) {
-            throw new AccessDeniedException("Дашборд доступен продактам и руководителям");
+        List<Placed> placed = layouts.layout(user);
+        Map<Group, List<Def>> addable = new LinkedHashMap<>();
+        for (Def d : layouts.addable(user, placed)) {
+            addable.computeIfAbsent(d.group(), g -> new java.util.ArrayList<>()).add(d);
         }
-        Long scope = service.scopeFor(user, owner);
-        ui.addAttribute("d", service.build(scope));
-        ui.addAttribute("owners", reference.owners());
-        ui.addAttribute("canPick", user.getRoles().stream().anyMatch(r -> r.name().equals("HEAD") || r.name().equals("ADMIN")));
+        boolean canPick = user.getRoles().contains(Role.HEAD) || user.getRoles().contains(Role.ADMIN);
+        ui.addAttribute("placed", placed);
+        ui.addAttribute("addable", addable);
+        ui.addAttribute("customized", layouts.customized(user));
+        ui.addAttribute("canPick", canPick);
+        ui.addAttribute("owner", canPick ? owner : null);
+        ui.addAttribute("owners", canPick ? reference.owners() : List.of());
         ui.addAttribute("activeMenu", "dashboard");
         return "dashboard/index";
+    }
+
+    @GetMapping("/dashboard/widgets/{id}")
+    public String widget(@PathVariable String id, @RequestParam(required = false) Long owner,
+                         @AuthenticationPrincipal HubUserDetails user, Model ui) {
+        ui.addAttribute("w", widgets.render(id, user, owner).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
+        return "dashboard/widget :: widgetBody";
+    }
+
+    /** Сохранить раскладку: "id:S,id:M". Отвечает 204, страница уже показывает новое состояние. */
+    @PostMapping("/dashboard/layout")
+    public ResponseEntity<Void> save(@RequestParam(defaultValue = "") String widgets, @AuthenticationPrincipal HubUserDetails user) {
+        if (widgets.length() > 4000) {
+            return ResponseEntity.badRequest().build();
+        }
+        layouts.save(user, widgets);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/dashboard/reset")
+    public String reset(@AuthenticationPrincipal HubUserDetails user) {
+        layouts.reset(user);
+        return "redirect:/dashboard";
+    }
+
+    /** Скрыть подсказку на 7 дней. Отвечает пустым фрагментом: подсказка исчезает со страницы. */
+    @PostMapping("/dashboard/tips/{key}/hide")
+    public ResponseEntity<String> hideTip(@PathVariable String key, @AuthenticationPrincipal HubUserDetails user) {
+        if (!tips.hide(user, key)) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok("");
     }
 }

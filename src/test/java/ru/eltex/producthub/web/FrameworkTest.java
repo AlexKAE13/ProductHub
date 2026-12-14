@@ -79,7 +79,7 @@ class FrameworkTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Каталог")))
                 .andExpect(content().string(containsString("Задачи")))
-                .andExpect(content().string(not(containsString("Дашборд"))))
+                .andExpect(content().string(containsString("Дашборд")))
                 .andExpect(content().string(not(containsString("Справочники"))));
     }
 
@@ -115,7 +115,6 @@ class FrameworkTest {
     @Test
     @WithUserDetails("sales")
     void salesCannotOpenRestrictedSections() throws Exception {
-        mvc.perform(get("/dashboard")).andExpect(status().isForbidden());
         mvc.perform(get("/directories")).andExpect(status().isForbidden());
     }
 

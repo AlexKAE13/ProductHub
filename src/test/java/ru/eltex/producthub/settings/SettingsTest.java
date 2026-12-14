@@ -173,7 +173,7 @@ class SettingsTest {
         mvc.perform(get("/catalog"))
                 .andExpect(content().string(containsString("Каталог")))
                 .andExpect(content().string(not(containsString("Справочники"))))
-                .andExpect(content().string(not(containsString("Дашборд"))));
+                .andExpect(content().string(containsString("Дашборд")));
     }
 
     @Test

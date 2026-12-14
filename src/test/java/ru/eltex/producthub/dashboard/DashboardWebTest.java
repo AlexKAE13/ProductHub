@@ -42,10 +42,13 @@ class DashboardWebTest {
     void headSeesDashboardWithClickableNumbers() throws Exception {
         mvc.perform(get("/dashboard"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Покрытие")))
-                .andExpect(content().string(containsString("/catalog?status=")))
-                .andExpect(content().string(containsString("/artifacts?reviewDue=true")))
+                .andExpect(content().string(containsString("/dashboard/widgets/kb-by-owner")))
                 .andExpect(content().string(containsString("Все продакты")));
+        mvc.perform(get("/dashboard/widgets/lifecycle"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/catalog?includeEol=true&amp;status=")));
+        mvc.perform(get("/dashboard/widgets/artifacts-stale"))
+                .andExpect(content().string(containsString("/artifacts?reviewDue=true")));
     }
 
     @Test
@@ -53,14 +56,17 @@ class DashboardWebTest {
     void productSeesOwnDashboardWithoutPicker() throws Exception {
         mvc.perform(get("/dashboard"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("по вашим SKU")))
+                .andExpect(content().string(containsString("/dashboard/widgets/artifacts-stale")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Все продакты"))));
     }
 
     @Test
     @WithUserDetails("sales")
-    void salesCannotOpenDashboard() throws Exception {
-        mvc.perform(get("/dashboard")).andExpect(status().isForbidden());
+    void salesOpensDashboardWithoutProductQualityWidgets() throws Exception {
+        mvc.perform(get("/dashboard"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/dashboard/widgets/my-questions")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("/dashboard/widgets/artifacts-stale"))));
     }
 
     @Test
