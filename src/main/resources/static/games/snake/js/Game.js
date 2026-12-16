@@ -37,7 +37,6 @@ class SnakeGame {
 
         // Load images and then perform initial setup
         this.loadImages().then(() => {
-            console.log("DEBUG: Images loaded, initializing game");
             
             // Resize canvas only once
             this.resizeCanvas(false); // Pass false to avoid triggering a draw
@@ -47,17 +46,14 @@ class SnakeGame {
 
             // Now draw the start message only once
             if (this.drawer && this.drawer.sceneDrawer) {
-                console.log("DEBUG: Drawing initial start message");
                 this.drawer.sceneDrawer.drawStartMessage(this.ctx, this.canvas);
             } else {
                 console.error("Drawer or SceneDrawer not ready for initial start message.");
             }
             
             // Initial music setup without triggering redraws
-            console.log("DEBUG: Setting up initial music state");
             this.audioManager.updateMusicForState(this.gameStateManager.getGameState());
             
-            console.log("DEBUG: Finished setting up game in constructor");
         }).catch(error => {
             console.error("Error loading images:", error);
         });
@@ -220,7 +216,6 @@ class SnakeGame {
         // Set canvas dimensions for Retina display (internal resolution)
         this.canvas.width = adjustedSize * dpr;
         this.canvas.height = adjustedSize * dpr;
-        // console.log(`Canvas attributes set to: ${this.canvas.width}x${this.canvas.height}`);
 
         // Set CSS dimensions to maintain the square aspect ratio via CSS
         this.canvas.style.width = '100%';
@@ -248,7 +243,6 @@ class SnakeGame {
 
         // Trigger a redraw only if flag is true
         if (shouldDraw && this.imagesLoaded) {
-            console.log("DEBUG: Redrawing due to resize");
             this.draw();
         }
     }

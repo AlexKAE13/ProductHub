@@ -35,7 +35,6 @@ class NewMoonDrawer {
     // Advance the date used for phase calculation by one day
     advanceDay() {
         this.currentDate.setDate(this.currentDate.getDate() + 1);
-        console.log("Moon phase advanced to:", this.currentDate.toDateString()); // Log for debugging
     }
 
     /**
