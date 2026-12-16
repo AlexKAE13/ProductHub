@@ -35,6 +35,11 @@ management:
       probes:
         enabled: true
 server:
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
   compression:
     enabled: true
   error:

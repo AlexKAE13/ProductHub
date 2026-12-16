@@ -3,6 +3,7 @@ package ru.eltex.producthub.security;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContext;
@@ -16,9 +17,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-/** Переключатель "войти как". Существует только в профиле dev. */
+/** Переключатель "войти как" без пароля. Существует только в профиле dev и только пока не включен вход через LDAP. */
 @Controller
 @Profile("dev")
+@ConditionalOnProperty(name = "producthub.ldap.enabled", havingValue = "false", matchIfMissing = true)
 @RequestMapping("/dev")
 public class DevLoginController {
 
@@ -43,6 +45,10 @@ public class DevLoginController {
 
     @PostMapping("/login-as")
     public String loginAs(@RequestParam String login, HttpServletRequest request, HttpServletResponse response) {
+        if (props.isHidden(login)) {
+            // Скрытые в списке учетные записи нельзя выбрать и прямым запросом
+            return "redirect:/dev/login";
+        }
         HubUserDetails user = userService.loadUserByUsername(login);
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(user, null, user.getAuthorities()));
