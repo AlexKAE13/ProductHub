@@ -47,7 +47,7 @@ class EmbeddedTestLdapTest {
                 case "hub-head" -> "HEAD";
                 default -> "ADMIN";
             };
-            mvc.perform(formLogin("/login").user(a.uid()).password(EmbeddedTestLdap.PASSWORD))
+            mvc.perform(formLogin("/login").user(a.uid()).password(a.password()))
                     .andExpect(authenticated().withUsername(a.uid()).withRoles(role));
         }
     }
