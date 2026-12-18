@@ -57,7 +57,7 @@ public class EmbeddedTestLdap implements InitializingBean, DisposableBean {
             new Account("admin1", "Тест Администратор 1", "hub-admin"),
             new Account("outsider", "Посторонний (без групп HUB)", null),
             // владельцы SKU по семействам (application.yml) - продакты, руководитель - HEAD, остальные - продажи
-            invited("smith", "hub-product"), invited("aleksandr.osokin", "hub-product"), invited("olga.nagornova", "hub-product"),
+            invited("aleksandr.kuznetcov", "hub-product"), invited("smith", "hub-product"), invited("aleksandr.osokin", "hub-product"), invited("olga.nagornova", "hub-product"),
             invited("roman.polukhin", "hub-product"), invited("nikita.litosh", "hub-product"),
             invited("aleksey.maslov", "hub-product"), invited("leonid.golovanov", "hub-product"),
             invited("mikhail.moiseev", "hub-head"),
