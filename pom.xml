@@ -134,11 +134,10 @@
             <artifactId>testcontainers-junit-jupiter</artifactId>
             <scope>test</scope>
         </dependency>
-        <!-- Тестовый LDAP-сервер в памяти для проверки входа -->
+        <!-- Тестовый LDAP-сервер в памяти: поднимается в профиле dev (вход по умолчанию) и в тестах входа -->
         <dependency>
             <groupId>com.unboundid</groupId>
             <artifactId>unboundid-ldapsdk</artifactId>
-            <scope>test</scope>
         </dependency>
     </dependencies>
 
