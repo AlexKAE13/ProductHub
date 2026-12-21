@@ -65,11 +65,13 @@ public class WidgetService {
     private final NotificationService notifications;
     private final SalesPlanService plans;
     private final TipService tips;
+    private final TrendWidgets trends;
     private final MessageSource messages;
     private final ZoneId zone;
 
     public WidgetService(WidgetCatalog catalog, DashboardService summary, DashboardCrmQueries crm, DashboardCatalogQueries kb,
-                         CrmAccess crmAccess, NotificationService notifications, SalesPlanService plans, TipService tips, MessageSource messages,
+                         CrmAccess crmAccess, NotificationService notifications, SalesPlanService plans, TipService tips, TrendWidgets trends,
+                         MessageSource messages,
                          @Value("${producthub.crm.zone:Asia/Novosibirsk}") String zone) {
         this.catalog = catalog;
         this.summary = summary;
@@ -79,12 +81,18 @@ public class WidgetService {
         this.notifications = notifications;
         this.plans = plans;
         this.tips = tips;
+        this.trends = trends;
         this.messages = messages;
         this.zone = ZoneId.of(zone);
     }
 
     /** Пусто, если виджета с таким id нет. */
     public Optional<WidgetData> render(String id, HubUserDetails user, Long requestedOwner) {
+        return render(id, user, requestedOwner, Period.MONTH);
+    }
+
+    /** Виджеты динамики считаются за выбранный период, остальные его не учитывают. */
+    public Optional<WidgetData> render(String id, HubUserDetails user, Long requestedOwner, Period period) {
         Optional<Def> def = catalog.find(id);
         if (def.isEmpty()) {
             return Optional.empty();
@@ -98,6 +106,8 @@ public class WidgetService {
             case "deals-open", "deal-tasks-overdue", "deals-no-next", "deals-stalled", "deal-tasks-week", "deals-funnel",
                  "deals-flagged", "deals-resume", "deals-registration", "deals-proposals", "team-summary",
                  "deal-overdue-by-person", "plan-fact", "plan-by-seller" -> sales(id, crmAccess.require(user));
+            case "trend-summary", "trend-new", "trend-moves", "trend-won" ->
+                    trends.render(id, crmAccess.require(user), period, LocalDate.now(zone));
             case "my-tasks" -> myTasks(id, user);
             case "my-questions" -> myQuestions(id, user);
             case "my-battlecards" -> myBattlecards(id, user);
