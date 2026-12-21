@@ -1,5 +1,6 @@
 /* Product HUB: нейтральный стиль. Белый фон, серая шкала, один акцентный цвет. Цвет только у статусов. */
 :root {
+    --sp-1: 4px; --sp-2: 8px; --sp-3: 16px; --sp-4: 24px; --sp-5: 32px;
     --bg: #ffffff;
     --bg-soft: #f6f7f8;
     --bg-hover: #f3f5f7;
@@ -373,7 +374,8 @@ dl.kv dd { word-break: break-word; }
 .field label { font-size: 12px; color: var(--muted); }
 .field select { width: 100%; }
 .field-row { display: flex; flex-wrap: wrap; gap: 0 14px; }
-.form-actions { display: flex; gap: 8px; margin-top: 8px; }
+.form-actions { display: flex; gap: var(--sp-2); margin-top: var(--sp-2); }
+.settings-page .form-actions { margin: var(--sp-4) 0 var(--sp-5); }
 .spec-field { max-width: 520px; }
 .tag-picker { display: flex; flex-wrap: wrap; gap: 6px 16px; }
 .tag-picker label.check { display: flex; flex-direction: row; gap: 6px; font-size: 13px; color: var(--text); }
@@ -705,7 +707,9 @@ details > summary { cursor: pointer; }
 .kpis, .timeline, .stackbar, .ficon, .task-foot .av, td.owners .avatars { display: none; }
 
 /* ---------- Настройки: строки "название слева, элемент справа" ---------- */
-.setting { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+/* Единая строка настроек: текст слева, переключатель всегда справа */
+.setting { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }
+.setting > :last-child:not(:only-child) { flex: 0 0 auto; margin-left: auto; }
 .setting:last-child { border-bottom: 0; }
 .setting p { color: var(--muted); font-size: 13px; margin: 2px 0 0; }
 .setting.setting-wide { display: block; }
@@ -1585,3 +1589,5 @@ a.dw-sub { color: var(--text); }
 .dash-catalog ul { list-style: none; margin: 0; padding: 0; columns: 3 220px; }
 .dash-catalog li { padding: 2px 0; break-inside: avoid; }
 .dash-add span[aria-hidden] { display: inline-block; width: 1em; }
+
+@media (max-width: 560px) { .setting { flex-wrap: wrap; gap: var(--sp-2); } .setting > :last-child:not(:only-child) { margin-left: 0; } }
