@@ -1038,3 +1038,6 @@ html[data-theme="dark"] .crm-content :is(input, textarea)::placeholder {
 .dash-catalog { border-radius: 18px; }
 .dash-table th, .dash-table td { padding: 3px 6px; }
 .dash-table th { font-size: 11px; letter-spacing: 0.02em; }
+
+/* Кнопки с невыполненным условием (forms.js, form[data-gate]) не выглядят активными */
+:is(.btn, button).primary:disabled, :is(.btn, button).primary[aria-disabled=true] { background: color-mix(in srgb, var(--text) 12%, transparent); color: var(--muted); border-color: transparent; box-shadow: none; filter: none; text-shadow: none; }

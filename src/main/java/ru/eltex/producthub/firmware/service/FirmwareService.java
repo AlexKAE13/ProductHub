@@ -123,7 +123,7 @@ public class FirmwareService {
         }
         FirmwareForm form = new FirmwareForm();
         form.setVersion(f.getVersion());
-        form.setReleaseDate(f.getReleaseDate().toString());
+        form.setReleaseDate(formatDate(f.getReleaseDate()));
         form.setStatus(f.getStatus().name());
         form.setReleaseNotes(f.getReleaseNotes());
         form.setExternalUrl(f.getExternalUrl());
@@ -288,6 +288,21 @@ public class FirmwareService {
                           List<Sku> skus) {
     }
 
+    /** Дата в формате ДД.ММ.ГГГГ (как в интерфейсе) или ГГГГ-ММ-ДД. */
+    private static LocalDate parseDate(String text) {
+        if (text.matches("\\d{1,2}\\.\\d{1,2}\\.\\d{4}")) {
+            return LocalDate.parse(text, java.time.format.DateTimeFormatter.ofPattern("d.M.uuuu")
+                    .withResolverStyle(java.time.format.ResolverStyle.STRICT));
+        }
+        return LocalDate.parse(text);
+    }
+
+    private static final java.time.format.DateTimeFormatter RU_DATE = java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy");
+
+    static String formatDate(LocalDate d) {
+        return d.format(RU_DATE);
+    }
+
     private Parsed parse(FirmwareForm form, MultipartFile file, Map<String, String> errors, boolean creating) {
         String version = blankToNull(form.getVersion());
         if (version == null) {
@@ -295,9 +310,9 @@ public class FirmwareService {
         }
         LocalDate date = null;
         try {
-            date = blankToNull(form.getReleaseDate()) == null ? LocalDate.now() : LocalDate.parse(form.getReleaseDate().trim());
+            date = blankToNull(form.getReleaseDate()) == null ? LocalDate.now() : parseDate(form.getReleaseDate().trim());
         } catch (java.time.format.DateTimeParseException e) {
-            errors.put("releaseDate", "validation.date.invalid");
+            errors.put("releaseDate", "validation.date.invalid.ru");
         }
         FirmwareStatus status = null;
         try {

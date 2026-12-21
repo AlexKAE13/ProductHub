@@ -85,7 +85,7 @@ public class FirmwareController {
                           Model model) {
         requirePublish(user);
         FirmwareForm form = new FirmwareForm();
-        form.setReleaseDate(java.time.LocalDate.now().toString());
+        form.setReleaseDate(java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")));
         form.setSkus(sku);
         fillForm(model);
         model.addAttribute("form", form);
