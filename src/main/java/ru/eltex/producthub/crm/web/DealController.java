@@ -89,6 +89,7 @@ public class DealController {
                            BindingResult errors, @RequestParam(defaultValue = "false") boolean board,
                            @RequestParam(defaultValue = "0") int page, HttpServletRequest request, Locale locale, Model model) {
         var scope = access.require(user);
+        Filter scoped = service.withScope(user, filter);
         List<Pipeline> pipelines = service.pipelines(user);
         Long pipeline = filter.pipeline();
         if (pipeline == null && !pipelines.isEmpty()) {
@@ -131,16 +132,14 @@ public class DealController {
         labels.forEach((key, message) -> localized.put(key, messages.getMessage(message, null, locale)));
         model.addAttribute("chips", DealRegistryUi.chips(request, localized, values));
         model.addAttribute("leading", scope.leading());
-        model.addAttribute("mine", Boolean.TRUE.equals(filter.mine()));
-        model.addAttribute("scopePersonalUrl", DealRegistryUi.viewScope(request, true));
-        model.addAttribute("scopeTeamUrl", DealRegistryUi.viewScope(request, false));
+        model.addAttribute("mine", Boolean.TRUE.equals(scoped.mine()));
         model.addAttribute("board", board);
         model.addAttribute("states", State.values());
         model.addAttribute("sorts", Sort.values());
         model.addAttribute("today", service.today());
         if (!errors.hasErrors() && knownPipeline) {
             if (board) {
-                var columns = service.board(user, filter, selected);
+                var columns = service.board(user, scoped, selected);
                 model.addAttribute("columns", columns);
                 model.addAttribute("boardEmpty", columns.stream().noneMatch(column -> column.count() > 0));
                 Map<Long, String> stageLinks = new LinkedHashMap<>();
@@ -156,7 +155,7 @@ public class DealController {
                 }
                 model.addAttribute("stageLinks", stageLinks);
             } else {
-                model.addAttribute("page", service.list(user, filter, Math.max(0, page)));
+                model.addAttribute("page", service.list(user, scoped, Math.max(0, page)));
             }
         }
         return "crm/deals/index";

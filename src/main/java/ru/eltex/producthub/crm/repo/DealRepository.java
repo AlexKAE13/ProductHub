@@ -71,6 +71,20 @@ public class DealRepository {
         this.sql = sql;
     }
 
+    public boolean scopePreference(long userId) {
+        return db.sql("select mine from crm_deal_scope_pref where user_id = :user").param("user", userId)
+                .query(Boolean.class).optional().orElse(false);
+    }
+
+    public void saveScopePreference(long userId, boolean mine) {
+        int changed = db.sql("update crm_deal_scope_pref set mine = :mine where user_id = :user")
+                .param("mine", mine).param("user", userId).update();
+        if (changed == 0) {
+            db.sql("insert into crm_deal_scope_pref (user_id, mine) values (:user, :mine)")
+                    .param("user", userId).param("mine", mine).update();
+        }
+    }
+
     private record Search(String where, Map<String, Object> args, String order) {
     }
 

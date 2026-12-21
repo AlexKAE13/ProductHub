@@ -95,6 +95,33 @@ public class DealService {
         return LocalDate.now(zone);
     }
 
+    /**
+     * Выбор "Все сделки / Мои" для руководителя: явный выбор запоминается, без выбора берется сохраненный (по умолчанию - все).
+     * Менеджер всегда видит только свои сделки, права не меняются.
+     */
+    @Transactional
+    public Filter withScope(HubUserDetails user, Filter filter) {
+        Scope scope = access.require(user);
+        if (!scope.leading()) {
+            return withMine(filter, true);
+        }
+        boolean mine;
+        if (filter.mine() != null) {
+            mine = filter.mine();
+            if (mine != deals.scopePreference(scope.userId())) {
+                deals.saveScopePreference(scope.userId(), mine);
+            }
+        } else {
+            mine = deals.scopePreference(scope.userId());
+        }
+        return withMine(filter, mine);
+    }
+
+    private static Filter withMine(Filter f, boolean mine) {
+        return new Filter(f.q(), f.pipeline(), f.stage(), f.state(), f.company(), f.site(), f.owner(), f.direction(), f.partner(),
+                f.from(), f.through(), f.registrationThrough(), f.registrationExpired(), f.noNext(), f.resumeDue(), f.sort(), mine);
+    }
+
     public Page<Deal> list(HubUserDetails user, Filter filter, int page) {
         return deals.list(access.require(user), filter, today(), PageRequest.of(page, 25));
     }

@@ -6,7 +6,6 @@
     <div class="page-head"><h1 th:text="#{crm.plan}"></h1></div>
     <nav th:replace="~{crm/navigation :: links}"></nav>
     <p class="error" role="alert" th:if="${error != null}" th:text="#{${error}}"></p>
-    <p class="muted" th:text="#{crm.plan.hint(${report.usdRate})}"></p>
     <p class="muted" th:if="${report.skipped > 0}" th:text="#{crm.plan.skipped(${report.skipped})}"></p>
     <nav class="filters" th:aria-label="#{crm.plan.month}">
         <a class="btn" th:href="@{/crm/plan(year=${prev.year},month=${prev.monthValue})}" th:text="'< ' + #{crm.plan.prev}"></a>

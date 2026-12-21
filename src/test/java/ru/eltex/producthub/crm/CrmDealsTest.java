@@ -290,9 +290,45 @@ class CrmDealsTest {
 
     @Test
     @WithUserDetails("head")
+    void headSeesAllDealsByDefaultAndRemembersTheSwitchBetweenVisits() throws Exception {
+        mvc.perform(get("/crm/deals")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("<p class=\"crm-data-scope\">Все сделки</p>")))
+                .andExpect(content().string(containsString("name=\"mine\" value=\"false\" checked=\"checked\"")))
+                .andExpect(content().string(containsString("Wi-Fi на Северной площадке")))
+                .andExpect(content().string(not(containsString("Показать мои"))));
+        mvc.perform(get("/crm/deals").param("mine", "true")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("name=\"mine\" value=\"true\" checked=\"checked\"")));
+        mvc.perform(get("/crm/deals")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("<p class=\"crm-data-scope\">Мои сделки</p>")))
+                .andExpect(content().string(not(containsString("Wi-Fi на Северной площадке"))));
+        mvc.perform(get("/crm/deals").param("mine", "false")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Wi-Fi на Северной площадке")));
+        mvc.perform(get("/crm/deals")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("<p class=\"crm-data-scope\">Все сделки</p>")));
+    }
+
+    @Test
+    @WithUserDetails("sales")
+    void managerHasNoSwitchAndCannotWidenScopeWithTheParameter() throws Exception {
+        mvc.perform(get("/crm/deals").param("mine", "false")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("<p class=\"crm-data-scope\">Мои сделки</p>")))
+                .andExpect(content().string(not(containsString("name=\"mine\""))))
+                .andExpect(content().string(not(containsString("Связь для Ориона"))));
+        assertEquals(0, db.queryForObject("select count(*) from crm_deal_scope_pref", Integer.class));
+    }
+
+    @Test
+    @WithUserDetails("sales")
+    void salesPlanDoesNotShowTheExplanation() throws Exception {
+        mvc.perform(get("/crm/plan")).andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("Считаем только оборудование"))));
+    }
+
+    @Test
+    @WithUserDetails("head")
     void headCanNarrowToPersonalScopeAndReturnToWorkPosition() throws Exception {
         mvc.perform(get("/crm/deals").param("mine", "true")).andExpect(status().isOk())
-                .andExpect(content().string(containsString("Мои сделки и сделки с моим участием")))
+                .andExpect(content().string(containsString("<p class=\"crm-data-scope\">Мои сделки</p>")))
                 .andExpect(content().string(not(containsString("Wi-Fi на Северной площадке"))));
         String returnTo = "/crm/deals/work?view=OVERDUE&mine=true#task-10";
         mvc.perform(get("/crm/deals/{id}", demo()).param("back", returnTo)).andExpect(status().isOk())
