@@ -22,6 +22,8 @@ import ru.eltex.producthub.crm.domain.DealData.Column;
 import ru.eltex.producthub.crm.domain.DealData.Deal;
 import ru.eltex.producthub.crm.domain.DealData.Event;
 import ru.eltex.producthub.crm.domain.DealData.EventKind;
+import ru.eltex.producthub.crm.domain.DealData.LineDeal;
+import ru.eltex.producthub.crm.domain.DealData.LineShare;
 import ru.eltex.producthub.crm.domain.DealData.Option;
 import ru.eltex.producthub.crm.domain.DealData.Party;
 import ru.eltex.producthub.crm.domain.DealData.Proposal;
@@ -314,21 +316,66 @@ public class DealRepository {
         return insert("""
                 insert into crm_deal (company_id, site_id, pipeline_id, stage_id, owner_id, name, direction,
                 description, product_class, specification_url, expected_date_source, registration_ref,
-                registration_status, registration_until, amount, currency) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                registration_status, registration_until, amount, currency, deal_type, manager_category, expected_payment_on)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, f.companyId(), f.siteId(), f.pipelineId(), stage, f.ownerId(), clean(f.name()), clean(f.direction()),
                 clean(f.description()), clean(f.productClass()), clean(f.specificationUrl()), clean(f.expectedDateSource()),
                 clean(f.registrationRef()), clean(f.registrationStatus()), f.registrationUntil(), f.amount(),
-                clean(f.currency()).toUpperCase(Locale.ROOT));
+                clean(f.currency()).toUpperCase(Locale.ROOT), f.type().name(), f.category().name(), f.expectedPaymentOn());
     }
 
     public void edit(long id, DealForm f) {
         sql.update("""
                 update crm_deal set company_id = ?, site_id = ?, owner_id = ?, name = ?, direction = ?, description = ?,
                 product_class = ?, specification_url = ?, expected_date_source = ?, registration_ref = ?, registration_status = ?,
-                registration_until = ?, amount = ?, currency = ?, version = version + 1, updated_at = current_timestamp where id = ?
+                registration_until = ?, amount = ?, currency = ?, deal_type = ?, manager_category = ?, expected_payment_on = ?,
+                version = version + 1, updated_at = current_timestamp where id = ?
                 """, f.companyId(), f.siteId(), f.ownerId(), clean(f.name()), clean(f.direction()), clean(f.description()),
                 clean(f.productClass()), clean(f.specificationUrl()), clean(f.expectedDateSource()), clean(f.registrationRef()),
-                clean(f.registrationStatus()), f.registrationUntil(), f.amount(), clean(f.currency()).toUpperCase(Locale.ROOT), id);
+                clean(f.registrationStatus()), f.registrationUntil(), f.amount(), clean(f.currency()).toUpperCase(Locale.ROOT),
+                f.type().name(), f.category().name(), f.expectedPaymentOn(), id);
+    }
+
+    public List<LineShare> lines(long deal) {
+        return db.sql("""
+                select l.id line_id, l.code, l.name, dl.share_percent share from crm_deal_line dl
+                join product_line l on l.id = dl.line_id where dl.deal_id = :deal order by l.sort_order, l.id
+                """).param("deal", deal).query(LineShare.class).list();
+    }
+
+    public List<Option> lineOptions() {
+        return db.sql("select id, name || ' (' || code || ')' name from product_line order by sort_order, id")
+                .query(Option.class).list();
+    }
+
+    public long knownLines(java.util.Collection<Long> ids) {
+        if (ids.isEmpty()) {
+            return 0;
+        }
+        return db.sql("select count(*) from product_line where id in (:ids)").param("ids", ids).query(Long.class).single();
+    }
+
+    public void replaceLines(long deal, Map<Long, java.math.BigDecimal> shares) {
+        sql.update("delete from crm_deal_line where deal_id = ?", deal);
+        shares.forEach((line, share) -> sql.update(
+                "insert into crm_deal_line (deal_id, line_id, share_percent) values (?, ?, ?)", deal, line, share));
+    }
+
+    public Optional<Option> line(long id) {
+        return db.sql("select id, name || ' (' || code || ')' name from product_line where id = :id").param("id", id)
+                .query(Option.class).optional();
+    }
+
+    /** Сделки линейки в пределах видимости пользователя: одним запросом, без N+1. */
+    public List<LineDeal> lineDeals(Scope scope, long line) {
+        return db.sql("""
+                select d.id deal_id, d.name deal_name, c.name company, u.full_name owner, st.name stage, d.state,
+                       dl.share_percent share, d.amount, d.currency,
+                       case when d.amount is null then null else round(d.amount * dl.share_percent / 100, 2) end line_amount
+                from crm_deal_line dl join crm_deal d on d.id = dl.deal_id join crm_company c on c.id = d.company_id
+                join app_user u on u.id = d.owner_id join crm_stage st on st.id = d.stage_id
+                """ + VISIBLE + " and dl.line_id = :line order by d.updated_at desc, d.id desc").params(visibility(scope))
+                .param("line", line).query(LineDeal.class).list();
     }
 
     public void stage(long id, long target) {

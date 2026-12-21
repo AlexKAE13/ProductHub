@@ -52,6 +52,22 @@
             <div class="field"><label for="currency" th:text="#{crm.deal.currency}"></label><input type="text" th:field="*{currency}" maxlength="3" placeholder="RUB" pattern="[A-Za-z]{3}"><p class="error" th:if="${#fields.hasErrors('currency')}" th:errors="*{currency}"></p></div>
         </div>
         </details>
+        <details class="crm-disclosure" open>
+            <summary th:text="#{crm.deal.forecastBlock}"></summary>
+        <div class="field-row">
+            <div class="field"><label for="dealType" th:text="#{crm.deal.type}"></label><select th:field="*{dealType}"><option th:each="t : ${dealTypes}" th:value="${t.name()}" th:text="#{${'crm.deal.type.' + t.name()}}"></option></select></div>
+            <div class="field"><label for="managerCategory" th:text="#{crm.deal.category}"></label><select th:field="*{managerCategory}"><option th:each="c : ${categories}" th:value="${c.name()}" th:text="#{${'crm.deal.category.' + c.name()}}"></option></select></div>
+            <div class="field"><label for="expectedPaymentOn" th:text="#{crm.deal.expectedPayment}"></label><input type="date" id="expectedPaymentOn" name="expectedPaymentOn" th:value="${form.expectedPaymentOn}"><p class="error" th:if="${#fields.hasErrors('expectedPaymentOn')}" th:errors="*{expectedPaymentOn}"></p></div>
+        </div>
+        <fieldset class="field">
+            <legend th:text="#{crm.deal.lines}"></legend>
+            <p class="muted small" th:text="#{crm.deal.lines.hint}"></p>
+            <div class="field-row" th:each="l : ${lineOptions}">
+                <label><input type="checkbox" name="lineIds" th:value="${l.id}" th:checked="${form.lineIds != null and form.lineIds.contains(l.id)}"> <span th:text="${l.name}"></span></label>
+                <input type="number" step="0.01" min="0" max="100" th:name="${'lineShares[' + l.id + ']'}" th:value="${form.lineShares != null ? form.lineShares.get(l.id) : null}" th:attr="aria-label=#{crm.deal.lines.share(${l.name})}" placeholder="%">
+            </div>
+        </fieldset>
+        </details>
         <details class="crm-disclosure" th:open="${existing != null or #fields.hasErrors('registrationRef') or #fields.hasErrors('registrationStatus') or #fields.hasErrors('registrationUntil')}">
             <summary th:text="#{crm.deal.registrationBlock}"></summary>
         <div class="field-row">

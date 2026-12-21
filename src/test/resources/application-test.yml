@@ -6,6 +6,9 @@ spring:
       hibernate:
         generate_statistics: true
 producthub:
+  ldap:
+    enabled: false
+    embedded: false
   dashboard:
     cache-seconds: 0
   import:

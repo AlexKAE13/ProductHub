@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title th:text="#{crm.plan}"></title></head>
+<body>
+<main class="content wide crm-content" th:with="crmSection='plan'">
+    <div class="page-head"><h1 th:text="#{crm.plan}"></h1></div>
+    <nav th:replace="~{crm/navigation :: links}"></nav>
+    <p class="error" role="alert" th:if="${error != null}" th:text="#{${error}}"></p>
+    <p class="muted" th:text="#{crm.plan.hint(${report.usdRate})}"></p>
+    <p class="muted" th:if="${report.skipped > 0}" th:text="#{crm.plan.skipped(${report.skipped})}"></p>
+    <nav class="filters" th:aria-label="#{crm.plan.month}">
+        <a class="btn" th:href="@{/crm/plan(year=${prev.year},month=${prev.monthValue})}" th:text="'< ' + #{crm.plan.prev}"></a>
+        <strong th:text="#{${'crm.plan.m' + ym.monthValue}} + ' ' + ${ym.year}"></strong>
+        <a class="btn" th:href="@{/crm/plan(year=${next.year},month=${next.monthValue})}" th:text="#{crm.plan.next} + ' >'"></a>
+    </nav>
+    <form method="post" th:action="@{/crm/plan}">
+        <input type="hidden" name="year" th:value="${ym.year}">
+        <input type="hidden" name="month" th:value="${ym.monthValue}">
+        <table class="table">
+            <thead><tr><th th:text="#{crm.plan.who}"></th><th th:text="#{crm.plan.plan}"></th><th th:text="#{crm.plan.fact}"></th>
+                <th th:text="#{crm.plan.percent}"></th></tr></thead>
+            <tbody>
+            <tr th:if="${report.department.plan != null or report.department.fact.signum() > 0 or canEdit}">
+                <td><strong th:text="#{crm.plan.department}"></strong></td>
+                <td><input th:if="${canEdit}" type="text" inputmode="decimal" th:name="plan_0"
+                           th:value="${report.department.plan}" th:attr="aria-label=#{crm.plan.department}">
+                    <span th:unless="${canEdit}" th:text="${report.department.plan == null} ? '' : ${#numbers.formatDecimal(report.department.plan, 0, 'WHITESPACE', 0, 'POINT')}"></span></td>
+                <td th:text="${#numbers.formatDecimal(report.department.fact, 0, 'WHITESPACE', 0, 'POINT')}"></td>
+                <td th:text="${report.department.percent == null} ? '' : ${report.department.percent} + '%'"></td>
+            </tr>
+            <tr th:each="s : ${report.sellers}">
+                <td th:text="${s.name}"></td>
+                <td><input th:if="${canEdit}" type="text" inputmode="decimal" th:name="${'plan_' + s.userId}"
+                           th:value="${s.plan}" th:attr="aria-label=${s.name}">
+                    <span th:unless="${canEdit}" th:text="${s.plan == null} ? '' : ${#numbers.formatDecimal(s.plan, 0, 'WHITESPACE', 0, 'POINT')}"></span></td>
+                <td th:text="${#numbers.formatDecimal(s.fact, 0, 'WHITESPACE', 0, 'POINT')}"></td>
+                <td th:text="${s.percent == null} ? '' : ${s.percent} + '%'"></td>
+            </tr>
+            </tbody>
+        </table>
+        <div class="filters" th:if="${canEdit}">
+            <label><span th:text="#{crm.plan.rate}"></span>
+                <input type="text" inputmode="decimal" name="usdRate" th:value="${report.usdRate.stripTrailingZeros().toPlainString()}"></label>
+            <button class="btn primary" type="submit" th:text="#{common.save}"></button>
+        </div>
+    </form>
+</main>
+</body>
+</html>

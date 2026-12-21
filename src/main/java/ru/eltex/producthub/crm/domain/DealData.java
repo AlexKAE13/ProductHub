@@ -14,6 +14,21 @@ public final class DealData {
 
     public enum Outcome { WON, LOST }
 
+    public enum DealType { PROJECT, TENDER, STOCK, SERVICE }
+
+    public enum ManagerCategory { COMMIT, BEST_CASE, PIPELINE }
+
+    public record LineShare(long lineId, String code, String name, java.math.BigDecimal share) {
+    }
+
+    public record LineDeal(long dealId, String dealName, String company, String owner, String stage, String state,
+                           java.math.BigDecimal share, java.math.BigDecimal amount, String currency,
+                           java.math.BigDecimal lineAmount) {
+    }
+
+    public record LineTotal(String currency, long dealCount, java.math.BigDecimal amount) {
+    }
+
     public enum PartyKind { PARTNER, SUPPLIER, EXTERNAL }
 
     public enum EventKind {
@@ -46,7 +61,8 @@ public final class DealData {
                        String registrationStatus, LocalDate registrationUntil, BigDecimal amount, String currency, State state,
                        String outcome, String reason, LocalDate resumeOn, Long nextTaskId, long version,
                        LocalDateTime createdAt, String companyName, String siteName, String ownerName, String stageName,
-                       String nextTitle, LocalDate nextDue, String flag, String nextDueMode, Long lossReasonId, Long competitorId,
+                       String nextTitle, LocalDate nextDue, String flag, String nextDueMode, DealType dealType,
+                       ManagerCategory managerCategory, LocalDate expectedPaymentOn, Long lossReasonId, Long competitorId,
                        String lossReasonName, String competitorName) {
         public String number() {
             return "CRM-" + id;
@@ -84,6 +100,6 @@ public final class DealData {
     }
 
     public record Card(Deal deal, List<Stage> stages, List<Option> team, List<Party> parties, List<Proposal> proposals,
-                       List<Task> tasks, List<Event> events) {
+                       List<Task> tasks, List<Event> events, List<LineShare> lines) {
     }
 }
