@@ -573,6 +573,19 @@ public class SkuService {
                 summary);
     }
 
+    /** Из чего сложилась заполненность карточки: для пояснения в карточке. Права - как на просмотр карточки. */
+    @Transactional(readOnly = true)
+    public List<CompletenessCalculator.Part> completenessParts(Long id, HubUserDetails user) {
+        Sku sku = skus.findCardById(id).orElseThrow(() -> new SkuNotFoundException(String.valueOf(id)));
+        if (!permissions.canView(user, sku)) {
+            throw new AccessDeniedException("SKU недоступен во внешнем контуре");
+        }
+        SkuMaterials provider = materials.getIfAvailable();
+        MaterialsSummary summary = provider == null ? null : provider.summary(sku.getId());
+        return completeness.parts(sku, specValues.findBySkuId(sku.getId()), reference.specDefinitionsFor(sku.getCategory()),
+                LocalDateTime.now(), summary);
+    }
+
     /** Пересчет заполненности после изменения материалов. Права не проверяются: вызывают сервисы модулей. */
     @Transactional
     public void refreshCompleteness(Long skuId) {

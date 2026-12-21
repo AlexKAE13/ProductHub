@@ -2,10 +2,13 @@ package ru.eltex.producthub.dashboard.service;
 
 import java.util.List;
 
-/** Цифры дашборда (SPEC.md 5.12). ownerId пуст, если считаем по всем. */
+/**
+ * Цифры дашборда (SPEC.md 5.12). ownerId пуст, если считаем по всем. skuTotal и artifactTotal - размер выборки:
+ * если он 0, среднее и "0 просрочек" не показываются как результат, виджет пишет "нет данных".
+ */
 public record Dashboard(Long ownerId,
                         long skuTotal, List<Count> skuByStatus, double avgCompleteness, List<Item> weakestSkus,
-                        long staleArtifacts, List<Item> staleArtifactList, long staleSkus, List<Item> staleSkuList,
+                        long artifactTotal, long staleArtifacts, List<Item> staleArtifactList, long staleSkus, List<Item> staleSkuList,
                         List<Count> byLanguage,
                         long openQuestions, long answeredQuestions, Double avgAnswerHours,
                         List<Count> tasksByStatus, List<Count> tasksByAssignee, long overdueTasks,

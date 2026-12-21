@@ -79,6 +79,29 @@ public class CompanyMapService {
                 diagram, context.sources(), context.sites(), deals.companyMapDeals(scope, id));
     }
 
+    /** Офисы, филиалы и площадки, нарисованные на схеме структуры, но не заведенные в карточке компании. */
+    public record DrawnSites(int count, List<String> titles) {
+    }
+
+    private static final Set<String> SITE_KINDS = Set.of("office", "branch", "site");
+
+    /**
+     * Схема "Структура" хранится отдельно от списка площадок: блок схемы может быть привязан к площадке карточки
+     * (source = site:id), а может быть просто нарисован. Обзор показывает только площадки карточки, поэтому
+     * нарисованные блоки считаются отдельно, чтобы обзор мог объяснить расхождение.
+     */
+    public DrawnSites drawnOnlySites(HubUserDetails user, long id) {
+        Scope scope = access.require(user);
+        visible(scope, id);
+        List<String> titles = maps.find(id, Kind.STRUCTURE.name(), COMPANY)
+                .map(row -> json.readValue(row.diagram(), Diagram.class))
+                .map(map -> map.blocks().stream()
+                        .filter(b -> b.source() == null && SITE_KINDS.contains(b.kind()))
+                        .map(Block::title).toList())
+                .orElse(List.of());
+        return new DrawnSites(titles.size(), titles.stream().limit(5).toList());
+    }
+
     public List<MapDeal> activeDeals(HubUserDetails user, long id) {
         Scope scope = access.require(user);
         visible(scope, id);

@@ -1529,6 +1529,9 @@ a.dw-sub { color: var(--text); }
 .lvl-warn.dash-kpi-v, .dash-num .v.lvl-warn, .dash-table .lvl-warn { color: var(--st-orange); }
 .lvl-ok.dash-kpi-v { color: var(--st-green); }
 .lvl-info.dash-kpi-v { color: var(--st-blue); }
+/* Пустая выборка: "нет данных" мельче цифры и без цвета статуса */
+.lvl-none.dash-kpi-v, .size-L .lvl-none.dash-kpi-v { font-size: 18px; font-weight: 500; color: var(--muted); }
+.dash-scope { margin-top: 2px; max-width: 70ch; }
 .dash-table { width: 100%; font-size: 13px; }
 .dash-table th, .dash-table td { padding: 3px 6px; white-space: nowrap; }
 .dash-table th { white-space: normal; font-size: 11px; line-height: 1.2; vertical-align: bottom; letter-spacing: 0; }
@@ -1585,3 +1588,18 @@ a.dw-sub { color: var(--text); }
 .dash-catalog ul { list-style: none; margin: 0; padding: 0; columns: 3 220px; }
 .dash-catalog li { padding: 2px 0; break-inside: avoid; }
 .dash-add span[aria-hidden] { display: inline-block; width: 1em; }
+
+/* Пустые состояния и загрузка списков (components/empty-state.html, js/load-states.js) */
+.empty-state { margin: 12px 0; padding: 14px 16px; border: 1px dashed var(--line-strong); border-radius: var(--radius); background: var(--bg-soft); }
+.empty-state .es-reason { margin: 0 0 4px; color: var(--text); }
+.empty-state .es-hint { margin: 0 0 8px; }
+.empty-state .btn { margin-top: 6px; }
+.empty-state.es-error { border-style: solid; border-color: var(--st-red); background: var(--st-red-bg); }
+.empty-state.es-error .es-reason { color: var(--st-red); }
+[data-load-state].is-stale > :not(.es-loading) { opacity: 0.5; transition: opacity 0.15s; }
+.es-loading { margin: 4px 0; }
+.kanban > .empty-state { grid-column: 1 / -1; margin: 0; }
+.cmp-how { margin-top: 2px; }
+.cmp-how summary { cursor: pointer; font-size: 12.5px; color: var(--muted); }
+.cmp-how .cmp-parts { max-width: 640px; margin: 6px 0 4px; font-size: 13px; }
+.cmp-how .cmp-parts td .muted { display: block; }

@@ -121,6 +121,7 @@ public class CrmController {
             model.addAttribute("detail", detail);
             model.addAttribute("company", detail.company());
             model.addAttribute("activeDeals", maps.activeDeals(user, id));
+            model.addAttribute("drawnSites", maps.drawnOnlySites(user, id));
             model.addAttribute("otherCompanies", edit && leading ? companies.otherCompanies(user, id) : List.of());
         } else if ("history".equals(activeTab)) {
             model.addAttribute("company", companies.company(user, id));

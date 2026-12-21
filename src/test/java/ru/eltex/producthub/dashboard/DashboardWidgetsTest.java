@@ -208,14 +208,51 @@ class DashboardWidgetsTest {
                 select count(*) from sku s where s.deleted = false
                   and exists (select 1 from sku_owner so where so.sku_id = s.id and so.user_id = ?)""", Long.class, product);
         long all = db.queryForObject("select count(*) from sku where deleted = false", Long.class);
+        String own = mine == 0 ? "нет данных" : "по " + mine + " SKU";
         mvc.perform(get("/dashboard/widgets/completeness").with(asUser("product")))
-                .andExpect(content().string(containsString("по " + mine + " SKU")));
+                .andExpect(content().string(containsString(own)));
         mvc.perform(get("/dashboard/widgets/completeness").with(asUser("head")))
-                .andExpect(content().string(containsString("по " + all + " SKU")));
+                .andExpect(content().string(containsString(all == 0 ? "В каталоге пока нет SKU" : "по " + all + " SKU")));
         // продакт не может подставить чужого владельца
         long head = id("head");
         mvc.perform(get("/dashboard/widgets/completeness").param("owner", String.valueOf(head)).with(asUser("product")))
-                .andExpect(content().string(containsString("по " + mine + " SKU")));
+                .andExpect(content().string(containsString(own)));
+    }
+
+    /** U-01: пустая выборка - "нет данных" без цвета статуса, а не "0%" и не зеленый 0. */
+    @Test
+    void emptySampleShowsNoDataInsteadOfZero() throws Exception {
+        long sales = id("sales");
+        db.update("delete from sku_owner where user_id = ?", sales);
+        db.update("update artifact set owner_id = ? where owner_id = ?", id("admin"), sales);
+        for (String w : List.of("completeness", "skus-stale", "artifacts-stale")) {
+            mvc.perform(get("/dashboard/widgets/" + w).param("owner", String.valueOf(sales)).with(asUser("head")))
+                    .andExpect(content().string(containsString("нет данных")))
+                    .andExpect(content().string(containsString("lvl-none")))
+                    .andExpect(content().string(not(containsString("lvl-ok"))))
+                    .andExpect(content().string(not(containsString("0%"))));
+        }
+        mvc.perform(get("/dashboard/widgets/completeness").param("owner", String.valueOf(sales)).with(asUser("head")))
+                .andExpect(content().string(containsString("У выбранного продакта нет SKU")));
+        mvc.perform(get("/dashboard/widgets/lifecycle").param("owner", String.valueOf(sales)).with(asUser("head")))
+                .andExpect(content().string(containsString("У выбранного продакта нет SKU")));
+        // Подпись под заголовком объясняет, чьи это цифры
+        mvc.perform(get("/dashboard").with(asUser("product")))
+                .andExpect(content().string(containsString("где вы владелец или совладелец")));
+        mvc.perform(get("/dashboard").with(asUser("head")))
+                .andExpect(content().string(containsString("по всем продактам")));
+    }
+
+    /** U-01: при непустой выборке среднее остается числом. */
+    @Test
+    void nonEmptySampleKeepsAverage() throws Exception {
+        long all = db.queryForObject("select count(*) from sku where deleted = false", Long.class);
+        var result = mvc.perform(get("/dashboard/widgets/completeness").with(asUser("head"))).andReturn().getResponse().getContentAsString();
+        if (all > 0) {
+            assertThat(result).contains("по " + all + " SKU").doesNotContain("нет данных");
+        } else {
+            assertThat(result).contains("нет данных").contains("В каталоге пока нет SKU");
+        }
     }
 
     @Test

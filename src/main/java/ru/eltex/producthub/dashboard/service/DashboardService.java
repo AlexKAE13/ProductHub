@@ -81,6 +81,8 @@ public class DashboardService {
                 args(owner));
 
         // --- устаревание
+        long artifactTotal = jdbc.queryForObject("select count(*) from artifact where deleted = false" + scope(" and owner_id = ?", owner),
+                Long.class, args(owner));
         long staleArtifacts = jdbc.queryForObject("select count(*) from artifact where deleted = false and review_due_at < ?"
                 + scope(" and owner_id = ?", owner), Long.class, args(now, owner));
         List<Item> staleArtifactList = jdbc.query("select id, title, review_due_at from artifact where deleted = false and review_due_at < ?"
@@ -137,7 +139,7 @@ public class DashboardService {
                         + " group by a.id, a.title order by n desc, a.title limit " + TOP,
                 (rs, i) -> new Item(rs.getString("title"), null, "/artifacts/" + rs.getLong("id"), rs.getLong("n")), since);
 
-        return new Dashboard(owner, total, byStatus, avg == null ? 0 : avg, weakest, staleArtifacts, staleArtifactList, staleSkus,
+        return new Dashboard(owner, total, byStatus, avg == null ? 0 : avg, weakest, artifactTotal, staleArtifacts, staleArtifactList, staleSkus,
                 staleSkuList, byLanguage, open, answers.size(), avgHours, tasksByStatus, byAssignee, overdue, topQueries, zero,
                 topSkus, topArtifacts);
     }

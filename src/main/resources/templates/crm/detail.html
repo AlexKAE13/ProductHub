@@ -109,10 +109,10 @@
     <section class="block crm-company-summary" th:aria-label="#{crm.company.overview}">
     <dl class="specs-grid">
         <div th:unless="${company.inn.isEmpty()}"><dt th:text="#{crm.inn}"></dt><dd th:text="${company.inn}"></dd></div>
-        <div><dt th:text="#{crm.category}"></dt><dd th:text="${company.category}"></dd></div>
-        <div><dt th:text="#{crm.region}"></dt><dd th:text="${company.region}"></dd></div>
-        <div><dt th:text="#{crm.industry}"></dt><dd th:text="${company.industry}"></dd></div>
-        <div><dt th:text="#{crm.channel}"></dt><dd th:text="${company.channel}"></dd></div>
+        <div><dt th:text="#{crm.category}"></dt><dd th:text="${#strings.isEmpty(company.category)} ? #{common.none} : ${company.category}"></dd></div>
+        <div><dt th:text="#{crm.region}"></dt><dd th:text="${#strings.isEmpty(company.region)} ? #{common.none} : ${company.region}"></dd></div>
+        <div><dt th:text="#{crm.industry}"></dt><dd th:text="${#strings.isEmpty(company.industry)} ? #{common.none} : ${company.industry}"></dd></div>
+        <div><dt th:text="#{crm.channel}"></dt><dd th:text="${#strings.isEmpty(company.channel)} ? #{common.none} : ${company.channel}"></dd></div>
     </dl>
     </section>
 
@@ -126,6 +126,8 @@
             <span class="badge" th:if="${p.archived}" th:text="#{crm.flag.archived}"></span>
             <span class="badge st-warn" th:if="${p.projectsForbidden}" th:text="#{crm.flag.projectsForbidden}"></span>
         </p>
+        <p class="empty-note" th:if="${p.fullName.isEmpty() and p.shortName.isEmpty() and p.kpp.isEmpty() and p.ogrn.isEmpty() and p.country.isEmpty() and p.macroregion.isEmpty() and p.locality.isEmpty() and p.activityType.isEmpty() and p.priceLevel.isEmpty() and p.workTerms.isEmpty() and p.blacklistReason.isEmpty() and p.projectsForbiddenReason.isEmpty() and detail.externalRefs.isEmpty()}"
+           th:text="${editing} ? #{crm.requisites.empty} : #{crm.requisites.empty.view}"></p>
         <dl class="specs-grid">
             <div th:unless="${p.fullName.isEmpty()}"><dt th:text="#{crm.fullName}"></dt><dd th:text="${p.fullName}"></dd></div>
             <div th:unless="${p.shortName.isEmpty()}"><dt th:text="#{crm.shortName}"></dt><dd th:text="${p.shortName}"></dd></div>
@@ -229,7 +231,12 @@
             <h2 th:text="#{crm.sites}"></h2>
             <a class="btn" th:if="${editing}" th:href="@{${companyPath + '/sites/new' + registrySuffix}}" th:text="#{crm.site.new}"></a>
         </div>
-        <p class="empty-note" th:if="${detail.sites.isEmpty()}" th:text="#{crm.sites.empty}"></p>
+        <p class="empty-note" th:if="${detail.sites.isEmpty() and drawnSites.count() == 0}" th:text="#{crm.sites.empty}"></p>
+        <p class="notice crm-drawn-sites" th:if="${drawnSites.count() > 0}">
+            <span th:text="${detail.sites.isEmpty()} ? #{crm.sites.drawnOnly(${drawnSites.count()}, ${#strings.listJoin(drawnSites.titles(), ', ')})}
+                    : #{crm.sites.drawnMore(${drawnSites.count()}, ${#strings.listJoin(drawnSites.titles(), ', ')})}"></span>
+            <a th:href="@{${structureAddress}}" th:text="#{crm.sites.openStructure}"></a>
+        </p>
         <table class="table" th:unless="${detail.sites.isEmpty()}">
             <thead><tr><th th:text="#{crm.company.siteHeading}"></th><th th:text="#{crm.site.kind}"></th>
                 <th th:text="#{crm.city}"></th><th th:text="#{crm.kpp}"></th><th th:text="#{crm.address}"></th></tr></thead>

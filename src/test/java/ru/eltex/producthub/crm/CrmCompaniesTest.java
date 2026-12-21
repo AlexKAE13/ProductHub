@@ -378,6 +378,37 @@ class CrmCompaniesTest {
                 .andExpect(status().isBadRequest());
     }
 
+    /**
+     * U-03 ("Нестле Россия"): площадки, нарисованные на схеме "Структура" без карточки площадки, не попадают
+     * в список "Филиалы и площадки" обзора. Обзор не должен молча писать "не добавлены": он называет такие блоки
+     * и ведет на схему. Модель данных не меняется.
+     */
+    @Test
+    @WithUserDetails("sales")
+    void overviewExplainsSitesThatExistOnlyOnTheStructureScheme() throws Exception {
+        long id = company("Северный Контур (демо)");
+        String structure = """
+                {"version":0,"diagram":{"blocks":[
+                  {"id":"1","kind":"head","title":"Головная","detail":"","group":"","unit":"","manualUnit":"","x":30,"y":40},
+                  {"id":"2","kind":"group","title":"ЦФО","detail":"","group":"","unit":"","manualUnit":"","x":30,"y":240},
+                  {"id":"3","kind":"site","title":"Калужская область","detail":"","group":"2","unit":"","manualUnit":"","x":50,"y":300},
+                  {"id":"4","kind":"office","title":"г. Воронеж","detail":"","group":"2","unit":"","manualUnit":"","x":50,"y":420}],
+                  "links":[]}}
+                """;
+        mvc.perform(put("/crm/companies/" + id + "/maps/STRUCTURE").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(structure))
+                .andExpect(status().isOk());
+        mvc.perform(get("/crm/companies/{id}", id))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("Филиалы и площадки пока не добавлены."))))
+                .andExpect(content().string(containsString("(2): Калужская область, г. Воронеж")))
+                .andExpect(content().string(containsString("tab=structure")));
+        // поиск без совпадений - одно состояние "nomatch", без "пустой базы" и "фильтров"
+        mvc.perform(get("/crm/companies").param("q", "zzqqxx"))
+                .andExpect(content().string(containsString("data-empty=\"nomatch\"")))
+                .andExpect(content().string(not(containsString("data-empty=\"base\""))))
+                .andExpect(content().string(not(containsString("data-empty=\"filter\""))));
+    }
+
     @Test
     @WithUserDetails("sales")
     void structureShowsOnlyAccessibleDealsEvenOnTheSameSite() throws Exception {

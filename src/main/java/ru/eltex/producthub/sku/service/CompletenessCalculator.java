@@ -38,31 +38,41 @@ public class CompletenessCalculator {
                        MaterialsSummary materials) {
         double sum = 0;
         double total = 0;
+        for (Part p : parts(sku, values, template, now, materials)) {
+            total += p.weight();
+            sum += p.weight() * p.share();
+        }
+        return total == 0 ? 0 : (int) Math.round(100 * sum / total);
+    }
 
-        total += weights.getIdentification();
-        sum += weights.getIdentification() * identification(sku);
-
-        total += weights.getLifecycle();
-        sum += weights.getLifecycle() * lifecycle(sku);
-
+    /**
+     * Из чего складывается процент: часть, ее вес и доля заполнения (0..1). Части без данных (нет шаблона
+     * характеристик, модуль материалов не подключен) не входят: итог считается по весам оставшихся.
+     */
+    public List<Part> parts(Sku sku, Collection<SpecValue> values, List<SpecDefinition> template, LocalDateTime now,
+                            MaterialsSummary materials) {
+        List<Part> parts = new java.util.ArrayList<>();
+        parts.add(new Part("identification", weights.getIdentification(), identification(sku)));
+        parts.add(new Part("lifecycle", weights.getLifecycle(), lifecycle(sku)));
         if (!template.isEmpty()) {
             Set<Long> filled = values.stream().map(v -> v.getDefinition().getId()).collect(Collectors.toSet());
             long hit = template.stream().filter(d -> filled.contains(d.getId())).count();
-            total += weights.getSpecs();
-            sum += weights.getSpecs() * ((double) hit / template.size());
+            parts.add(new Part("specs", weights.getSpecs(), (double) hit / template.size()));
         }
-
-        total += weights.getCommercial();
-        sum += weights.getCommercial() * commercial(sku, now);
-
+        parts.add(new Part("commercial", weights.getCommercial(), commercial(sku, now)));
         if (materials != null) {
-            total += weights.getDatasheets();
-            sum += weights.getDatasheets() * ((materials.datasheetRu() ? 1 : 0) + (materials.datasheetEn() ? 1 : 0)) / 2.0;
-            total += weights.getPhotos();
-            sum += weights.getPhotos() * (materials.photo() ? 1 : 0);
+            parts.add(new Part("datasheets", weights.getDatasheets(),
+                    ((materials.datasheetRu() ? 1 : 0) + (materials.datasheetEn() ? 1 : 0)) / 2.0));
+            parts.add(new Part("photos", weights.getPhotos(), materials.photo() ? 1 : 0));
         }
+        return parts;
+    }
 
-        return total == 0 ? 0 : (int) Math.round(100 * sum / total);
+    /** Часть заполненности: ключ (для подписи), вес и доля заполнения от 0 до 1. */
+    public record Part(String key, int weight, double share) {
+        public int percent() {
+            return (int) Math.round(share * 100);
+        }
     }
 
     private double identification(Sku sku) {

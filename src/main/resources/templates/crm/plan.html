@@ -15,7 +15,8 @@
     <form method="post" th:action="@{/crm/plan}">
         <input type="hidden" name="year" th:value="${ym.year}">
         <input type="hidden" name="month" th:value="${ym.monthValue}">
-        <table class="table">
+        <th:block th:if="${!canEdit and report.department.plan == null and report.department.fact.signum() == 0 and report.sellers.isEmpty()}"><div th:replace="~{components/empty-state :: state('base', #{crm.plan.empty}, #{crm.plan.empty.hint}, null, null)}"></div></th:block>
+        <table class="table" th:unless="${!canEdit and report.department.plan == null and report.department.fact.signum() == 0 and report.sellers.isEmpty()}">
             <thead><tr><th th:text="#{crm.plan.who}"></th><th th:text="#{crm.plan.plan}"></th><th th:text="#{crm.plan.fact}"></th>
                 <th th:text="#{crm.plan.percent}"></th></tr></thead>
             <tbody>

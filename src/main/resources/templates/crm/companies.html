@@ -67,11 +67,19 @@
         </label>
         <button class="btn" type="submit" th:text="#{common.show}"></button>
     </form>
-    <div id="crm-company-results" th:fragment="results" th:data-list-address="${listAddress}">
+    <div id="crm-company-results" th:fragment="results" data-load-state th:data-list-address="${listAddress}">
         <p th:if="${filterError}" class="error" role="alert" th:text="#{crm.error.fields}"></p>
         <th:block th:if="${page != null}">
             <p class="result-count" role="status" th:text="#{crm.found(${page.totalElements})}"></p>
-            <p class="empty-note" th:if="${page.empty}" th:text="#{crm.empty}"></p>
+            <th:block th:if="${page.empty}">
+                <th:block th:if="${!filter.q.isEmpty()}"><div th:replace="~{components/empty-state :: state('nomatch',
+                        ${filter.activeCount() > 0} ? #{empty.nomatch.filtered} : #{empty.nomatch},
+                        ${leading} ? null : #{crm.empty.ownOnly}, ${filter.activeCount() > 0} ? #{empty.reset.all} : #{empty.reset.query}, '/crm/companies')}"></div></th:block>
+                <th:block th:if="${filter.q.isEmpty() and filter.activeCount() > 0}"><div th:replace="~{components/empty-state :: state('filter',
+                        #{crm.empty}, null, #{empty.reset.filters}, '/crm/companies')}"></div></th:block>
+                <th:block th:if="${filter.q.isEmpty() and filter.activeCount() == 0}"><div th:replace="~{components/empty-state :: state('base',
+                        ${leading} ? #{crm.empty.base} : #{crm.empty.base.own}, null, null, null)}"></div></th:block>
+            </th:block>
             <div class="table-wrap" th:unless="${page.empty}">
                 <table class="table">
                     <thead><tr>
@@ -99,6 +107,7 @@
         </th:block>
     </div>
     <script defer th:src="@{/js/crm-company-toolbar.js}"></script>
+    <script th:replace="~{components/empty-state :: script}"></script>
 </main>
 </body>
 </html>

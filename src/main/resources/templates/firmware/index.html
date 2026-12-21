@@ -13,10 +13,10 @@
         </div>
     </div>
     <form id="filters" class="filters" th:action="@{/firmware}" method="get"
-          hx-get="/firmware" hx-target="#results" hx-push-url="true" hx-swap="innerHTML" hx-trigger="change, submit">
+          hx-get="/firmware" hx-target="#results" hx-push-url="true" hx-swap="innerHTML" hx-trigger="change, submit" hx-sync="this:replace">
         <input type="search" id="q" name="q" class="search" th:value="${filter.q}" autocomplete="off"
                hx-get="/firmware" hx-include="#filters" hx-target="#results" hx-push-url="true" hx-swap="innerHTML"
-               hx-trigger="input changed delay:150ms, search"
+               hx-trigger="input changed delay:150ms, search" hx-sync="closest form:replace"
                th:placeholder="#{firmware.filter.q}" th:aria-label="#{firmware.filter.q}">
         <input type="text" name="sku" th:value="${filter.sku}" placeholder="SKU" style="width:150px" th:aria-label="SKU">
         <select name="line" th:classappend="${filter.line != null} ? 'on'" th:aria-label="#{catalog.filter.line}">
@@ -30,7 +30,7 @@
         <noscript><button type="submit" th:text="#{common.show}">Показать</button></noscript>
     </form>
 
-    <div id="results" th:fragment="results">
+    <div id="results" th:fragment="results" data-load-state>
         <p class="result-count" th:text="#{catalog.found(${page.total})}">Найдено</p>
         <table class="table" th:if="${!page.items.isEmpty()}">
             <thead><tr>
@@ -58,13 +58,23 @@
             </tr>
             </tbody>
         </table>
-        <p th:if="${page.items.isEmpty()}" class="muted" th:text="#{catalog.empty}">Ничего не найдено</p>
+        <th:block th:if="${page.items.isEmpty()}">
+            <th:block th:if="${filter.hasQuery()}"><div th:replace="~{components/empty-state :: state('nomatch',
+                    ${filter.hasFilters()} ? #{empty.nomatch.filtered} : #{empty.nomatch},
+                    null, ${filter.hasFilters()} ? #{empty.reset.all} : #{empty.reset.query}, '/firmware')}"></div></th:block>
+            <th:block th:if="${!filter.hasQuery() and filter.hasFilters()}"><div th:replace="~{components/empty-state :: state('filter',
+                    #{empty.filter}, null, #{empty.reset.filters}, '/firmware')}"></div></th:block>
+            <th:block th:if="${!filter.hasQuery() and !filter.hasFilters()}"><div th:replace="~{components/empty-state :: state('base',
+                    ${canPublish} ? #{empty.base.firmware} : #{empty.base.firmware.readonly}, null,
+                    ${canPublish} ? #{firmware.publish} : null, ${canPublish} ? '/firmware/new' : null)}"></div></th:block>
+        </th:block>
         <div class="pager" th:if="${page.totalPages() > 1}">
             <a th:if="${page.hasPrev()}" class="btn" th:href="@{/firmware(sku=${filter.sku},line=${filter.line},status=${filter.status},q=${filter.q},page=${page.page() - 1})}" th:text="#{catalog.prev}">Назад</a>
             <span class="muted" th:text="#{catalog.page(${page.page() + 1}, ${page.totalPages()})}">Страница</span>
             <a th:if="${page.hasNext()}" class="btn" th:href="@{/firmware(sku=${filter.sku},line=${filter.line},status=${filter.status},q=${filter.q},page=${page.page() + 1})}" th:text="#{catalog.next}">Вперед</a>
         </div>
     </div>
+    <script th:replace="~{components/empty-state :: script}"></script>
 </main>
 </body>
 </html>

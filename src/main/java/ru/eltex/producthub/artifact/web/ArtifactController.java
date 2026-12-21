@@ -86,6 +86,7 @@ public class ArtifactController {
         model.addAttribute("activeMenu", "artifacts");
         model.addAttribute("canEdit", permissions.canEdit(user));
         model.addAttribute("canManage", permissions.canManage(user));
+        model.addAttribute("externalOnly", !permissions.isInternal(user));
         model.addAttribute("now", java.time.LocalDateTime.now());
         // нужны и во фрагменте результатов: выбор значения для массовых действий
         model.addAttribute("statuses", ArtifactStatus.values());

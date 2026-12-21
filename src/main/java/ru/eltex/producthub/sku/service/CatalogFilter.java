@@ -20,4 +20,17 @@ public record CatalogFilter(
     public CatalogFilter withPage(int newPage) {
         return new CatalogFilter(family, line, category, status, owner, tag, reviewDue, includeEol, q, sort, dir, newPage);
     }
+
+    /** Включен хотя бы один фильтр, кроме строки поиска и "показать снятые". */
+    public boolean hasFilters() {
+        return has(family) || has(line) || has(category) || has(status) || owner != null || tag != null || reviewDue;
+    }
+
+    public boolean hasQuery() {
+        return has(q);
+    }
+
+    private static boolean has(String s) {
+        return s != null && !s.isBlank();
+    }
 }

@@ -23,7 +23,7 @@
             </button>
         </div>
     </header>
-    <div class="dash-w-body" aria-live="polite"
+    <div class="dash-w-body" aria-live="polite" data-load-state="quiet"
          th:attr="hx-get=@{/dashboard/widgets/{id}(id=${id},owner=${owner},period=${period})}" hx-trigger="load" hx-swap="innerHTML">
         <span class="sk l" style="width:40%"></span><span class="sk l" style="width:75%"></span><span class="sk l" style="width:60%"></span>
     </div>
