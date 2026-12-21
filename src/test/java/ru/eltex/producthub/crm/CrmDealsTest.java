@@ -283,7 +283,7 @@ class CrmDealsTest {
                         "class=\"crm-list-search\"", "value=\"DEMO-1042\"", "class=\"crm-filter-chips\"", "Wi-Fi", "id=\"crm-board\"")));
         mvc.perform(get("/crm/deals/work").param("view", "OVERDUE"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(stringContainsInOrder("<h1>Задачи</h1>", "class=\"crm-section-nav\"",
+                .andExpect(content().string(stringContainsInOrder("<h1>Задачи по продажам</h1>", "class=\"crm-section-nav\"",
                         "class=\"crm-work-tools\"", "class=\"seg-row\" role=\"radiogroup\"", "data-seg-submit",
                         "name=\"view\" value=\"OVERDUE\" checked=\"checked\"", ">Просрочено</span>")));
     }

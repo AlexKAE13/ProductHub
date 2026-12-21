@@ -12,7 +12,7 @@
         if (token && header && token.content && header.content) {
             headers[header.content] = token.content;
         }
-        fetch('/settings/sidebar', {method: 'POST', headers: headers, body: 'collapsed=' + collapsed});
+        fetch('/settings/sidebar', {method: 'POST', headers: headers, body: 'collapsed=' + collapsed, keepalive: true}); // keepalive: запрос доходит, даже если пользователь сразу перешел на другую страницу
     });
 })();
 
