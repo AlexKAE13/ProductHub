@@ -945,7 +945,6 @@ html[data-theme="dark"] .prio-flag.prio-LOW { color: #5b97ee; } html[data-theme=
 .chip { background: color-mix(in srgb, var(--accent) 14%, transparent); }
 
 
-.crm-company-tabs > [aria-current="page"] { background: var(--seg-on); box-shadow: var(--shadow-sm); }
 
 .crm-content { --crm-surface: var(--surface-solid); --crm-subtle: var(--surface-solid); }
 .crm-content :is(.block, .crm-table-scroll, .crm-board .task-card, .scheme-workspace) {
