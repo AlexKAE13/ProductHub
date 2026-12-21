@@ -3,7 +3,7 @@
 <body>
 
 <!-- Рамка виджета на сетке: заголовок, инструменты настройки и тело, которое догружается отдельно -->
-<article th:fragment="shell(id, size, owner)" class="dash-w block" th:classappend="'size-' + ${size}"
+<article th:fragment="shell(id, size, owner, period)" class="dash-w block" th:classappend="'size-' + ${size}"
          th:attr="data-id=${id},data-size=${size}" th:aria-labelledby="'dash-t-' + ${id}">
     <header class="dash-w-head">
         <span class="dash-handle" th:title="#{dashboard.drag}" aria-hidden="true">
@@ -24,7 +24,7 @@
         </div>
     </header>
     <div class="dash-w-body" aria-live="polite"
-         th:attr="hx-get=@{/dashboard/widgets/{id}(id=${id},owner=${owner})}" hx-trigger="load" hx-swap="innerHTML">
+         th:attr="hx-get=@{/dashboard/widgets/{id}(id=${id},owner=${owner},period=${period})}" hx-trigger="load" hx-swap="innerHTML">
         <span class="sk l" style="width:40%"></span><span class="sk l" style="width:75%"></span><span class="sk l" style="width:60%"></span>
     </div>
 </article>
