@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title th:text="${view.line.name}"></title></head>
+<body>
+<main class="content wide crm-content">
+    <p class="crm-back"><a th:href="@{/crm/deals}" th:text="#{crm.backToDeals}"></a></p>
+    <div class="page-head"><div><p class="muted small" th:text="#{crm.line.title}"></p><h1 th:text="${view.line.name}"></h1></div></div>
+    <div class="crm-shell-nav"><nav th:replace="~{crm/navigation :: links}"></nav></div>
+    <p class="muted" th:if="${view.totals.isEmpty()}" th:text="#{crm.line.noAmount}"></p>
+    <p th:each="t : ${view.totals}"><strong th:text="#{crm.line.total}"></strong>
+        <span th:replace="~{crm/deals/presentation :: amount(${t.amount}, ${t.currency})}"></span>
+        <span class="muted" th:text="'(' + #{crm.line.dealCount(${t.dealCount})} + ')'"></span></p>
+    <p class="muted" th:if="${view.deals.isEmpty()}" th:text="#{crm.line.empty}"></p>
+    <table class="table" th:unless="${view.deals.isEmpty()}">
+        <thead><tr><th th:text="#{crm.deal.name}"></th><th th:text="#{crm.deal.company}"></th><th th:text="#{crm.owner}"></th>
+            <th th:text="#{crm.deal.stage}"></th><th th:text="#{crm.line.share}"></th><th th:text="#{crm.deal.amount}"></th><th th:text="#{crm.line.amount}"></th></tr></thead>
+        <tbody><tr th:each="d : ${view.deals}">
+            <td><a th:href="@{/crm/deals/{id}(id=${d.dealId})}" th:text="${d.dealName}"></a></td>
+            <td th:text="${d.company}"></td><td th:text="${d.owner}"></td><td th:text="${d.stage}"></td>
+            <td th:text="${#numbers.formatDecimal(d.share, 1, 'WHITESPACE', 0, 'COMMA')} + '%'"></td>
+            <td><span th:replace="~{crm/deals/presentation :: amount(${d.amount}, ${d.currency})}"></span></td>
+            <td><span th:replace="~{crm/deals/presentation :: amount(${d.lineAmount}, ${d.currency})}"></span></td>
+        </tr></tbody>
+    </table>
+</main>
+</body>
+</html>

@@ -85,6 +85,8 @@ public class DealDemoData implements ApplicationRunner {
     }
 
     private static DealForm demo(String name, long company, long pipeline, long owner, BigDecimal amount, String currency, LocalDate until) {
-        return new DealForm(name, company, null, pipeline, owner, "Wi-Fi", "", "", "", "", "", "", until, amount, currency, null);
+        return new DealForm(name, company, null, pipeline, owner, "Wi-Fi", "", "", "", "", "", "", until, amount, currency, null,
+                ru.eltex.producthub.crm.domain.DealData.DealType.PROJECT, ru.eltex.producthub.crm.domain.DealData.ManagerCategory.PIPELINE, null,
+                java.util.List.of(), java.util.Map.of());
     }
 }
