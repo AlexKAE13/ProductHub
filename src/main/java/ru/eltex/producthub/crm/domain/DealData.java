@@ -46,7 +46,8 @@ public final class DealData {
                        String registrationStatus, LocalDate registrationUntil, BigDecimal amount, String currency, State state,
                        String outcome, String reason, LocalDate resumeOn, Long nextTaskId, long version,
                        LocalDateTime createdAt, String companyName, String siteName, String ownerName, String stageName,
-                       String nextTitle, LocalDate nextDue, String flag, String nextDueMode) {
+                       String nextTitle, LocalDate nextDue, String flag, String nextDueMode, Long lossReasonId, Long competitorId,
+                       String lossReasonName, String competitorName) {
         public String number() {
             return "CRM-" + id;
         }

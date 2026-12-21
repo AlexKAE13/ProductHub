@@ -69,10 +69,13 @@ public class DealService {
     private final PipelineRepository pipelines;
     private final ZoneId zone;
     private final ApplicationEventPublisher publisher;
+    private final LossService loss;
 
     public DealService(CrmAccess access, CrmRepository companies, DealRepository deals, PipelineRepository pipelines,
-                       @Value("${producthub.crm.zone:Asia/Novosibirsk}") String zone, ApplicationEventPublisher publisher) {
+                       @Value("${producthub.crm.zone:Asia/Novosibirsk}") String zone, ApplicationEventPublisher publisher,
+                       LossService loss) {
         this.publisher = publisher;
+        this.loss = loss;
         this.access = access;
         this.companies = companies;
         this.deals = deals;
@@ -284,17 +287,27 @@ public class DealService {
     }
 
     @Transactional
-    public void close(HubUserDetails user, long id, long version, Outcome outcome, String reason) {
-        Deal d = lock(access.require(user), id);
+    public void close(HubUserDetails user, long id, long version, Outcome outcome, String comment, Long lossReasonId,
+                      Long competitorId) {
+        var scope = access.require(user);
+        Deal d = lock(scope, id);
         checkVersion(d, version);
         if (d.state() == State.CLOSED) {
             throw new CrmRuleException("crm.deal.error.state");
         }
-        if (outcome == Outcome.LOST && clean(reason).isEmpty()) {
-            throw new CrmRuleException("crm.deal.error.loss");
+        String details = clean(comment);
+        Long reason = null;
+        Long competitor = null;
+        if (outcome == Outcome.LOST) {
+            String name = loss.checkReason(scope, lossReasonId);
+            String rival = loss.checkCompetitor(scope, competitorId);
+            reason = lossReasonId;
+            competitor = rival.isEmpty() ? null : competitorId;
+            details = String.join("; ", java.util.stream.Stream.of(name, rival.isEmpty() ? "" : "конкурент: " + rival, details)
+                    .filter(v -> !v.isEmpty()).toList());
         }
-        deals.state(id, State.CLOSED.name(), outcome.name(), clean(reason), null);
-        event(user, id, EventKind.CLOSED, null, reason, d.stageName(), outcome.name());
+        deals.state(id, State.CLOSED.name(), outcome.name(), clean(comment), null, reason, competitor);
+        event(user, id, EventKind.CLOSED, null, details, d.stageName(), outcome.name());
     }
 
     @Transactional

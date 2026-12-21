@@ -40,11 +40,13 @@ public class DealRepository {
 
     private static final String COLUMNS = """
             d.*, c.name company_name, s.name site_name, u.full_name owner_name, st.name stage_name,
-            nt.title next_title, nt.due_on next_due, nt.due_mode next_due_mode
+            nt.title next_title, nt.due_on next_due, nt.due_mode next_due_mode,
+            lr.name loss_reason_name, cp.name competitor_name
             """;
     private static final String SOURCE = " from crm_deal d join crm_company c on c.id = d.company_id ";
     private static final String DISPLAY = SOURCE + """
             join app_user u on u.id = d.owner_id join crm_stage st on st.id = d.stage_id
+            left join crm_loss_reason lr on lr.id = d.loss_reason_id left join crm_competitor cp on cp.id = d.competitor_id
             left join crm_site s on s.id = d.site_id left join crm_deal_task nt on nt.id = (
                 select tx.id from crm_deal_task tx where tx.deal_id = d.id and tx.done_at is null and tx.archived = false
                 order by tx.due_on, tx.id limit 1)
@@ -334,10 +336,14 @@ public class DealRepository {
     }
 
     public void state(long id, String state, String outcome, String reason, LocalDate resume) {
+        state(id, state, outcome, reason, resume, null, null);
+    }
+
+    public void state(long id, String state, String outcome, String reason, LocalDate resume, Long lossReason, Long competitor) {
         sql.update("""
-                update crm_deal set state = ?, outcome = ?, reason = ?, resume_on = ?, version = version + 1,
-                updated_at = current_timestamp where id = ?
-                """, state, outcome, reason, resume, id);
+                update crm_deal set state = ?, outcome = ?, reason = ?, resume_on = ?, loss_reason_id = ?, competitor_id = ?,
+                version = version + 1, updated_at = current_timestamp where id = ?
+                """, state, outcome, reason, resume, lossReason, competitor, id);
     }
 
     public void addTeam(long id, long user) {

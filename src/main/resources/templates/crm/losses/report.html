@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title th:text="#{crm.loss.report}"></title></head>
+<body>
+<main class="content wide crm-content" th:with="crmSection='losses'">
+    <div class="page-head"><h1 th:text="#{crm.loss.report}"></h1>
+        <a class="btn" th:if="${canEdit}" th:href="@{/crm/losses/settings}" th:text="#{crm.loss.settings}"></a></div>
+    <nav th:replace="~{crm/navigation :: links}"></nav>
+    <form class="filters" method="get" th:action="@{/crm/losses/report}">
+        <label><span th:text="#{crm.loss.from}"></span><input type="date" name="from" th:value="${from}"></label>
+        <label><span th:text="#{crm.loss.through}"></span><input type="date" name="through" th:value="${through}"></label>
+        <button class="btn" type="submit" th:text="#{crm.loss.apply}"></button>
+    </form>
+    <p class="empty-note" th:if="${reasons.isEmpty()}" th:text="#{crm.loss.empty}"></p>
+    <div th:unless="${reasons.isEmpty()}">
+        <h2 th:text="#{crm.loss.reasons}"></h2>
+        <table class="table" id="loss-reasons">
+            <thead><tr><th th:text="#{crm.loss.reason}"></th><th th:text="#{crm.loss.deals}"></th></tr></thead>
+            <tbody><tr th:each="r : ${reasons}">
+                <td th:text="${r.name.isEmpty()} ? #{crm.loss.none} : ${r.name}"></td><td th:text="${r.deals}"></td>
+            </tr></tbody>
+        </table>
+        <h2 th:text="#{crm.loss.competitors}"></h2>
+        <table class="table" id="loss-competitors">
+            <thead><tr><th th:text="#{crm.loss.competitor}"></th><th th:text="#{crm.loss.deals}"></th></tr></thead>
+            <tbody><tr th:each="r : ${competitors}">
+                <td th:text="${r.name.isEmpty()} ? #{crm.loss.none} : ${r.name}"></td><td th:text="${r.deals}"></td>
+            </tr></tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

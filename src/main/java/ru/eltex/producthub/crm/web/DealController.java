@@ -44,9 +44,11 @@ import ru.eltex.producthub.crm.domain.DealForms.Filter;
 import ru.eltex.producthub.crm.domain.DealForms.PartyForm;
 import ru.eltex.producthub.crm.domain.DealForms.ProposalForm;
 import ru.eltex.producthub.crm.domain.DealForms.TaskForm;
+import ru.eltex.producthub.crm.repo.LossRepository.Kind;
 import ru.eltex.producthub.crm.service.CrmAccess;
 import ru.eltex.producthub.crm.service.CrmRuleException;
 import ru.eltex.producthub.crm.service.DealService;
+import ru.eltex.producthub.crm.service.LossService;
 import ru.eltex.producthub.security.HubUserDetails;
 import ru.eltex.producthub.web.Toasts;
 
@@ -60,8 +62,10 @@ public class DealController {
     private final DealService service;
     private final CrmAccess access;
     private final MessageSource messages;
+    private final LossService losses;
 
-    public DealController(DealService service, CrmAccess access, MessageSource messages) {
+    public DealController(DealService service, CrmAccess access, MessageSource messages, LossService losses) {
+        this.losses = losses;
         this.service = service;
         this.access = access;
         this.messages = messages;
@@ -186,6 +190,8 @@ public class DealController {
         model.addAttribute("today", service.today());
         model.addAttribute("partyKinds", PartyKind.values());
         model.addAttribute("outcomes", Outcome.values());
+        model.addAttribute("lossReasons", losses.options(user, Kind.REASON));
+        model.addAttribute("competitors", losses.options(user, Kind.COMPETITOR));
         model.addAttribute("manualEvents", DealService.MANUAL_EVENTS);
         model.addAttribute("eventKinds", EventKind.values());
         model.addAttribute("eventFilter", event);
@@ -391,8 +397,9 @@ public class DealController {
     @PostMapping("/{id}/close")
     public String close(@AuthenticationPrincipal HubUserDetails user, @PathVariable long id, @RequestParam long version,
                          @RequestParam Outcome outcome, @RequestParam(defaultValue = "") @Size(max = 600) String reason,
+                         @RequestParam(required = false) Long lossReason, @RequestParam(required = false) Long competitor,
                          @RequestParam(required = false) String back, RedirectAttributes redirect) {
-        return action(id, back, redirect, () -> service.close(user, id, version, outcome, reason));
+        return action(id, back, redirect, () -> service.close(user, id, version, outcome, reason, lossReason, competitor));
     }
 
     @PostMapping("/{id}/team")
