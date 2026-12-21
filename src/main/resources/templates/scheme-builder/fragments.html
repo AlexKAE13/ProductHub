@@ -28,10 +28,14 @@
         </div>
         <div class="block crm-map-list" id="scheme-list" th:if="${crmMap == true}" hidden>
             <table class="table">
-                <thead><tr><th th:text="#{crm.name}"></th><th th:text="#{crm.map.description}"></th></tr></thead>
+                <thead th:if="${companyTab == 'people'}"><tr><th th:text="#{crm.name}"></th><th th:text="#{crm.position}"></th>
+                    <th th:text="#{crm.map.influence}"></th><th th:text="#{crm.email}"></th><th th:text="#{crm.phone}"></th></tr></thead>
+                <thead th:unless="${companyTab == 'people'}"><tr><th th:text="#{crm.name}"></th><th th:text="#{crm.map.description}"></th>
+                    <th th:text="#{scheme.unit}"></th></tr></thead>
                 <tbody id="scheme-list-body"></tbody>
             </table>
             <h2 th:text="#{crm.map.links}"></h2>
+            <p class="empty-note" id="scheme-list-links-empty" th:text="#{crm.map.links.empty}" hidden></p>
             <ul id="scheme-list-links"></ul>
         </div>
         <div class="scheme-footer muted small">

@@ -30,6 +30,7 @@
         if (e.dataTransfer && e.dataTransfer.files.length) {
             input.files = e.dataTransfer.files;
             show();
+            input.dispatchEvent(new Event('change', { bubbles: true }));
         }
     });
     input.addEventListener('change', show);

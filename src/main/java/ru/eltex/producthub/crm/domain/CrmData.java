@@ -1,6 +1,7 @@
 package ru.eltex.producthub.crm.domain;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 import ru.eltex.producthub.common.AuditLog;
 
@@ -60,6 +61,12 @@ public final class CrmData {
                           String macroregion, String locality, String activityType, String priceLevel, String workTerms,
                           boolean blacklisted, String blacklistReason, boolean archived, boolean projectsForbidden,
                           String projectsForbiddenReason, long version) {
+        /** Нет ни одного заполненного реквизита и ни одного признака. */
+        public boolean blank() {
+            return !blacklisted && !archived && !projectsForbidden
+                    && Stream.of(fullName, shortName, kpp, ogrn, country, macroregion, locality, activityType, priceLevel,
+                            workTerms, blacklistReason, projectsForbiddenReason).allMatch(value -> value == null || value.isEmpty());
+        }
     }
 
     /** Холдинг: головная организация, дочерние и связанные компании (только те, что видит пользователь). */

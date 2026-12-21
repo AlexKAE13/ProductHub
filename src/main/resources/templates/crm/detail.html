@@ -16,14 +16,14 @@
             <a class="btn primary" th:href="@{${modeAddress}}" data-map-edit th:text="#{crm.edit.done}"></a>
         </div>
     </div>
-    <nav class="scheme-modes crm-company-tabs" th:aria-label="#{crm.company.tabs}">
-        <a class="btn" th:href="@{${overviewAddress}}" th:aria-current="${companyTab == 'overview'} ? 'page' : null"
+    <nav class="crm-company-tabs scheme-modes" th:aria-label="#{crm.company.tabs}">
+        <a th:href="@{${overviewAddress}}" th:aria-current="${companyTab == 'overview'} ? 'page' : null"
            th:text="#{crm.company.overview}"></a>
-        <a class="btn" th:href="@{${structureAddress}}" th:aria-current="${companyTab == 'structure'} ? 'page' : null"
+        <a th:href="@{${structureAddress}}" th:aria-current="${companyTab == 'structure'} ? 'page' : null"
            th:text="#{crm.company.structure}"></a>
-        <a class="btn" th:href="@{${peopleAddress}}" th:aria-current="${companyTab == 'people'} ? 'page' : null"
+        <a th:href="@{${peopleAddress}}" th:aria-current="${companyTab == 'people'} ? 'page' : null"
            th:text="#{crm.company.people}"></a>
-        <a class="btn" th:href="@{${historyAddress}}" th:aria-current="${companyTab == 'history'} ? 'page' : null"
+        <a th:href="@{${historyAddress}}" th:aria-current="${companyTab == 'history'} ? 'page' : null"
            th:text="#{crm.company.history}"></a>
     </nav>
     <div th:if="${companyTab == 'structure' or companyTab == 'people'}" th:insert="~{crm/company-map :: editor}"></div>
@@ -36,8 +36,10 @@
             <tbody><tr th:each="event : ${historyPage.rows}">
                 <td th:text="${#temporals.format(event.at, 'dd.MM.yyyy HH:mm')}"></td><td th:text="${event.userLogin}"></td>
                 <td><span th:text="#{${'crm.history.field.' + event.field}}"></span>
+                    <small class="muted" th:text="#{${'crm.history.action.' + event.action.name()}}"></small>
                     <small class="muted" th:if="${event.note != null}" th:text="${event.note}"></small></td>
-                <td th:text="${event.oldValue}"></td><td th:text="${event.newValue}"></td>
+                <td th:text="${event.oldValue} ?: '-'" th:classappend="${event.oldValue == null or event.oldValue.isEmpty()} ? 'muted'"></td>
+                <td th:text="${event.newValue} ?: '-'" th:classappend="${event.newValue == null or event.newValue.isEmpty()} ? 'muted'"></td>
             </tr></tbody>
         </table>
         <nav class="pager" th:if="${historyPage.hasPrevious() or historyPage.hasNext()}" th:aria-label="#{crm.pages}">
@@ -48,7 +50,7 @@
         </nav>
     </section>
     <th:block th:if="${companyTab == 'overview'}">
-    <section class="block">
+    <section class="block" th:classappend="${activeDeals.isEmpty()} ? 'crm-empty-block'">
         <div class="page-head">
             <h2 th:text="#{crm.deal.activeDeals}"></h2>
             <a class="crm-secondary-link" th:href="@{/crm/deals(company=${company.id})}" th:text="#{crm.deal.companyDeals}"></a>
@@ -62,7 +64,7 @@
             </li>
         </ul>
     </section>
-    <section class="block" id="assignments">
+    <section class="block" id="assignments" th:classappend="${detail.assignments.isEmpty() and !canAssign} ? 'crm-empty-block'">
         <h2 th:text="#{crm.assignments}"></h2>
         <p th:if="${assignmentError != null}" class="error" role="alert" th:text="#{${assignmentError}}"></p>
         <p class="empty-note" th:if="${detail.assignments.isEmpty()}" th:text="#{crm.assignments.empty}"></p>
@@ -109,14 +111,15 @@
     <section class="block crm-company-summary" th:aria-label="#{crm.company.overview}">
     <dl class="specs-grid">
         <div th:unless="${company.inn.isEmpty()}"><dt th:text="#{crm.inn}"></dt><dd th:text="${company.inn}"></dd></div>
-        <div><dt th:text="#{crm.category}"></dt><dd th:text="${#strings.isEmpty(company.category)} ? #{common.none} : ${company.category}"></dd></div>
-        <div><dt th:text="#{crm.region}"></dt><dd th:text="${#strings.isEmpty(company.region)} ? #{common.none} : ${company.region}"></dd></div>
-        <div><dt th:text="#{crm.industry}"></dt><dd th:text="${#strings.isEmpty(company.industry)} ? #{common.none} : ${company.industry}"></dd></div>
-        <div><dt th:text="#{crm.channel}"></dt><dd th:text="${#strings.isEmpty(company.channel)} ? #{common.none} : ${company.channel}"></dd></div>
+        <div><dt th:text="#{crm.category}"></dt><dd th:text="${company.category.isEmpty()} ? #{crm.value.empty} : ${company.category}" th:classappend="${company.category.isEmpty()} ? 'muted'"></dd></div>
+        <div><dt th:text="#{crm.region}"></dt><dd th:text="${company.region.isEmpty()} ? #{crm.value.empty} : ${company.region}" th:classappend="${company.region.isEmpty()} ? 'muted'"></dd></div>
+        <div><dt th:text="#{crm.industry}"></dt><dd th:text="${company.industry.isEmpty()} ? #{crm.value.empty} : ${company.industry}" th:classappend="${company.industry.isEmpty()} ? 'muted'"></dd></div>
+        <div><dt th:text="#{crm.channel}"></dt><dd th:text="${company.channel.isEmpty()} ? #{crm.value.empty} : ${company.channel}" th:classappend="${company.channel.isEmpty()} ? 'muted'"></dd></div>
     </dl>
     </section>
 
-    <section class="block" id="requisites" th:with="p=${detail.profile}">
+    <section class="block" id="requisites" th:with="p=${detail.profile}"
+             th:classappend="${p.blank() and detail.externalRefs.isEmpty() and !editing} ? 'crm-empty-block'">
         <div class="page-head">
             <h2 th:text="#{crm.requisites}"></h2>
             <a class="btn" th:if="${editing}" th:href="@{${companyPath + '/profile' + registrySuffix}}" th:text="#{crm.profile.edit}"></a>
@@ -126,9 +129,9 @@
             <span class="badge" th:if="${p.archived}" th:text="#{crm.flag.archived}"></span>
             <span class="badge st-warn" th:if="${p.projectsForbidden}" th:text="#{crm.flag.projectsForbidden}"></span>
         </p>
-        <p class="empty-note" th:if="${p.fullName.isEmpty() and p.shortName.isEmpty() and p.kpp.isEmpty() and p.ogrn.isEmpty() and p.country.isEmpty() and p.macroregion.isEmpty() and p.locality.isEmpty() and p.activityType.isEmpty() and p.priceLevel.isEmpty() and p.workTerms.isEmpty() and p.blacklistReason.isEmpty() and p.projectsForbiddenReason.isEmpty() and detail.externalRefs.isEmpty()}"
+        <p class="empty-note" th:if="${p.blank() and detail.externalRefs.isEmpty()}"
            th:text="${editing} ? #{crm.requisites.empty} : #{crm.requisites.empty.view}"></p>
-        <dl class="specs-grid">
+        <dl class="specs-grid" th:unless="${p.blank() and detail.externalRefs.isEmpty()}">
             <div th:unless="${p.fullName.isEmpty()}"><dt th:text="#{crm.fullName}"></dt><dd th:text="${p.fullName}"></dd></div>
             <div th:unless="${p.shortName.isEmpty()}"><dt th:text="#{crm.shortName}"></dt><dd th:text="${p.shortName}"></dd></div>
             <div th:unless="${p.kpp.isEmpty()}"><dt th:text="#{crm.kpp}"></dt><dd th:text="${p.kpp}"></dd></div>
@@ -154,7 +157,8 @@
         </form>
     </section>
 
-    <section class="block" id="holding" th:with="h=${detail.holding}">
+    <section class="block" id="holding" th:with="h=${detail.holding}"
+             th:classappend="${h.parent == null and h.children.isEmpty() and h.related.isEmpty() and !(editing and leading)} ? 'crm-empty-block'">
         <h2 th:text="#{crm.holding}"></h2>
         <p th:if="${holdingError != null}" class="error" role="alert" th:text="#{${holdingError}}"></p>
         <p class="empty-note" th:if="${h.parent == null and h.children.isEmpty() and h.related.isEmpty()}" th:text="#{crm.holding.empty}"></p>
@@ -208,7 +212,7 @@
         </th:block>
     </section>
 
-    <section class="block">
+    <section class="block" th:classappend="${detail.legalEntities.isEmpty()} ? 'crm-empty-block'">
         <div class="page-head">
             <h2 th:text="#{crm.legal}"></h2>
             <a class="btn" th:if="${editing}" th:href="@{${companyPath + '/legal/new' + registrySuffix}}" th:text="#{crm.legal.new}"></a>
@@ -226,12 +230,15 @@
         </table>
     </section>
 
-    <section class="block">
+    <section class="block" th:classappend="${detail.sites.isEmpty()} ? 'crm-empty-block'">
         <div class="page-head">
             <h2 th:text="#{crm.sites}"></h2>
             <a class="btn" th:if="${editing}" th:href="@{${companyPath + '/sites/new' + registrySuffix}}" th:text="#{crm.site.new}"></a>
         </div>
-        <p class="empty-note" th:if="${detail.sites.isEmpty() and drawnSites.count() == 0}" th:text="#{crm.sites.empty}"></p>
+        <p class="empty-note" th:if="${detail.sites.isEmpty() and drawnSites.count() == 0}">
+            <span th:text="#{crm.sites.empty}"></span>
+            <a th:href="@{${structureAddress}}" th:text="#{crm.sites.open}"></a>
+        </p>
         <p class="notice crm-drawn-sites" th:if="${drawnSites.count() > 0}">
             <span th:text="${detail.sites.isEmpty()} ? #{crm.sites.drawnOnly(${drawnSites.count()}, ${#strings.listJoin(drawnSites.titles(), ', ')})}
                     : #{crm.sites.drawnMore(${drawnSites.count()}, ${#strings.listJoin(drawnSites.titles(), ', ')})}"></span>
@@ -247,12 +254,15 @@
         </table>
     </section>
 
-    <section class="block">
+    <section class="block" th:classappend="${detail.contacts.isEmpty()} ? 'crm-empty-block'">
         <div class="page-head">
             <h2 th:text="#{crm.contacts}"></h2>
             <a class="btn" th:if="${editing}" th:href="@{${companyPath + '/contacts/new' + registrySuffix}}" th:text="#{crm.contact.new}"></a>
         </div>
-        <p class="empty-note" th:if="${detail.contacts.isEmpty()}" th:text="#{crm.contacts.empty}"></p>
+        <p class="empty-note" th:if="${detail.contacts.isEmpty()}">
+            <span th:text="#{crm.contacts.empty}"></span>
+            <a th:href="@{${peopleAddress}}" th:text="#{crm.contacts.open}"></a>
+        </p>
         <table class="table" th:unless="${detail.contacts.isEmpty()}">
             <thead><tr><th th:text="#{crm.company.contactHeading}"></th><th th:text="#{crm.position}"></th><th th:text="#{crm.email}"></th>
                 <th th:text="#{crm.phone}"></th><th th:text="#{crm.sites}"></th><th th:text="#{crm.prospect}"></th></tr></thead>
@@ -275,7 +285,7 @@
         </table>
     </section>
 
-    <section class="block">
+    <section class="block" th:classappend="${detail.history.isEmpty()} ? 'crm-empty-block'">
         <div class="page-head"><h2 th:text="#{crm.history}"></h2>
             <a class="crm-secondary-link" th:href="@{${historyAddress}}" th:text="#{crm.history.all}"></a></div>
         <p class="empty-note" th:if="${detail.history.isEmpty()}" th:text="#{crm.history.empty}"></p>
@@ -285,8 +295,10 @@
             <tbody><tr th:each="event : ${detail.history}">
                 <td th:text="${#temporals.format(event.at, 'dd.MM.yyyy HH:mm')}"></td><td th:text="${event.userLogin}"></td>
                 <td><span th:text="#{${'crm.history.field.' + event.field}}"></span>
+                    <small class="muted" th:text="#{${'crm.history.action.' + event.action.name()}}"></small>
                     <small class="muted" th:if="${event.note != null}" th:text="${event.note}"></small></td>
-                <td th:text="${event.oldValue}"></td><td th:text="${event.newValue}"></td>
+                <td th:text="${event.oldValue} ?: '-'" th:classappend="${event.oldValue == null or event.oldValue.isEmpty()} ? 'muted'"></td>
+                <td th:text="${event.newValue} ?: '-'" th:classappend="${event.newValue == null or event.newValue.isEmpty()} ? 'muted'"></td>
             </tr></tbody>
         </table>
     </section>

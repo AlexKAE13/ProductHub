@@ -39,7 +39,7 @@
             <div class="field"><label for="customerName" th:text="#{cases.field.customerName}">Заказчик</label>
                 <input type="text" id="customerName" name="customerName" th:value="${form.customerName}"></div>
             <div class="field"><label for="ownerId" th:text="#{artifacts.col.owner}">Владелец</label>
-                <select id="ownerId" name="ownerId">
+                <select id="ownerId" name="ownerId" required>
                     <option th:each="o : ${owners}" th:value="${o.id}" th:text="${o.fullName}" th:selected="${o.id == form.ownerId}"></option></select></div>
         </div>
         <th:block th:if="${canManage}">
