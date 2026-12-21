@@ -1585,3 +1585,10 @@ a.dw-sub { color: var(--text); }
 .dash-catalog ul { list-style: none; margin: 0; padding: 0; columns: 3 220px; }
 .dash-catalog li { padding: 2px 0; break-inside: avoid; }
 .dash-add span[aria-hidden] { display: inline-block; width: 1em; }
+
+/* Пустые блоки карточки компании занимают одну строку: заголовок и пояснение рядом. */
+.crm-content .block.crm-empty-block { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; margin-bottom: 8px; }
+.crm-content .block.crm-empty-block .page-head { margin: 0; align-items: baseline; }
+.crm-content .block.crm-empty-block h2 { font-size: 15px; margin: 0; }
+.crm-content .block.crm-empty-block .empty-note { margin: 0; }
+.crm-map-list h2 { margin-top: 16px; }

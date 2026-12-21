@@ -1038,3 +1038,5 @@ html[data-theme="dark"] .crm-content :is(input, textarea)::placeholder {
 .dash-catalog { border-radius: 18px; }
 .dash-table th, .dash-table td { padding: 3px 6px; }
 .dash-table th { font-size: 11px; letter-spacing: 0.02em; }
+
+.crm-content .block.crm-empty-block { padding: 10px 20px; margin-bottom: 8px; }
