@@ -1637,3 +1637,20 @@ a.dw-sub { color: var(--text); }
 .density-compact .table.dir-table th, .density-compact .table.dir-table td { padding-inline: 14px; }
 .density-compact .table.dir-table th.num, .density-compact .table.dir-table td.num { padding-right: 22px; }
 .density-compact .table.dir-table th.num + th, .density-compact .table.dir-table td.num + td { padding-left: 22px; }
+
+/* Формы: обязательные поля, выбор файла, совладельцы (forms.js) */
+.req { color: var(--danger); margin-left: 2px; }
+.form-legend { margin: 0 0 8px; }
+.form-summary { margin: 0 0 10px; padding: 6px 10px; border: 1px solid var(--danger); border-radius: var(--radius); font-size: 13px; }
+.field input[aria-invalid=true], .field select[aria-invalid=true], .field textarea[aria-invalid=true] { border-color: var(--danger); }
+.error.client { font-size: 13px; }
+.file-native { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+.file-pick { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; position: relative; }
+.file-pick.has-file .file-pick-name { color: var(--text); font-weight: 600; }
+.dropzone .file-pick { margin: 4px 0; }
+button:disabled, .btn:disabled, button[aria-disabled=true] { opacity: .5; cursor: not-allowed; }
+.gate-hint { margin: 6px 0 0; }
+.owner-picker { max-height: 120px; }
+.picker-search { width: 100%; max-width: 360px; }
+.field select { min-width: 0; text-overflow: ellipsis; }
+.select-full { overflow-wrap: anywhere; }

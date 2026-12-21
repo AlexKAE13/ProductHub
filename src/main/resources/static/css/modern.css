@@ -1045,3 +1045,6 @@ html[data-theme="dark"] .crm-content :is(input, textarea)::placeholder {
 .block .table.dir-table th.num, .block .table.dir-table td.num { padding-right: 22px; }
 .block .table.dir-table th.num + th, .block .table.dir-table td.num + td { padding-left: 22px; }
 .table-scroll .table thead th { background: var(--surface-solid); }
+
+/* Кнопки с невыполненным условием (forms.js, form[data-gate]) не выглядят активными */
+:is(.btn, button).primary:disabled, :is(.btn, button).primary[aria-disabled=true] { background: color-mix(in srgb, var(--text) 12%, transparent); color: var(--muted); border-color: transparent; box-shadow: none; filter: none; text-shadow: none; }
