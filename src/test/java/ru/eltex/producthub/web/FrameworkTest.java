@@ -126,7 +126,7 @@ class FrameworkTest {
     }
 
     @Test
-    @WithUserDetails("product")
+    @WithUserDetails("admin")
     void responseHasServerTimingHeaderAndFooterTime() throws Exception {
         mvc.perform(get("/catalog"))
                 .andExpect(status().isOk())
@@ -146,8 +146,8 @@ class FrameworkTest {
 
     @Test
     @WithUserDetails("head")
-    void footerTimeVisibleForHead() throws Exception {
-        mvc.perform(get("/catalog")).andExpect(content().string(containsString("Время ответа:")));
+    void footerTimeHiddenForHead() throws Exception {
+        mvc.perform(get("/catalog")).andExpect(content().string(org.hamcrest.Matchers.not(containsString("Время ответа:"))));
     }
 
     @Test
@@ -159,8 +159,8 @@ class FrameworkTest {
     }
 
     @Test
-    @WithUserDetails("admin")
-    void directoriesTechnicalHintsHiddenForAdmin() throws Exception {
+    @WithUserDetails("product")
+    void directoriesTechnicalHintsHiddenForProduct() throws Exception {
         mvc.perform(get("/directories"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString("application.yml"))))
@@ -168,8 +168,8 @@ class FrameworkTest {
     }
 
     @Test
-    @WithUserDetails("product")
-    void directoriesTechnicalHintsVisibleForProduct() throws Exception {
+    @WithUserDetails("admin")
+    void directoriesTechnicalHintsVisibleForAdmin() throws Exception {
         mvc.perform(get("/directories"))
                 .andExpect(content().string(containsString("application.yml")))
                 .andExpect(content().string(containsString("Regexp")));

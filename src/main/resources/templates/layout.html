@@ -159,8 +159,8 @@
 
         <footer class="footer">
             <span class="app-version" th:text="#{footer.version(${@environment.getProperty('producthub.version', '')})}">Версия Beta 0.1.2</span>
-            <span sec:authorize="hasAnyRole('PRODUCT','HEAD')" th:text="#{footer.responseTime(${@requestTiming.elapsedMs()})}">Время ответа: 0 мс</span>
-            <span sec:authorize="hasAnyRole('PRODUCT','HEAD')" th:if="${@environment.matchesProfiles('dev')}" th:text="#{footer.devProfile}">профиль dev</span>
+            <span sec:authorize="hasRole('ADMIN')" th:text="#{footer.responseTime(${@requestTiming.elapsedMs()})}">Время ответа: 0 мс</span>
+            <span sec:authorize="hasRole('ADMIN')" th:if="${@environment.matchesProfiles('dev')}" th:text="#{footer.devProfile}">профиль dev</span>
             <div th:if="${activeMenu == 'crm'}" class="crm-feedback-slot" id="crm-feedback-slot"></div>
         </footer>
     </div>
