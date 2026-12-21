@@ -18,8 +18,10 @@ import org.apache.lucene.search.ScoreDoc;
 import org.apache.lucene.search.TermQuery;
 import org.apache.lucene.search.TopDocs;
 import org.apache.lucene.search.TopScoreDocCollectorManager;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
+import ru.eltex.producthub.security.HubUserDetails;
 import ru.eltex.producthub.sku.service.ModelNormalizer;
 
 /**
@@ -33,10 +35,15 @@ public class SearchService {
 
     private final SearchIndex index;
     private final SearchProperties props;
+    private final ObjectProvider<CompanySearchProvider> companies;
 
-    public SearchService(SearchIndex index, SearchProperties props) {
+    /** Тип группы компаний CRM: в индексе Lucene их нет, они ищутся запросом к базе с правами пользователя. */
+    public static final String COMPANY = "COMPANY";
+
+    public SearchService(SearchIndex index, SearchProperties props, ObjectProvider<CompanySearchProvider> companies) {
         this.index = index;
         this.props = props;
+        this.companies = companies;
     }
 
     public record Hit(String type, long id, String title, String sub, String snippet, String url, String status) {
@@ -54,6 +61,11 @@ public class SearchService {
 
     /** Результаты для выпадающего списка: по несколько штук в каждой группе. */
     public Result suggest(String q, boolean internal) {
+        return suggest(q, internal, null);
+    }
+
+    /** То же, плюс компании CRM, если они доступны пользователю. */
+    public Result suggest(String q, boolean internal, HubUserDetails user) {
         long start = System.nanoTime();
         List<Group> groups = new ArrayList<>();
         Query query = build(q, internal);
@@ -65,16 +77,36 @@ public class SearchService {
                 }
             }
         }
+        if (internal && user != null && acceptable(q)) {
+            Group g = companyGroup(user, q.strip(), 0, props.groupLimit());
+            if (g.total() > 0) {
+                groups.add(g);
+            }
+        }
         return new Result(q, groups, (System.nanoTime() - start) / 1_000_000);
     }
 
     /** Одна страница результатов одного типа. */
     public Group page(String q, String type, int page, boolean internal) {
+        return page(q, type, page, internal, null);
+    }
+
+    public Group page(String q, String type, int page, boolean internal, HubUserDetails user) {
+        if (COMPANY.equals(type)) {
+            return internal && user != null && acceptable(q)
+                    ? companyGroup(user, q.strip(), Math.max(page, 0) * props.pageSize(), props.pageSize())
+                    : new Group(type, 0, List.of());
+        }
         Query query = build(q, internal);
         if (query == null) {
             return new Group(type, 0, List.of());
         }
         return run(query, type, Math.max(page, 0) * props.pageSize(), props.pageSize());
+    }
+
+    private Group companyGroup(HubUserDetails user, String q, int offset, int limit) {
+        CompanySearchProvider provider = companies.getIfAvailable();
+        return provider == null ? new Group(COMPANY, 0, List.of()) : provider.search(user, q, offset, limit);
     }
 
     public boolean acceptable(String q) {

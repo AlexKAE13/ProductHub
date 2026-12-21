@@ -2,6 +2,7 @@ package ru.eltex.producthub.crm.service;
 
 import static ru.eltex.producthub.crm.domain.DealForms.clean;
 
+import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -56,6 +57,7 @@ import ru.eltex.producthub.crm.event.DealTaskAssigned;
 import ru.eltex.producthub.crm.repo.CrmRepository;
 import ru.eltex.producthub.crm.repo.DealRepository;
 import ru.eltex.producthub.crm.repo.PipelineRepository;
+import ru.eltex.producthub.crm.repo.SalesPlanRepository;
 import ru.eltex.producthub.security.HubUserDetails;
 
 @Service
@@ -67,6 +69,7 @@ public class DealService {
     public record TransitionPreview(String taskTitle, LocalDate deadline) {
     }
 
+    private final SalesPlanRepository payments;
     private final CrmAccess access;
     private final CrmRepository companies;
     private final DealRepository deals;
@@ -75,7 +78,9 @@ public class DealService {
     private final ApplicationEventPublisher publisher;
 
     public DealService(CrmAccess access, CrmRepository companies, DealRepository deals, PipelineRepository pipelines,
-                       @Value("${producthub.crm.zone:Asia/Novosibirsk}") String zone, ApplicationEventPublisher publisher) {
+                       @Value("${producthub.crm.zone:Asia/Novosibirsk}") String zone, ApplicationEventPublisher publisher,
+                       SalesPlanRepository payments) {
+        this.payments = payments;
         this.publisher = publisher;
         this.access = access;
         this.companies = companies;
@@ -338,6 +343,24 @@ public class DealService {
         }
         deals.state(id, State.CLOSED.name(), outcome.name(), clean(reason), null);
         event(user, id, EventKind.CLOSED, null, reason, d.stageName(), outcome.name());
+    }
+
+    /** Оплата: сумма оборудования и дата оплаты вручную. Дату из 1С здесь менять нельзя: при расхождении в факт идет она. */
+    @Transactional
+    public void setPayment(HubUserDetails user, long id, BigDecimal equipmentAmount, LocalDate paidOn) {
+        Scope scope = access.require(user);
+        Deal d = lock(scope, id);
+        managerOf(scope, d);
+        if (equipmentAmount != null && (equipmentAmount.signum() < 0 || d.amount() == null)) {
+            throw new CrmRuleException("crm.deal.payment.error");
+        }
+        var before = payments.payment(id);
+        payments.setPayment(id, equipmentAmount, paidOn);
+        event(user, id, EventKind.UPDATED, paidOn, "Оплата", String.valueOf(before.paidOn()), String.valueOf(paidOn));
+    }
+
+    public SalesPlanRepository.Payment payment(long id) {
+        return payments.payment(id);
     }
 
     @Transactional

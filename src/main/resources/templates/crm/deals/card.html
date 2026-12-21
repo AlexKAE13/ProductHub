@@ -105,6 +105,25 @@
         </details>
     </section>
 
+    <section class="block" id="deal-payment" th:if="${d.state.name() == 'CLOSED' and d.outcome == 'WON'}">
+        <h2 th:text="#{crm.deal.payment}"></h2>
+        <p class="muted" th:text="#{crm.deal.payment.hint}"></p>
+        <dl class="specs-grid" th:if="${payment.paidOn1c != null}">
+            <div><dt th:text="#{crm.deal.payment.1c}"></dt><dd th:text="${#temporals.format(payment.paidOn1c, 'dd.MM.yyyy')}"></dd></div>
+        </dl>
+        <form class="filters" method="post" th:if="${canManage}" th:action="@{/crm/deals/{id}/payment(id=${d.id})}">
+            <input type="hidden" name="back" th:if="${dealBack != null}" th:value="${dealBack}">
+            <label><span th:text="#{crm.deal.payment.equipment}"></span>
+                <input type="number" name="equipmentAmount" min="0" step="0.01" th:value="${payment.equipmentAmount}"></label>
+            <label><span th:text="#{crm.deal.payment.paidOn}"></span>
+                <input type="date" name="paidOn" th:value="${payment.paidOn}"></label>
+            <button class="btn" type="submit" th:text="#{common.save}"></button>
+        </form>
+        <dl class="specs-grid" th:unless="${canManage}">
+            <div th:if="${payment.paidOn != null}"><dt th:text="#{crm.deal.payment.paidOn}"></dt><dd th:text="${#temporals.format(payment.paidOn, 'dd.MM.yyyy')}"></dd></div>
+        </dl>
+    </section>
+
     <section class="block" id="deal-tasks">
         <h2 th:text="#{crm.deal.tasks}"></h2>
         <p th:if="${#lists.isEmpty(card.tasks.?[open()])}" class="empty-note" th:text="#{crm.deal.tasks.empty}"></p>

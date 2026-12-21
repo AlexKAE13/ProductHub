@@ -5,3 +5,20 @@ spring:
     password: ""
   thymeleaf:
     cache: false
+producthub:
+  # Тестовый LDAP в памяти (профиль dev): вход по логину и паролю Test1234, список учетных записей в EmbeddedTestLdap.
+  # Отключить и вернуть переключатель "войти как": PRODUCTHUB_LDAP_ENABLED=false PRODUCTHUB_LDAP_EMBEDDED=false
+  ldap:
+    embedded: ${PRODUCTHUB_LDAP_EMBEDDED:true}
+    enabled: ${PRODUCTHUB_LDAP_ENABLED:true}
+    url: ${PRODUCTHUB_LDAP_URL:ldap://localhost:10389}
+    base: ${PRODUCTHUB_LDAP_BASE:dc=example,dc=local}
+    user-search-base: ou=people
+    group-search-base: ou=groups
+    group-roles:
+      hub-product: PRODUCT
+      hub-service: SERVICE_CENTER
+      hub-sales: SALES
+      hub-rnd: RND
+      hub-head: HEAD
+      hub-admin: ADMIN

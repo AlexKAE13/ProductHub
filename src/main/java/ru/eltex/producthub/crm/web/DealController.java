@@ -182,6 +182,7 @@ public class DealController {
         model.addAttribute("transitionBlocks", service.transitionBlocks(card));
         model.addAttribute("canOpenCompany", service.canOpenCompany(user, card.deal().companyId()));
         model.addAttribute("canManage", canManage);
+        model.addAttribute("payment", service.payment(id));
         model.addAttribute("managers", canManage ? service.managers(user) : List.of());
         model.addAttribute("assignees", service.taskAssignees(user, card));
         model.addAttribute("lead", scope.leading());
@@ -401,6 +402,14 @@ public class DealController {
                          @RequestParam Outcome outcome, @RequestParam(defaultValue = "") @Size(max = 600) String reason,
                          @RequestParam(required = false) String back, RedirectAttributes redirect) {
         return action(id, back, redirect, () -> service.close(user, id, version, outcome, reason));
+    }
+
+    @PostMapping("/{id}/payment")
+    public String payment(@AuthenticationPrincipal HubUserDetails user, @PathVariable long id,
+                          @RequestParam(required = false) java.math.BigDecimal equipmentAmount,
+                          @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate paidOn,
+                          @RequestParam(required = false) String back, RedirectAttributes redirect) {
+        return action(id, back, redirect, () -> service.setPayment(user, id, equipmentAmount, paidOn));
     }
 
     @PostMapping("/{id}/team")

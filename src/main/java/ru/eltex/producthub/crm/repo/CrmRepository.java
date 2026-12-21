@@ -156,6 +156,30 @@ public class CrmRepository {
         return new PageImpl<>(rows, page, total);
     }
 
+    /** Компании для общего поиска в шапке: название (любая часть) и ИНН (начало). Только видимые пользователю, без архива. */
+    public Page<Company> searchForHub(Scope scope, String text, PageRequest page) {
+        Map<String, Object> params = parameters(scope);
+        String number = CrmForms.identifier(text);
+        params.put("text", "%" + like(text) + "%");
+        params.put("number", number);
+        params.put("numberPrefix", like(number) + "%");
+        String where = VISIBLE + """
+                 and c.archived = false
+                 and (lower(c.name) like :text escape '!' or c.inn like :numberPrefix escape '!'
+                      or exists (select 1 from crm_legal_entity e where e.company_id = c.id and e.identifier_number = :number))
+                """;
+        long total = db.sql("select count(*) " + where).params(params).query(Long.class).single();
+        if (page.getOffset() >= total) {
+            return new PageImpl<>(List.of(), page, total);
+        }
+        List<Company> rows = db.sql("select " + COMPANY_COLUMNS + " " + where
+                        + " order by case when c.inn = :number then 0 when lower(c.name) like :prefix escape '!' then 1 else 2 end,"
+                        + " lower(c.name), c.id limit :limit offset :offset")
+                .params(params).param("prefix", like(text) + "%")
+                .param("limit", page.getPageSize()).param("offset", page.getOffset()).query(COMPANY).list();
+        return new PageImpl<>(rows, page, total);
+    }
+
     private static String like(String text) {
         return text.toLowerCase(Locale.ROOT).replace("!", "!!").replace("%", "!%").replace("_", "!_");
     }
