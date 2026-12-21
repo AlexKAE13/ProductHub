@@ -64,6 +64,8 @@ public class WidgetCatalog {
             new Def("deals-resume", Group.SALES, Size.S, Access.CRM),
             new Def("deals-registration", Group.SALES, Size.S, Access.CRM),
             new Def("deals-proposals", Group.SALES, Size.M, Access.CRM),
+            new Def("plan-fact", Group.SALES, Size.S, Access.CRM),
+            new Def("plan-by-seller", Group.SALES, Size.L, Access.CRM_LEAD),
             new Def("team-summary", Group.SALES, Size.L, Access.CRM_LEAD),
             new Def("deal-overdue-by-person", Group.SALES, Size.M, Access.CRM_LEAD),
             // продукт
@@ -90,13 +92,13 @@ public class WidgetCatalog {
 
     private static final Map<String, Def> BY_ID = index();
 
-    private static final List<String> SALES = List.of("tips", "deals-open", "deal-tasks-overdue", "deals-no-next", "deals-stalled",
+    private static final List<String> SALES = List.of("tips", "plan-fact", "deals-open", "deal-tasks-overdue", "deals-no-next", "deals-stalled",
             "deal-tasks-week", "deals-funnel", "deals-flagged", "deals-proposals", "deals-resume", "deals-registration",
             "my-questions", "quick");
     private static final List<String> PRODUCT = List.of("tips", "artifacts-stale", "skus-stale", "completeness", "questions-open",
             "weakest", "my-tasks", "lifecycle", "review-soon", "languages", "battlecards-to-me", "zero-queries", "top-skus");
-    private static final List<String> HEAD = List.of("tips", "deals-open", "deal-tasks-overdue", "deals-no-next", "deals-stalled",
-            "team-summary", "deals-funnel", "deal-overdue-by-person", "kb-by-owner", "zero-queries", "top-skus", "top-queries");
+    private static final List<String> HEAD = List.of("tips", "plan-fact", "deals-open", "deal-tasks-overdue", "deals-no-next", "deals-stalled",
+            "plan-by-seller", "team-summary", "deals-funnel", "deal-overdue-by-person", "kb-by-owner", "zero-queries", "top-skus", "top-queries");
     private static final List<String> ADMIN = List.of("tips", "artifacts-stale", "skus-stale", "completeness", "questions-open",
             "kb-by-owner", "my-tasks", "notifications", "zero-queries", "top-skus");
     /** Сервисный центр, R&D и все, у кого нет своего шаблона. */
