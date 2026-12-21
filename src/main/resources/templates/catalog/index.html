@@ -24,10 +24,10 @@
 
     <form id="filters" class="filters" th:action="@{/catalog}" method="get"
           hx-get="/catalog" hx-target="#results" hx-push-url="true" hx-swap="innerHTML"
-          hx-trigger="change, submit">
+          hx-trigger="change, submit" hx-sync="this:replace">
         <input type="search" id="q" name="q" class="search" th:value="${filter.q}" autocomplete="off"
                hx-get="/catalog" hx-include="#filters" hx-target="#results" hx-push-url="true" hx-swap="innerHTML"
-               hx-trigger="input changed delay:150ms, search"
+               hx-trigger="input changed delay:150ms, search" hx-sync="closest form:replace"
                th:placeholder="#{catalog.filter.q.placeholder}" th:aria-label="#{catalog.filter.q}">
         <select name="family" th:classappend="${filter.family != null and !filter.family.isEmpty()} ? 'on'" th:aria-label="#{catalog.filter.family}">
             <option value="" hidden th:text="#{catalog.filter.family}">Семейство</option>
@@ -59,7 +59,7 @@
         <noscript><button type="submit" th:text="#{common.show}">Показать</button></noscript>
     </form>
 
-    <div id="results" th:fragment="results">
+    <div id="results" th:fragment="results" data-load-state>
         <p class="result-count" th:text="#{catalog.found(${page.total})}">Найдено</p>
         <table class="table" th:if="${!page.items.isEmpty()}">
             <thead>
@@ -91,7 +91,16 @@
             </tr>
             </tbody>
         </table>
-        <p th:if="${page.items.isEmpty()}" class="muted" th:text="#{catalog.empty}">Ничего не найдено</p>
+        <th:block th:if="${page.items.isEmpty()}" th:with="hint=${filter.includeEol} ? null : #{empty.hint.eol}">
+            <th:block th:if="${filter.hasQuery()}"><div th:replace="~{components/empty-state :: state('nomatch',
+                    ${filter.hasFilters()} ? #{empty.nomatch.filtered} : #{empty.nomatch},
+                    ${hint}, ${filter.hasFilters()} ? #{empty.reset.all} : #{empty.reset.query}, '/catalog')}"></div></th:block>
+            <th:block th:if="${!filter.hasQuery() and filter.hasFilters()}"><div th:replace="~{components/empty-state :: state('filter',
+                    #{empty.filter}, ${hint}, #{empty.reset.filters}, '/catalog')}"></div></th:block>
+            <th:block th:if="${!filter.hasQuery() and !filter.hasFilters()}"><div th:replace="~{components/empty-state :: state('base',
+                    ${canCreate} ? #{empty.base.catalog} : #{empty.base.catalog.readonly}, ${hint},
+                    ${canCreate} ? #{empty.create.sku} : null, ${canCreate} ? '/skus/new' : null)}"></div></th:block>
+        </th:block>
 
         <div class="pager" th:if="${page.totalPages() > 1}">
             <a th:if="${page.hasPrev()}" class="btn"
@@ -105,6 +114,7 @@
                hx-target="#results" hx-push-url="true" hx-swap="innerHTML" th:text="#{catalog.next}">Вперед</a>
         </div>
     </div>
+    <script th:replace="~{components/empty-state :: script}"></script>
 </main>
 </body>
 </html>

@@ -15,7 +15,9 @@
         <nav th:replace="~{crm/navigation :: links}"></nav>
         <a class="crm-secondary-link" th:if="${leading}" th:href="@{/crm/pipelines}" th:text="#{crm.pipelines}"></a>
     </div>
-    <p th:if="${pipelines.isEmpty()}" class="empty-note" th:text="#{crm.pipeline.empty}"></p>
+    <th:block th:if="${pipelines.isEmpty()}"><div th:replace="~{components/empty-state :: state('base', #{crm.pipeline.empty},
+            ${leading} ? #{crm.pipeline.empty.lead} : #{crm.pipeline.empty.other}, ${leading} ? #{crm.pipelines} : null,
+            ${leading} ? '/crm/pipelines' : null)}"></div></th:block>
     <form id="deal-filters" class="crm-deal-query" method="get" th:action="@{/crm/deals}" th:object="${filter}" th:unless="${pipelines.isEmpty()}">
         <div class="crm-query-tools">
             <th:block th:if="${leading}">

@@ -105,6 +105,13 @@ public class SkuController {
         return "sku/materials :: docs-compare";
     }
 
+    /** Пояснение к проценту заполненности: из каких частей и с какими весами он сложился. */
+    @GetMapping("/skus/{id}/completeness")
+    public String completeness(@PathVariable Long id, @AuthenticationPrincipal HubUserDetails user, Model ui) {
+        ui.addAttribute("parts", service.completenessParts(id, user));
+        return "sku/card :: completeness-parts";
+    }
+
     // ------------------------------------------------------------ блоки (HTMX)
 
     @GetMapping("/skus/{id}/block/{block}")

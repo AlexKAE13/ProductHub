@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+    Пустое состояние списка. Пять видов различаются причиной и следующим шагом:
+    base - в базе пока нет записей (действие "создать" только тем, у кого есть право),
+    filter - записи есть, но фильтры их отсекают (сбросить фильтры),
+    nomatch - по запросу нет совпадений (сбросить поиск),
+    error - запрос не удался (повторить),
+    loading - ответ еще не пришел (рисует load-states.js, на сервере не нужен).
+    hint - необязательное пояснение о скрытых ограничениях (контур, снятые с производства).
+-->
+<div th:fragment="state(kind, reason, hint, actionLabel, actionUrl)" class="empty-state"
+     th:classappend="'es-' + ${kind}" th:attr="data-empty=${kind}" th:role="${kind == 'error'} ? 'alert' : 'status'">
+    <p class="es-reason" th:text="${reason}">Ничего не найдено</p>
+    <p class="es-hint muted small" th:if="${hint != null and hint != ''}" th:text="${hint}">Пояснение</p>
+    <a class="btn" th:if="${actionUrl != null and actionLabel != null}" th:href="@{${actionUrl}}" th:text="${actionLabel}">Действие</a>
+</div>
+
+<!-- Подключение js/load-states.js с подписями: на страницах со списками и виджетами -->
+<script th:fragment="script" th:src="@{/js/load-states.js}" defer
+        th:attr="data-loading=#{empty.loading},data-error=#{empty.error},data-retry=#{empty.retry}"></script>
+</body>
+</html>

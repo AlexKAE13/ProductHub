@@ -60,10 +60,19 @@ public class DashboardController {
         ui.addAttribute("canPick", canPick);
         ui.addAttribute("owner", canPick ? owner : null);
         ui.addAttribute("owners", canPick ? reference.owners() : List.of());
+        ui.addAttribute("scopeNote", scopeNote(user, canPick, owner));
         ui.addAttribute("period", Period.parse(period));
         ui.addAttribute("periods", Period.values());
         ui.addAttribute("activeMenu", "dashboard");
         return "dashboard/index";
+    }
+
+    /** Чьи цифры в продуктовых виджетах: подпись под заголовком, чтобы 0 по своим SKU не путали с 0 по всей базе. */
+    private static String scopeNote(HubUserDetails user, boolean canPick, Long owner) {
+        if (canPick) {
+            return owner == null ? "dashboard.scope.note.all" : "dashboard.scope.note.picked";
+        }
+        return user.getRoles().contains(Role.PRODUCT) ? "dashboard.scope.note.own" : null;
     }
 
     @GetMapping("/dashboard/widgets/{id}")

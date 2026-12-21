@@ -116,7 +116,7 @@ public class WidgetService {
             case "review-soon" -> reviewSoon(id, owner);
             case "battlecards-to-me" -> battlecardsToMe(id, user);
             case "kb-by-owner" -> kbByOwner(id);
-            default -> product(id, owner);
+            default -> product(id, owner, user.getId());
         });
     }
 
@@ -296,39 +296,48 @@ public class WidgetService {
 
     // ------------------------------------------------------------ продукт
 
-    private WidgetData product(String id, Long owner) {
+    private WidgetData product(String id, Long owner, long me) {
         Dashboard d = summary.build(owner);
         String o = owner == null ? "" : "&owner=" + owner;
+        // Пустая выборка - не результат: "0%" и зеленый "0" показываются только когда SKU или материалы в выборке есть.
+        boolean noSkus = d.skuTotal() == 0;
+        boolean noArtifacts = d.artifactTotal() == 0;
+        String whose = owner == null ? "all" : owner == me ? "own" : "picked";
+        String noSkusText = msg("dashboard.nodata.skus." + whose);
+        String noArtifactsText = msg("dashboard.nodata.artifacts." + whose);
         return switch (id) {
-            case "artifacts-stale" -> WidgetData.kpi(id, new Kpi(String.valueOf(d.staleArtifacts()), msg("dashboard.w.artifacts-stale.sub"),
+            case "artifacts-stale" -> noArtifacts ? noData(id, noArtifactsText, "/artifacts")
+                    : WidgetData.kpi(id, new Kpi(String.valueOf(d.staleArtifacts()), msg("dashboard.w.artifacts-stale.sub"),
                     "/artifacts?reviewDue=true" + o, d.staleArtifacts() > 0 ? "bad" : "ok"),
                     d.staleArtifactList().stream().limit(ROWS).map(i -> new Row(i.title(), null, date(i.sub()), i.url(), "", 0)).toList(), null);
-            case "skus-stale" -> WidgetData.kpi(id, new Kpi(String.valueOf(d.staleSkus()), msg("dashboard.w.skus-stale.sub"),
+            case "skus-stale" -> noSkus ? noData(id, noSkusText, "/catalog")
+                    : WidgetData.kpi(id, new Kpi(String.valueOf(d.staleSkus()), msg("dashboard.w.skus-stale.sub"),
                     "/catalog?reviewDue=true&includeEol=true" + o, d.staleSkus() > 0 ? "warn" : "ok"),
                     d.staleSkuList().stream().limit(ROWS).map(i -> new Row(i.title(), null, date(i.sub()), i.url(), "", 0)).toList(), null);
-            case "completeness" -> WidgetData.kpi(id, new Kpi(Math.round(d.avgCompleteness()) + "%",
+            case "completeness" -> noSkus ? noData(id, noSkusText, "/catalog")
+                    : WidgetData.kpi(id, new Kpi(Math.round(d.avgCompleteness()) + "%",
                     msg("dashboard.w.completeness.sub", d.skuTotal()), "/catalog?includeEol=true" + o, ""),
                     d.weakestSkus().stream().limit(ROWS).map(i -> new Row(i.title(), i.sub(), i.n() + "%", i.url(),
                             i.n() < 50 ? "bad" : i.n() < 80 ? "warn" : "", 0)).toList(), null);
             case "questions-open" -> WidgetData.kpi(id, new Kpi(String.valueOf(d.openQuestions()), d.avgAnswerHours() == null
                     ? msg("dashboard.questions.none") : msg("dashboard.w.questions-open.sub", hours(d.avgAnswerHours())),
-                    "/tasks?assignee=all&type=ANSWER_QUESTION", d.openQuestions() > 0 ? "warn" : "ok"),
+                    "/tasks?assignee=all&type=ANSWER_QUESTION", d.openQuestions() > 0 ? "warn" : owner != null && noSkus ? "" : "ok"),
                     kb.openQuestions(owner, ROWS).stream().map(q -> new Row(shorten(q.text()), null, q.date().format(DAY),
                             "/tasks?type=ANSWER_QUESTION", q.date().isBefore(LocalDate.now().minusDays(2)) ? "warn" : "", 0)).toList(), null);
             case "weakest" -> WidgetData.bars(id, d.weakestSkus().stream().limit(8)
                     .map(i -> new Row(i.title(), i.sub(), i.n() + "%", i.url(), "", (int) i.n())).toList(),
-                    "/catalog?sort=completeness" + o, msg("dashboard.empty"));
+                    "/catalog?sort=completeness" + o, noSkus ? noSkusText : msg("dashboard.empty"));
             case "lifecycle" -> {
                 long max = d.skuByStatus().stream().mapToLong(Dashboard.Count::n).max().orElse(0);
                 yield WidgetData.bars(id, d.skuByStatus().stream().map(c -> new Row(msg("lifecycle." + c.key()), null,
                         String.valueOf(c.n()), "/catalog?includeEol=true&status=" + c.key() + o, "", WidgetData.pct(c.n(), max))).toList(),
-                        "/catalog?includeEol=true" + o, msg("dashboard.empty"));
+                        "/catalog?includeEol=true" + o, noSkus ? noSkusText : msg("dashboard.empty"));
             }
             case "languages" -> {
                 long max = d.byLanguage().stream().mapToLong(Dashboard.Count::n).max().orElse(0);
                 yield WidgetData.bars(id, d.byLanguage().stream().map(c -> new Row(msg("language." + c.key()), null,
                         String.valueOf(c.n()), "/artifacts?language=" + c.key() + o, "", WidgetData.pct(c.n(), max))).toList(),
-                        null, msg("dashboard.empty"));
+                        null, noArtifacts ? noArtifactsText : msg("dashboard.empty"));
             }
             case "zero-queries" -> WidgetData.list(id, d.zeroQueries().stream().limit(8).map(p -> new Row(p.text(), null,
                     String.valueOf(p.n()), search(p.text()), "", 0)).toList(), null, msg("dashboard.empty"));
@@ -341,6 +350,11 @@ public class WidgetService {
             }
             default -> throw new IllegalArgumentException(id);
         };
+    }
+
+    /** Выборка пуста: вместо цифры "нет данных", без цвета статуса, с причиной и переходом. */
+    private WidgetData noData(String id, String reason, String url) {
+        return WidgetData.kpi(id, new Kpi(msg("dashboard.nodata"), reason, url, "none"), List.of(), null);
     }
 
     private WidgetData reviewSoon(String id, Long owner) {

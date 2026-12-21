@@ -43,7 +43,13 @@
             <div th:if="${s.chip != null}"><dt th:text="#{sku.chip}">Чипсет</dt><dd th:text="${s.chip}">Чип</dd></div>
             <div><dt th:text="#{sku.lastReview}">Последнее ревью</dt>
                 <dd th:text="${s.lastReviewDate != null} ? ${#temporals.format(s.lastReviewDate, 'dd.MM.yyyy')} : '-'">01.01.2026</dd></div>
-            <div><dt th:text="#{sku.completeness}">Заполненность</dt><dd><span id="completeness" th:insert="~{:: completeness-inner}"></span></dd></div>
+            <div><dt th:text="#{sku.completeness}">Заполненность</dt><dd><span id="completeness" th:insert="~{:: completeness-inner}"></span>
+                <details class="cmp-how">
+                    <summary th:text="#{sku.completeness.how}">Как считается</summary>
+                    <div th:attr="hx-get=@{/skus/{id}/completeness(id=${s.id})}" hx-trigger="toggle from:closest details once" hx-swap="innerHTML">
+                        <span class="muted small" th:text="#{empty.loading}">Загрузка...</span>
+                    </div>
+                </details></dd></div>
         </dl>
         <p class="tag-line" th:if="${!card.tags().isEmpty()}">
             <a class="tag" th:each="t : ${card.tags()}" th:href="@{/catalog(tag=${t.id})}" th:text="${t.value}"
@@ -137,10 +143,24 @@
                                 th:attr="hx-get=@{/skus/{id}/edit/lifecycle(id=${s.id})}" hx-target="#block-lifecycle" hx-swap="outerHTML">Править</button>
                     </div>
                 </div>
+                <!-- Точки - даты этапов, а не статус. Отдельная строка "Сейчас" стоит между прошедшими и будущими этапами,
+                     ближайший будущий этап подписан "следующий этап". -->
                 <ol class="timeline" th:with="st=${s.lifecycleStatus.name()},done=${s.lifecycleStatus.name() == 'EOL'} ? 5 : (${s.lifecycleStatus.name() == 'EOL_ANNOUNCED'} ? 2 : (${s.lifecycleStatus.name() == 'DEVELOPMENT'} ? 0 : 1))">
-                    <li class="tl" th:each="f, it : ${ {'gaDate','eolAnnounceDate','lastOrderDate','lastShipDate','endOfSupportDate'} }"
-                        th:classappend="${it.index < done} ? 'done' : (${it.index == done} ? 'now')">
-                        <b th:text="#{'field.' + ${f}}">Поле</b><span th:text="${s[f] != null} ? ${s[f]} : '-'">2Q26</span>
+                    <th:block th:each="f, it : ${ {'gaDate','eolAnnounceDate','lastOrderDate','lastShipDate','endOfSupportDate'} }">
+                        <li class="tl current" th:if="${it.index == done}">
+                            <b th:text="#{sku.lifecycle.now}">Сейчас</b>
+                            <span class="lc" th:classappend="'lc-' + ${s.lifecycleStatus}" th:text="#{'lifecycle.' + ${s.lifecycleStatus}}">Статус</span>
+                        </li>
+                        <li class="tl" th:classappend="${it.index < done} ? 'done' : (${it.index == done} ? 'next')">
+                            <b th:text="#{'field.' + ${f}}">Поле</b>
+                            <span th:if="${s[f] != null}" th:text="${s[f]}">2Q26</span>
+                            <span th:if="${s[f] == null}" th:text="${it.index < done} ? #{sku.lifecycle.noDate} : '-'">-</span>
+                            <em class="tl-tag" th:if="${it.index == done}" th:text="#{sku.lifecycle.next}">следующий этап</em>
+                        </li>
+                    </th:block>
+                    <li class="tl current" th:if="${done == 5}">
+                        <b th:text="#{sku.lifecycle.now}">Сейчас</b>
+                        <span class="lc" th:classappend="'lc-' + ${s.lifecycleStatus}" th:text="#{'lifecycle.' + ${s.lifecycleStatus}}">Статус</span>
                     </li>
                 </ol>
                 <dl class="kv lc-kv">
@@ -207,6 +227,20 @@
     <!-- Определения фрагментов: на странице не выводятся (th:remove), используются как части ответов HTMX -->
     <div th:remove="all">
         <th:block th:fragment="completeness-inner"><span class="meter"><span class="meter-fill" th:style="'width:' + ${s.completeness} + '%'"></span></span> <span th:text="${s.completeness} + '%'">0%</span></th:block>
+
+        <th:block th:fragment="completeness-parts">
+            <table class="table dense cmp-parts">
+                <thead><tr><th th:text="#{sku.completeness.part}">Часть</th><th class="num" th:text="#{sku.completeness.weight}">Вес</th>
+                    <th class="num" th:text="#{sku.completeness.filled}">Заполнено</th></tr></thead>
+                <tbody><tr th:each="p : ${parts}">
+                    <td><span th:text="#{'sku.completeness.part.' + ${p.key()}}">Часть</span>
+                        <span class="muted small" th:text="#{'sku.completeness.part.' + ${p.key()} + '.what'}">что входит</span></td>
+                    <td class="num" th:text="${p.weight()}">20</td>
+                    <td class="num" th:text="${p.percent()} + '%'">50%</td>
+                </tr></tbody>
+            </table>
+            <p class="muted small" th:text="#{sku.completeness.formula}">Итог - среднее по весам.</p>
+        </th:block>
 
         <th:block th:fragment="history-inner">
             <details>

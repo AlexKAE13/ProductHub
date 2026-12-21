@@ -69,6 +69,17 @@
             </div>
         </th:block>
         <th:block th:unless="${archiveView}">
+        <th:block th:if="${board.flat().isEmpty()}"
+                  th:with="narrowed=${inbox and ((filter.type != null and !filter.type.isEmpty()) or (filter.sku != null and !filter.sku.isEmpty()) or filter.line != null)},
+                           mine=${inbox and (filter.assignee == null or filter.assignee == 'me')},
+                           person=${filter.assignee != null and filter.assignee != 'me' and filter.assignee != 'all'}">
+            <th:block th:if="${narrowed or person}"><div th:replace="~{components/empty-state :: state('filter', #{tasks.empty.filter}, null, #{empty.reset.filters}, ${base})}"></div></th:block>
+            <th:block th:if="${!narrowed and !person and mine}"><div th:replace="~{components/empty-state :: state('base', #{tasks.empty.mine},
+                    ${board.canSeeAll()} ? #{tasks.empty.mine.hint} : null, ${board.canSeeAll()} ? #{tasks.empty.showAll} : null,
+                    ${board.canSeeAll()} ? ${base + '?assignee=all'} : null)}"></div></th:block>
+            <th:block th:if="${!narrowed and !person and !mine}"><div th:replace="~{components/empty-state :: state('base',
+                    ${inbox} ? #{tasks.empty.all} : #{tasks.empty.board}, null, null, null)}"></div></th:block>
+        </th:block>
         <div class="column" th:each="s : ${statuses}" th:classappend="'col-' + ${s} + (${board.colors().get(s) != null} ? ' tone-' + ${board.colors().get(s)} : '')">
             <div class="column-head">
                 <span th:text="${board.titles().get(s)} ?: #{'taskStatus.' + ${s}}">Новые</span>

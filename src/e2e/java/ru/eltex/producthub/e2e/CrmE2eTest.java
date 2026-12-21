@@ -234,4 +234,44 @@ class CrmE2eTest extends E2eBase {
             assertTrue(r.status() == 403 || r.status() == 404, login + " в чужой сделке: " + r.status());
         }
     }
+
+    /**
+     * U-06, поиск CRM ("Нестле"): пока ответ на новый запрос не пришел, прежнее "ничего не найдено" помечено
+     * как устаревшее, а запоздавший ответ на старый запрос не перекрывает ответ на новый.
+     */
+    @Test
+    void companySearchShowsLatestAnswerAndMarksStaleResult() {
+        loginAs("sales");
+        open("/crm/companies");
+        // Ответ на запрос без совпадений задерживается: он придет позже ответа на следующий запрос
+        java.util.List<com.microsoft.playwright.Route> held = new java.util.ArrayList<>();
+        page.route("**/crm/companies?*q=zzqq*", held::add);
+        Locator results = page.locator("#crm-company-results");
+        Locator query = page.locator("#crm-company-query");
+        query.pressSequentially("zzqq", new Locator.PressSequentiallyOptions().setDelay(20));
+        // Сразу после ввода прежний результат помечен как загружаемый
+        assertThat(results).hasAttribute("aria-busy", "true");
+        assertThat(page.locator("#crm-company-results .es-loading")).isVisible();
+        page.waitForTimeout(400);
+        query.fill("Северный");
+        assertThat(results).containsText("Северный Контур");
+        // Запоздавший ответ на "zzqq" не должен заменить найденную компанию на "ничего не найдено"
+        for (var route : held) {
+            try {
+                route.resume();
+            } catch (com.microsoft.playwright.PlaywrightException ignored) {
+                // запрос уже отменен страницей - это тоже правильное поведение
+            }
+        }
+        page.waitForTimeout(1000);
+        assertThat(page.locator("#crm-company-results")).containsText("Северный Контур");
+        assertThat(page.locator("#crm-company-results [data-empty]")).hasCount(0);
+        assertThat(page.locator("#crm-company-results")).not().hasAttribute("aria-busy", "true");
+
+        // Запрос без совпадений - отдельное состояние "nomatch" с кнопкой сброса поиска
+        page.unrouteAll();
+        query.fill("zzqqxx");
+        assertThat(page.locator("#crm-company-results [data-empty=nomatch]")).isVisible();
+        assertThat(page.locator("#crm-company-results [data-empty=nomatch] a.btn")).hasAttribute("href", "/crm/companies");
+    }
 }

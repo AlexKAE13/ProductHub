@@ -129,7 +129,8 @@
             <span class="badge" th:if="${p.archived}" th:text="#{crm.flag.archived}"></span>
             <span class="badge st-warn" th:if="${p.projectsForbidden}" th:text="#{crm.flag.projectsForbidden}"></span>
         </p>
-        <p class="empty-note" th:if="${p.blank() and detail.externalRefs.isEmpty()}" th:text="#{crm.requisites.empty}"></p>
+        <p class="empty-note" th:if="${p.blank() and detail.externalRefs.isEmpty()}"
+           th:text="${editing} ? #{crm.requisites.empty} : #{crm.requisites.empty.view}"></p>
         <dl class="specs-grid" th:unless="${p.blank() and detail.externalRefs.isEmpty()}">
             <div th:unless="${p.fullName.isEmpty()}"><dt th:text="#{crm.fullName}"></dt><dd th:text="${p.fullName}"></dd></div>
             <div th:unless="${p.shortName.isEmpty()}"><dt th:text="#{crm.shortName}"></dt><dd th:text="${p.shortName}"></dd></div>
@@ -234,9 +235,14 @@
             <h2 th:text="#{crm.sites}"></h2>
             <a class="btn" th:if="${editing}" th:href="@{${companyPath + '/sites/new' + registrySuffix}}" th:text="#{crm.site.new}"></a>
         </div>
-        <p class="empty-note" th:if="${detail.sites.isEmpty()}">
+        <p class="empty-note" th:if="${detail.sites.isEmpty() and drawnSites.count() == 0}">
             <span th:text="#{crm.sites.empty}"></span>
             <a th:href="@{${structureAddress}}" th:text="#{crm.sites.open}"></a>
+        </p>
+        <p class="notice crm-drawn-sites" th:if="${drawnSites.count() > 0}">
+            <span th:text="${detail.sites.isEmpty()} ? #{crm.sites.drawnOnly(${drawnSites.count()}, ${#strings.listJoin(drawnSites.titles(), ', ')})}
+                    : #{crm.sites.drawnMore(${drawnSites.count()}, ${#strings.listJoin(drawnSites.titles(), ', ')})}"></span>
+            <a th:href="@{${structureAddress}}" th:text="#{crm.sites.openStructure}"></a>
         </p>
         <table class="table" th:unless="${detail.sites.isEmpty()}">
             <thead><tr><th th:text="#{crm.company.siteHeading}"></th><th th:text="#{crm.site.kind}"></th>

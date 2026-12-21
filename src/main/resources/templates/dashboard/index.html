@@ -10,6 +10,7 @@
         <div>
             <h1 th:text="#{dashboard.title}">Дашборд</h1>
             <p class="muted" th:text="${customized} ? #{dashboard.lead.own} : #{dashboard.lead.template}">Шаблон вашей роли</p>
+            <p class="muted small dash-scope" th:if="${scopeNote != null}" th:text="#{${scopeNote}}">Чьи цифры</p>
         </div>
         <div class="dash-actions">
             <form th:action="@{/dashboard}" method="get" class="dash-period">
@@ -78,6 +79,7 @@
 
     <script th:src="@{/vendor/Sortable.min.js}" defer></script>
     <script th:src="@{/js/dashboard.js}" defer></script>
+    <script th:replace="~{components/empty-state :: script}"></script>
 </main>
 </body>
 </html>
