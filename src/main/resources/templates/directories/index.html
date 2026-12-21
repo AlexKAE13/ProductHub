@@ -8,7 +8,17 @@
 <main class="content wide">
     <h1 th:text="#{directories.title}">Справочники</h1>
 
-    <section class="block" th:if="${canImport}">
+    <nav class="dir-nav" th:attr="aria-label=#{directories.nav}">
+        <a href="#import" th:text="#{directories.nav.import}">Импорт</a>
+        <a href="#tags" th:text="#{directories.tags}">Теги</a>
+        <a href="#types" th:text="#{directories.types}">Типы артефактов</a>
+        <a href="#file-rules" th:text="#{directories.fileRules}">Правила имен файлов</a>
+        <a href="#checks" th:if="${canImport}" th:text="#{directories.checks}">Проверки</a>
+        <a href="#lines" th:text="#{directories.lines}">Линейки</a>
+        <a href="#specs" th:text="#{directories.specs}">Шаблоны характеристик</a>
+    </nav>
+
+    <section class="block dir-section" th:if="${canImport}">
         <h2 th:text="#{directories.reindex}">Поисковый индекс</h2>
         <p class="muted" th:text="#{directories.reindex.text}"></p>
         <p th:if="${reindexed != null}" th:text="#{directories.reindex.done(${reindexed})}"></p>
@@ -17,7 +27,7 @@
         </form>
     </section>
 
-    <section class="block">
+    <section class="block dir-section" id="import">
         <h2 th:text="#{directories.import}">Импорт</h2>
         <p class="muted" th:text="#{directories.import.text}"></p>
         <form th:if="${canImport}" th:action="@{/directories/import}" method="post">
@@ -30,15 +40,16 @@
             <pre class="log" th:text="${lastRun.log}"></pre>
         </div>
 
-        <table class="table dense" th:if="${!runs.isEmpty()}">
+        <div class="table-scroll" tabindex="0">
+        <table class="table dense dir-table" th:if="${!runs.isEmpty()}">
             <caption th:text="#{directories.import.history}">Журнал импортов</caption>
             <thead><tr>
                 <th th:text="#{directories.import.col.at}">Когда</th>
                 <th th:text="#{directories.import.col.by}">Кто</th>
-                <th th:text="#{directories.import.col.created}">Создано</th>
-                <th th:text="#{directories.import.col.updated}">Обновлено</th>
-                <th th:text="#{directories.import.col.skipped}">Пропущено</th>
-                <th th:text="#{directories.import.col.errors}">Ошибок</th>
+                <th class="num" th:text="#{directories.import.col.created}">Создано</th>
+                <th class="num" th:text="#{directories.import.col.updated}">Обновлено</th>
+                <th class="num" th:text="#{directories.import.col.skipped}">Пропущено</th>
+                <th class="num" th:text="#{directories.import.col.errors}">Ошибок</th>
                 <th th:text="#{directories.import.log}">Журнал</th>
             </tr></thead>
             <tbody>
@@ -53,9 +64,10 @@
             </tr>
             </tbody>
         </table>
+        </div>
     </section>
 
-    <section class="block" id="tags">
+    <section class="block dir-section" id="tags">
         <h2 th:text="#{directories.tags}">Теги</h2>
         <p class="muted" th:text="#{directories.tags.hint}"></p>
         <p class="error" th:if="${tagError != null}">
@@ -71,10 +83,11 @@
             <label class="grow"><span th:text="#{directories.tags.aliases}">Синонимы через запятую</span><input type="text" name="aliases"></label>
             <button type="submit" class="primary" th:text="#{common.create}">Создать</button>
         </form>
-        <table class="table dense">
+        <div class="table-scroll" tabindex="0">
+        <table class="table dense dir-table">
             <thead><tr>
                 <th th:text="#{directories.tags.category}">Категория</th><th th:text="#{directories.tags.value}">Значение</th>
-                <th th:text="#{directories.tags.valueEn}">EN</th><th th:text="#{directories.tags.aliases}">Синонимы</th><th></th>
+                <th th:text="#{directories.tags.valueEn}">EN</th><th class="col-wide" th:text="#{directories.tags.aliases}">Синонимы</th><th class="col-actions"></th>
             </tr></thead>
             <tbody>
             <tr th:each="t : ${tags}" th:classappend="${!t.active} ? 'faded'">
@@ -82,7 +95,7 @@
                 <td th:text="${t.value}">Huawei</td>
                 <td th:text="${t.valueEn}">Huawei</td>
                 <td class="muted" th:text="${t.aliases}">синонимы</td>
-                <td class="right">
+                <td class="right col-actions">
                     <form th:if="${canManage}" th:action="@{/directories/tags/{id}/active(id=${t.id})}" method="post" class="inline">
                         <input type="hidden" name="active" th:value="${!t.active}">
                         <button type="submit" th:text="${t.active} ? #{directories.tags.disable} : #{directories.tags.enable}">Отключить</button>
@@ -96,15 +109,17 @@
             </tr>
             </tbody>
         </table>
+        </div>
     </section>
 
-    <section class="block">
+    <section class="block dir-section" id="types">
         <h2 th:text="#{directories.types}">Типы артефактов</h2>
-        <table class="table dense">
+        <div class="table-scroll" tabindex="0">
+        <table class="table dense dir-table">
             <thead><tr>
-                <th th:text="#{directories.types.name}">Тип</th><th th:text="#{directories.types.importance}">Важность</th>
+                <th th:text="#{directories.types.name}">Тип</th><th class="num" th:text="#{directories.types.importance}">Важность</th>
                 <th th:text="#{artifacts.col.contour}">Контур</th><th th:text="#{directories.types.block}">Блок карточки</th>
-                <th th:text="#{artifacts.reviewPeriod}">Период ревью</th>
+                <th class="num" th:text="#{artifacts.reviewPeriod}">Период ревью</th>
                 <th th:text="#{directories.types.producer}">Производитель</th><th th:text="#{directories.types.consumer}">Потребитель</th>
             </tr></thead>
             <tbody>
@@ -117,22 +132,25 @@
             </tr>
             </tbody>
         </table>
+        </div>
     </section>
 
-    <section class="block">
+    <section class="block dir-section" id="file-rules">
         <h2 th:text="#{directories.fileRules}">Правила разбора имен файлов</h2>
         <p class="muted" th:text="#{directories.fileRules.hint}"></p>
-        <table class="table dense">
-            <thead><tr><th>Regexp</th><th th:text="#{directories.types.name}">Тип</th><th th:text="#{artifacts.col.contour}">Контур</th></tr></thead>
+        <div class="table-scroll" tabindex="0">
+        <table class="table dense dir-table">
+            <thead><tr><th class="col-wide">Regexp</th><th th:text="#{directories.types.name}">Тип</th><th th:text="#{artifacts.col.contour}">Контур</th></tr></thead>
             <tbody>
             <tr th:each="r : ${fileRules.rules()}"><td><code th:text="${r.pattern}">regexp</code></td><td th:text="${r.type}">Тип</td><td th:text="${r.contour}">-</td></tr>
             </tbody>
         </table>
+        </div>
         <p class="muted small"><span th:text="#{directories.fileRules.ignore}">Игнорируются:</span> <code th:each="i : ${fileRules.ignore()}" th:text="${i} + ' '">x</code></p>
         <p class="muted small"><span th:text="#{directories.fileRules.language}">Язык определяется по суффиксу:</span> <code th:text="${fileRules.languagePattern()}">regexp</code></p>
     </section>
 
-    <section class="block" id="checks" th:if="${canImport}">
+    <section class="block dir-section" id="checks" th:if="${canImport}">
         <h2 th:text="#{directories.checks}">Ежедневные проверки</h2>
         <p class="muted" th:text="#{directories.checks.text}"></p>
         <p class="notice" th:if="${staleArtifacts != null}" th:text="#{directories.checks.result(${staleArtifacts}, ${reviewSkus})}">Готово</p>
@@ -141,9 +159,10 @@
         </form>
     </section>
 
-    <section class="block">
+    <section class="block dir-section" id="lines">
         <h2 th:text="#{directories.lines}">Линейки</h2>
-        <table class="table dense">
+        <div class="table-scroll" tabindex="0">
+        <table class="table dense dir-table">
             <thead><tr>
                 <th th:text="#{directories.lines.code}">Код</th>
                 <th th:text="#{directories.lines.name}">Название</th>
@@ -157,16 +176,18 @@
             </tr>
             </tbody>
         </table>
+        </div>
     </section>
 
-    <section class="block">
+    <section class="block dir-section" id="specs">
         <h2 th:text="#{directories.specs}">Шаблоны характеристик</h2>
         <p class="muted" th:text="#{directories.specs.hint}"></p>
-        <table class="table dense">
+        <div class="table-scroll" tabindex="0">
+        <table class="table dense dir-table">
             <thead><tr>
                 <th th:text="#{directories.specs.group}">Группа</th>
-                <th th:text="#{directories.specs.label}">Характеристика</th>
-                <th th:text="#{directories.specs.categories}">Категории</th>
+                <th class="col-wide" th:text="#{directories.specs.label}">Характеристика</th>
+                <th class="col-wide" th:text="#{directories.specs.categories}">Категории</th>
                 <th th:text="#{directories.specs.editableBy}">Правит</th>
             </tr></thead>
             <tbody>
@@ -178,6 +199,7 @@
             </tr>
             </tbody>
         </table>
+        </div>
     </section>
 </main>
 </body>
