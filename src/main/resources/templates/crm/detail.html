@@ -16,14 +16,14 @@
             <a class="btn primary" th:href="@{${modeAddress}}" data-map-edit th:text="#{crm.edit.done}"></a>
         </div>
     </div>
-    <nav class="scheme-modes crm-company-tabs" th:aria-label="#{crm.company.tabs}">
-        <a class="btn" th:href="@{${overviewAddress}}" th:aria-current="${companyTab == 'overview'} ? 'page' : null"
+    <nav class="crm-company-tabs scheme-modes" th:aria-label="#{crm.company.tabs}">
+        <a th:href="@{${overviewAddress}}" th:aria-current="${companyTab == 'overview'} ? 'page' : null"
            th:text="#{crm.company.overview}"></a>
-        <a class="btn" th:href="@{${structureAddress}}" th:aria-current="${companyTab == 'structure'} ? 'page' : null"
+        <a th:href="@{${structureAddress}}" th:aria-current="${companyTab == 'structure'} ? 'page' : null"
            th:text="#{crm.company.structure}"></a>
-        <a class="btn" th:href="@{${peopleAddress}}" th:aria-current="${companyTab == 'people'} ? 'page' : null"
+        <a th:href="@{${peopleAddress}}" th:aria-current="${companyTab == 'people'} ? 'page' : null"
            th:text="#{crm.company.people}"></a>
-        <a class="btn" th:href="@{${historyAddress}}" th:aria-current="${companyTab == 'history'} ? 'page' : null"
+        <a th:href="@{${historyAddress}}" th:aria-current="${companyTab == 'history'} ? 'page' : null"
            th:text="#{crm.company.history}"></a>
     </nav>
     <div th:if="${companyTab == 'structure' or companyTab == 'people'}" th:insert="~{crm/company-map :: editor}"></div>

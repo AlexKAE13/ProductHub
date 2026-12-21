@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ru" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       th:replace="~{layout :: page(~{::title}, ~{::main})}">
 <head>
     <title th:text="#{directories.title}">Справочники</title>
@@ -12,7 +13,7 @@
         <a href="#import" th:text="#{directories.nav.import}">Импорт</a>
         <a href="#tags" th:text="#{directories.tags}">Теги</a>
         <a href="#types" th:text="#{directories.types}">Типы артефактов</a>
-        <a href="#file-rules" th:text="#{directories.fileRules}">Правила имен файлов</a>
+        <a href="#file-rules" sec:authorize="hasRole('ADMIN')" th:text="#{directories.fileRules}">Правила имен файлов</a>
         <a href="#checks" th:if="${canImport}" th:text="#{directories.checks}">Проверки</a>
         <a href="#lines" th:text="#{directories.lines}">Линейки</a>
         <a href="#specs" th:text="#{directories.specs}">Шаблоны характеристик</a>
@@ -29,13 +30,13 @@
 
     <section class="block dir-section" id="import">
         <h2 th:text="#{directories.import}">Импорт</h2>
-        <p class="muted" th:text="#{directories.import.text}"></p>
+        <p class="muted" sec:authorize="hasRole('ADMIN')" th:text="#{directories.import.text}"></p>
         <form th:if="${canImport}" th:action="@{/directories/import}" method="post">
             <button type="submit" class="primary" th:text="#{directories.import.run}">Запустить импорт</button>
         </form>
         <p class="muted" th:if="${!canImport}" th:text="#{directories.import.adminOnly}"></p>
 
-        <div th:if="${lastRun != null}" class="notice">
+        <div th:if="${lastRun != null}" class="notice" sec:authorize="hasRole('ADMIN')">
             <strong th:text="#{directories.import.last}">Результат</strong>
             <pre class="log" th:text="${lastRun.log}"></pre>
         </div>
@@ -50,7 +51,7 @@
                 <th class="num" th:text="#{directories.import.col.updated}">Обновлено</th>
                 <th class="num" th:text="#{directories.import.col.skipped}">Пропущено</th>
                 <th class="num" th:text="#{directories.import.col.errors}">Ошибок</th>
-                <th th:text="#{directories.import.log}">Журнал</th>
+                <th sec:authorize="hasRole('ADMIN')" th:text="#{directories.import.log}">Журнал</th>
             </tr></thead>
             <tbody>
             <tr th:each="r : ${runs}">
@@ -60,7 +61,7 @@
                 <td class="num" th:text="${r.updated}">0</td>
                 <td class="num" th:text="${r.skipped}">0</td>
                 <td class="num" th:text="${r.errors}">0</td>
-                <td><details th:if="${r.log != null}"><summary th:text="#{common.show}">Показать</summary><pre class="log" th:text="${r.log}"></pre></details></td>
+                <td sec:authorize="hasRole('ADMIN')"><details th:if="${r.log != null}"><summary th:text="#{common.show}">Показать</summary><pre class="log" th:text="${r.log}"></pre></details></td>
             </tr>
             </tbody>
         </table>
@@ -135,7 +136,7 @@
         </div>
     </section>
 
-    <section class="block dir-section" id="file-rules">
+    <section class="block dir-section" id="file-rules" sec:authorize="hasRole('ADMIN')">
         <h2 th:text="#{directories.fileRules}">Правила разбора имен файлов</h2>
         <p class="muted" th:text="#{directories.fileRules.hint}"></p>
         <div class="table-scroll" tabindex="0">
@@ -181,7 +182,7 @@
 
     <section class="block dir-section" id="specs">
         <h2 th:text="#{directories.specs}">Шаблоны характеристик</h2>
-        <p class="muted" th:text="#{directories.specs.hint}"></p>
+        <p class="muted" sec:authorize="hasRole('ADMIN')" th:text="#{directories.specs.hint}"></p>
         <div class="table-scroll" tabindex="0">
         <table class="table dense dir-table">
             <thead><tr>
