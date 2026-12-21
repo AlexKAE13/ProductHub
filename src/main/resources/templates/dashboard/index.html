@@ -12,7 +12,19 @@
             <p class="muted" th:text="${customized} ? #{dashboard.lead.own} : #{dashboard.lead.template}">Шаблон вашей роли</p>
         </div>
         <div class="dash-actions">
+            <form th:action="@{/dashboard}" method="get" class="dash-period">
+                <input type="hidden" name="owner" th:if="${owner != null}" th:value="${owner}">
+                <div th:replace="~{components/segmented-switch :: group(#{dashboard.period}, true, ~{::periodOptions})}">
+                    <th:block th:fragment="periodOptions">
+                        <th:block th:each="p : ${periods}">
+                            <th:block th:replace="~{components/segmented-switch :: option('period', ${p.name()}, ${p == period}, #{'dashboard.period.' + ${p.name()}})}"></th:block>
+                        </th:block>
+                    </th:block>
+                </div>
+                <noscript><button class="btn" type="submit" th:text="#{common.show}"></button></noscript>
+            </form>
             <form th:if="${canPick}" th:action="@{/dashboard}" method="get" class="dash-owner">
+                <input type="hidden" name="period" th:value="${period.name()}">
                 <select name="owner" onchange="this.form.submit()" th:aria-label="#{dashboard.owner}" th:classappend="${owner != null} ? 'on'">
                     <option value="" th:text="#{dashboard.owner.all}">Все продакты</option>
                     <option th:each="u : ${owners}" th:value="${u.id}" th:text="${u.fullName}" th:selected="${u.id == owner}"></option>
@@ -38,7 +50,7 @@
 
     <div class="dash-board" id="dash-board" th:attr="data-save=@{/dashboard/layout}">
         <th:block th:each="p : ${placed}">
-            <article th:replace="~{dashboard/widget :: shell(${p.def().id()}, ${p.size()}, ${owner})}"></article>
+            <article th:replace="~{dashboard/widget :: shell(${p.def().id()}, ${p.size()}, ${owner}, ${period})}"></article>
         </th:block>
     </div>
     <p class="muted dash-empty" id="dash-nothing" th:hidden="${!placed.isEmpty()}" th:text="#{dashboard.nothing}">На дашборде пусто</p>
@@ -57,7 +69,7 @@
                         <span aria-hidden="true">+</span> <span th:text="#{'dashboard.w.' + ${d.id()}}">Виджет</span>
                     </button>
                     <template>
-                        <article th:replace="~{dashboard/widget :: shell(${d.id()}, ${d.size()}, ${owner})}"></article>
+                        <article th:replace="~{dashboard/widget :: shell(${d.id()}, ${d.size()}, ${owner}, ${period})}"></article>
                     </template>
                 </li>
             </ul>

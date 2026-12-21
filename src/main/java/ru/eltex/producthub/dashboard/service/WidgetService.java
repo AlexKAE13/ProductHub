@@ -24,6 +24,7 @@ import org.springframework.web.util.UriUtils;
 
 import ru.eltex.producthub.crm.domain.CrmData.Scope;
 import ru.eltex.producthub.crm.service.CrmAccess;
+import ru.eltex.producthub.crm.service.SalesPlanService;
 import ru.eltex.producthub.dashboard.repo.DashboardCatalogQueries;
 import ru.eltex.producthub.dashboard.repo.DashboardCrmQueries;
 import ru.eltex.producthub.dashboard.repo.DashboardCrmQueries.DealRow;
@@ -62,12 +63,15 @@ public class WidgetService {
     private final DashboardCatalogQueries kb;
     private final CrmAccess crmAccess;
     private final NotificationService notifications;
+    private final SalesPlanService plans;
     private final TipService tips;
+    private final TrendWidgets trends;
     private final MessageSource messages;
     private final ZoneId zone;
 
     public WidgetService(WidgetCatalog catalog, DashboardService summary, DashboardCrmQueries crm, DashboardCatalogQueries kb,
-                         CrmAccess crmAccess, NotificationService notifications, TipService tips, MessageSource messages,
+                         CrmAccess crmAccess, NotificationService notifications, SalesPlanService plans, TipService tips, TrendWidgets trends,
+                         MessageSource messages,
                          @Value("${producthub.crm.zone:Asia/Novosibirsk}") String zone) {
         this.catalog = catalog;
         this.summary = summary;
@@ -75,13 +79,20 @@ public class WidgetService {
         this.kb = kb;
         this.crmAccess = crmAccess;
         this.notifications = notifications;
+        this.plans = plans;
         this.tips = tips;
+        this.trends = trends;
         this.messages = messages;
         this.zone = ZoneId.of(zone);
     }
 
     /** Пусто, если виджета с таким id нет. */
     public Optional<WidgetData> render(String id, HubUserDetails user, Long requestedOwner) {
+        return render(id, user, requestedOwner, Period.MONTH);
+    }
+
+    /** Виджеты динамики считаются за выбранный период, остальные его не учитывают. */
+    public Optional<WidgetData> render(String id, HubUserDetails user, Long requestedOwner, Period period) {
         Optional<Def> def = catalog.find(id);
         if (def.isEmpty()) {
             return Optional.empty();
@@ -94,7 +105,9 @@ public class WidgetService {
             case "tips" -> WidgetData.tips(id, tips.tips(user, owner), msg("dashboard.tips.none"));
             case "deals-open", "deal-tasks-overdue", "deals-no-next", "deals-stalled", "deal-tasks-week", "deals-funnel",
                  "deals-flagged", "deals-resume", "deals-registration", "deals-proposals", "team-summary",
-                 "deal-overdue-by-person" -> sales(id, crmAccess.require(user));
+                 "deal-overdue-by-person", "plan-fact", "plan-by-seller" -> sales(id, crmAccess.require(user));
+            case "trend-summary", "trend-new", "trend-moves", "trend-won" ->
+                    trends.render(id, crmAccess.require(user), period, LocalDate.now(zone));
             case "my-tasks" -> myTasks(id, user);
             case "my-questions" -> myQuestions(id, user);
             case "my-battlecards" -> myBattlecards(id, user);
@@ -165,6 +178,8 @@ public class WidgetService {
                                 p.waitingLong() > 0 ? "warn" : "")), waiting, "/crm/deals?state=ACTIVE");
             }
             case "team-summary" -> teamSummary(id, scope, today, quiet);
+            case "plan-fact" -> planFact(id, scope);
+            case "plan-by-seller" -> planBySeller(id, scope);
             case "deal-overdue-by-person" -> {
                 var people = crm.overdueByAssignee(scope, today);
                 long max = people.stream().mapToLong(DashboardCrmQueries.PersonCount::n).max().orElse(0);
@@ -231,6 +246,43 @@ public class WidgetService {
                 msg("dashboard.w.team-summary.amount"), msg("dashboard.w.team-summary.overdue"), msg("dashboard.w.team-summary.noNext"),
                 msg("dashboard.w.team-summary.stalled"));
         return WidgetData.table(id, new Table(head, rows, 3), "/crm/deals?state=ACTIVE", msg("dashboard.w.team-summary.empty"));
+    }
+
+    /** План и факт текущего месяца: у руководителя - отдел, у менеджера - он сам. Только оборудование, рубли. */
+    private WidgetData planFact(String id, Scope scope) {
+        var report = plans.report(scope, plans.currentMonth());
+        var line = scope.leading() ? report.department()
+                : report.sellers().stream().findFirst().orElse(report.department());
+        Integer pct = line.percent();
+        String sub = pct == null ? msg("dashboard.w.plan-fact.none")
+                : msg("dashboard.w.plan-fact.line", rub(line.fact()), rub(line.plan()));
+        List<Row> rows = scope.leading() ? report.sellers().stream().filter(l -> l.plan() != null || l.fact().signum() > 0)
+                .map(l -> new Row(l.name(), null, l.percent() == null ? rub(l.fact()) : l.percent() + "%", "/crm/plan",
+                        l.percent() != null && l.percent() >= 100 ? "ok" : "", l.percent() == null ? 0 : Math.min(100, l.percent())))
+                .limit(ROWS).toList() : List.of();
+        return WidgetData.kpi(id, new Kpi(pct == null ? rub(line.fact()) : pct + "%", sub, "/crm/plan",
+                pct != null && pct >= 100 ? "ok" : ""), rows, "/crm/plan");
+    }
+
+    private WidgetData planBySeller(String id, Scope scope) {
+        var report = plans.report(scope, plans.currentMonth());
+        List<List<Cell>> rows = new ArrayList<>();
+        for (var l : report.sellers()) {
+            if (l.plan() == null && l.fact().signum() == 0) {
+                continue;
+            }
+            Integer pct = l.percent();
+            rows.add(List.of(new Cell(l.name(), null, null, ""), new Cell(l.plan() == null ? "" : rub(l.plan()), null, null, ""),
+                    new Cell(rub(l.fact()), null, null, ""),
+                    new Cell(pct == null ? "" : pct + "%", null, null, pct != null && pct >= 100 ? "ok" : "")));
+        }
+        List<String> head = List.of(msg("dashboard.w.plan-by-seller.manager"), msg("dashboard.w.plan-by-seller.plan"),
+                msg("dashboard.w.plan-by-seller.fact"), msg("dashboard.w.plan-by-seller.percent"));
+        return WidgetData.table(id, new Table(head, rows, 3), "/crm/plan", msg("dashboard.w.plan-by-seller.empty"));
+    }
+
+    private static String rub(java.math.BigDecimal v) {
+        return v == null ? "0" : String.format(RU, "%,.0f", v).replace('\u00a0', ' ');
     }
 
     private Row taskRow(TaskRow t, LocalDate today) {
