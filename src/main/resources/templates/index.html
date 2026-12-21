@@ -12,7 +12,7 @@
     <p th:text="#{app.tagline}">Единая база знаний</p>
     <p class="muted small app-version" th:text="#{footer.version(${@environment.getProperty('producthub.version', '')})}">Версия Beta 0.1.2</p>
     <p class="muted">
-        <span th:text="#{home.roles(${#strings.listJoin(#authentication.authorities.![authority.substring(5)], ', ')})}">Роли</span>
+        <span th:text="#{home.roles(${#strings.listJoin(#authentication.authorities.![#messages.msgOrNull('role.' + authority.substring(5))].?[#this != null], ', ')})}">Роли</span>
     </p>
     <p th:text="#{home.intro}">Описание</p>
     <p th:if="${projectIdeaUrl != null}"><a th:href="${projectIdeaUrl}" target="_blank" rel="noopener noreferrer" th:text="#{home.idea.link}">Подробнее об идее проекта</a></p>

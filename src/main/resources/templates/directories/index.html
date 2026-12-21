@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ru" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       th:replace="~{layout :: page(~{::title}, ~{::main})}">
 <head>
     <title th:text="#{directories.title}">Справочники</title>
@@ -19,13 +20,13 @@
 
     <section class="block">
         <h2 th:text="#{directories.import}">Импорт</h2>
-        <p class="muted" th:text="#{directories.import.text}"></p>
+        <p class="muted" sec:authorize="hasAnyRole('PRODUCT','HEAD')" th:text="#{directories.import.text}"></p>
         <form th:if="${canImport}" th:action="@{/directories/import}" method="post">
             <button type="submit" class="primary" th:text="#{directories.import.run}">Запустить импорт</button>
         </form>
         <p class="muted" th:if="${!canImport}" th:text="#{directories.import.adminOnly}"></p>
 
-        <div th:if="${lastRun != null}" class="notice">
+        <div th:if="${lastRun != null}" class="notice" sec:authorize="hasAnyRole('PRODUCT','HEAD')">
             <strong th:text="#{directories.import.last}">Результат</strong>
             <pre class="log" th:text="${lastRun.log}"></pre>
         </div>
@@ -39,7 +40,7 @@
                 <th th:text="#{directories.import.col.updated}">Обновлено</th>
                 <th th:text="#{directories.import.col.skipped}">Пропущено</th>
                 <th th:text="#{directories.import.col.errors}">Ошибок</th>
-                <th th:text="#{directories.import.log}">Журнал</th>
+                <th sec:authorize="hasAnyRole('PRODUCT','HEAD')" th:text="#{directories.import.log}">Журнал</th>
             </tr></thead>
             <tbody>
             <tr th:each="r : ${runs}">
@@ -49,7 +50,7 @@
                 <td class="num" th:text="${r.updated}">0</td>
                 <td class="num" th:text="${r.skipped}">0</td>
                 <td class="num" th:text="${r.errors}">0</td>
-                <td><details th:if="${r.log != null}"><summary th:text="#{common.show}">Показать</summary><pre class="log" th:text="${r.log}"></pre></details></td>
+                <td sec:authorize="hasAnyRole('PRODUCT','HEAD')"><details th:if="${r.log != null}"><summary th:text="#{common.show}">Показать</summary><pre class="log" th:text="${r.log}"></pre></details></td>
             </tr>
             </tbody>
         </table>
@@ -119,7 +120,7 @@
         </table>
     </section>
 
-    <section class="block">
+    <section class="block" sec:authorize="hasAnyRole('PRODUCT','HEAD')">
         <h2 th:text="#{directories.fileRules}">Правила разбора имен файлов</h2>
         <p class="muted" th:text="#{directories.fileRules.hint}"></p>
         <table class="table dense">
@@ -161,7 +162,7 @@
 
     <section class="block">
         <h2 th:text="#{directories.specs}">Шаблоны характеристик</h2>
-        <p class="muted" th:text="#{directories.specs.hint}"></p>
+        <p class="muted" sec:authorize="hasAnyRole('PRODUCT','HEAD')" th:text="#{directories.specs.hint}"></p>
         <table class="table dense">
             <thead><tr>
                 <th th:text="#{directories.specs.group}">Группа</th>
