@@ -38,6 +38,7 @@ let drawFrame;
 let exporting = false;
 let scene;
 let view = { x: 0, y: 0, zoom: 1 };
+let centered = false;
 
 const diagram = () => diagrams.get(mode);
 const organization = () => diagrams.get('organization');
@@ -72,10 +73,15 @@ function updateControls() {
 function sizeCanvas() {
     const { zoom } = diagram();
     const area = scene.area;
-    const x = Math.min(0, Math.floor(area.x) - 24);
-    const y = Math.min(0, Math.floor(area.y) - 24);
+    let x = Math.min(0, Math.floor(area.x) - 24);
+    let y = Math.min(0, Math.floor(area.y) - 24);
     const width = Math.max(viewport.offsetWidth / zoom, area.x + area.width - x + 96);
     const height = Math.max(viewport.offsetHeight / zoom, area.y + area.height - y + 96);
+    if (centered && !canEdit) {
+        // В режиме просмотра небольшая схема стоит по центру поля, а не в углу.
+        if (area.width + 48 <= viewport.offsetWidth / zoom) x = area.x + area.width / 2 - width / 2;
+        if (area.height + 48 <= viewport.offsetHeight / zoom) y = area.y + area.height / 2 - height / 2;
+    }
     const left = viewport.scrollLeft + (view.x - x) * zoom;
     const top = viewport.scrollTop + (view.y - y) * zoom;
     canvas.setAttribute('viewBox', [x, y, width, height].join(' '));
@@ -504,6 +510,7 @@ function zoom(action) {
     if (!diagram().blocks.size && action === 'fit') return;
     const area = scene.area;
     const fit = action === 'fit';
+    centered = fit;
     const x = fit ? area.x + area.width / 2 : view.x + (viewport.scrollLeft + viewport.clientWidth / 2) / view.zoom;
     const y = fit ? area.y + area.height / 2 : view.y + (viewport.scrollTop + viewport.clientHeight / 2) / view.zoom;
     const scale = fit ? Math.min(1, Math.max(1, viewport.clientWidth - 48) / area.width, Math.max(1, viewport.clientHeight - 48) / area.height)

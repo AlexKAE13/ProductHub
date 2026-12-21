@@ -310,10 +310,19 @@ export function setupSchemeStorage(root, messages, readGraph, restoreGraph, edit
                 button.textContent = titleOf(block);
                 button.onclick = () => openBlock(block.kind, block);
                 row.insertCell().append(button);
-                row.insertCell().textContent = [displayDetail(block), unitName(block), block.email, block.phone]
-                    .filter(Boolean).join(' · ');
+                const cell = value => { row.insertCell().textContent = value || '-'; };
+                if (mode === 'people') {
+                    cell(block.role || block.detail);
+                    cell(messages['mapInfluence' + block.influence]);
+                    cell(block.email);
+                    cell(block.phone);
+                } else {
+                    cell(displayDetail(block));
+                    cell(unitName(block));
+                }
                 return row;
             }));
+            get('list-links-empty').hidden = diagram.links.size > 0;
             get('list-links').replaceChildren(...[...diagram.links.values()].map(link => {
                 const li = document.createElement('li');
                 const { blocks } = diagram;
