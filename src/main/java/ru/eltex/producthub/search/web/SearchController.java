@@ -37,7 +37,7 @@ public class SearchController {
     @GetMapping("/search/suggest")
     public String suggest(@RequestParam(defaultValue = "") String q, @AuthenticationPrincipal HubUserDetails user, Model ui) {
         SearchService.Result result = search.acceptable(q)
-                ? search.suggest(q.strip(), permissions.isInternal(user))
+                ? search.suggest(q.strip(), permissions.isInternal(user), user)
                 : new SearchService.Result(q, List.of(), 0);
         if (search.acceptable(q)) {
             searchLog.record("SUGGEST", user.getUsername(), q.strip(), result.total(), result.millis(), null, null);
@@ -56,14 +56,14 @@ public class SearchController {
         String query = q.strip();
         ui.addAttribute("q", query);
         ui.addAttribute("acceptable", search.acceptable(query));
-        ui.addAttribute("types", SearchIndexer.TYPES);
+        ui.addAttribute("types", allTypes());
         ui.addAttribute("activeMenu", "");
         long started = System.nanoTime();
         if (search.acceptable(query)) {
-            SearchService.Result all = search.suggest(query, internal);
+            SearchService.Result all = search.suggest(query, internal, user);
             ui.addAttribute("result", all);
-            if (type != null && SearchIndexer.TYPES.contains(type)) {
-                SearchService.Group group = search.page(query, type, page, internal);
+            if (type != null && allTypes().contains(type)) {
+                SearchService.Group group = search.page(query, type, page, internal, user);
                 ui.addAttribute("type", type);
                 ui.addAttribute("group", group);
                 ui.addAttribute("pageNo", Math.max(page, 0));
@@ -83,6 +83,10 @@ public class SearchController {
         String target = safe(to);
         searchLog.record("CLICK", user.getUsername(), q, null, 0, type, id);
         return "redirect:" + target;
+    }
+
+    private static List<String> allTypes() {
+        return java.util.stream.Stream.concat(SearchIndexer.TYPES.stream(), java.util.stream.Stream.of(SearchService.COMPANY)).toList();
     }
 
     static String safe(String to) {
