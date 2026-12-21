@@ -38,14 +38,6 @@ final class DealRegistryUi {
         return url.build(true).toUriString();
     }
 
-    static String viewScope(HttpServletRequest request, boolean mine) {
-        var url = UriComponentsBuilder.fromUriString(registryAddressWithoutPage(request, "mine"));
-        if (mine) {
-            url.queryParam("mine", "true");
-        }
-        return url.build(true).toUriString();
-    }
-
     static List<Chip> chips(HttpServletRequest request, Map<String, String> labels, Map<String, String> values) {
         List<Chip> result = new ArrayList<>();
         for (String parameter : CONDITIONS) {

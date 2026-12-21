@@ -6,11 +6,7 @@
     <div class="page-head">
         <div>
             <h1 th:text="#{crm.deals}"></h1>
-            <p class="crm-data-scope" th:text="${leading and !mine} ? #{crm.deal.scope.team} : #{crm.deal.scope.personal}"></p>
-            <nav class="crm-scope-links" th:if="${leading}" th:aria-label="#{crm.deal.scope}">
-                <a th:if="${!mine}" th:href="@{${scopePersonalUrl}}" th:text="#{crm.deal.scope.showPersonal}"></a>
-                <a th:if="${mine}" th:href="@{${scopeTeamUrl}}" th:text="#{crm.deal.scope.showTeam}"></a>
-            </nav>
+            <p class="crm-data-scope" th:text="${mine} ? #{crm.deal.scope.headingMine} : #{crm.deal.scope.headingAll}"></p>
         </div>
         <a class="btn primary" th:unless="${pipelines.isEmpty()}"
            th:href="@{/crm/deals/new(company=${filter.company},pipeline=${selectedPipeline},back=${registryAddress})}" th:text="#{crm.deal.new}"></a>
@@ -21,8 +17,15 @@
     </div>
     <p th:if="${pipelines.isEmpty()}" class="empty-note" th:text="#{crm.pipeline.empty}"></p>
     <form id="deal-filters" class="crm-deal-query" method="get" th:action="@{/crm/deals}" th:object="${filter}" th:unless="${pipelines.isEmpty()}">
-        <input type="hidden" name="mine" value="true" th:if="${mine}">
         <div class="crm-query-tools">
+            <th:block th:if="${leading}">
+                <div th:replace="~{components/segmented-switch :: group(#{crm.deal.scope}, true, ~{::dealScopeOptions})}">
+                    <th:block th:fragment="dealScopeOptions">
+                        <th:block th:replace="~{components/segmented-switch :: option('mine', 'false', ${!mine}, #{crm.deal.scope.all})}"></th:block>
+                        <th:block th:replace="~{components/segmented-switch :: option('mine', 'true', ${mine}, #{crm.deal.scope.mine})}"></th:block>
+                    </th:block>
+                </div>
+            </th:block>
             <div th:replace="~{components/segmented-switch :: group(#{crm.deal.view}, true, ~{::dealViewOptions})}">
                 <th:block th:fragment="dealViewOptions">
                     <th:block th:replace="~{components/segmented-switch :: option('board', 'false', ${!board}, #{crm.deal.table})}"></th:block>
