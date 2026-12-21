@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 
 import ru.eltex.producthub.dashboard.service.LayoutService;
+import ru.eltex.producthub.dashboard.service.Period;
 import ru.eltex.producthub.dashboard.service.TipService;
 import ru.eltex.producthub.dashboard.service.WidgetCatalog.Def;
 import ru.eltex.producthub.dashboard.service.WidgetCatalog.Group;
@@ -45,7 +46,8 @@ public class DashboardController {
     }
 
     @GetMapping("/dashboard")
-    public String dashboard(@RequestParam(required = false) Long owner, @AuthenticationPrincipal HubUserDetails user, Model ui) {
+    public String dashboard(@RequestParam(required = false) Long owner, @RequestParam(required = false) String period,
+                            @AuthenticationPrincipal HubUserDetails user, Model ui) {
         List<Placed> placed = layouts.layout(user);
         Map<Group, List<Def>> addable = new LinkedHashMap<>();
         for (Def d : layouts.addable(user, placed)) {
@@ -58,14 +60,17 @@ public class DashboardController {
         ui.addAttribute("canPick", canPick);
         ui.addAttribute("owner", canPick ? owner : null);
         ui.addAttribute("owners", canPick ? reference.owners() : List.of());
+        ui.addAttribute("period", Period.parse(period));
+        ui.addAttribute("periods", Period.values());
         ui.addAttribute("activeMenu", "dashboard");
         return "dashboard/index";
     }
 
     @GetMapping("/dashboard/widgets/{id}")
     public String widget(@PathVariable String id, @RequestParam(required = false) Long owner,
+                         @RequestParam(required = false) String period,
                          @AuthenticationPrincipal HubUserDetails user, Model ui) {
-        ui.addAttribute("w", widgets.render(id, user, owner).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
+        ui.addAttribute("w", widgets.render(id, user, owner, Period.parse(period)).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
         return "dashboard/widget :: widgetBody";
     }
 

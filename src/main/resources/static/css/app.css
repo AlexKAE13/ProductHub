@@ -1462,7 +1462,8 @@ td .inline .link-btn.danger { margin-left: 12px; }
    (по высоте ровно две S). Плотная укладка (dense) заполняет дыры, высота плиток фиксирована, поэтому пустот нет.
    Что видно в каждом размере, решают правила .size-* ниже: S - главная цифра, M - цифра и пара строк, L - полный список. */
 .dash { --dash-row: 148px; --dash-gap: 16px; }
-.dash-actions { display: flex; gap: 8px; align-items: center; }
+.dash-actions { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
+.dash-period { margin: 0; }
 .dash-editbar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
 .dash-editbar[hidden] { display: none; }
 .dash-editbar-actions { display: flex; gap: 8px; align-items: center; }
@@ -1476,6 +1477,7 @@ td .inline .link-btn.danger { margin-left: 12px; }
 .dash-w.size-L { grid-column: span 2; grid-row: span 2; }
 @media (max-width: 1100px) { .dash-board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 720px) { .dash-board { grid-template-columns: minmax(0, 1fr); } .dash-w.size-M, .dash-w.size-L { grid-column: span 1; } }
+@media (max-width: 1100px) { .dash-actions { flex-wrap: wrap; } }
 .dash-w-head { display: flex; align-items: center; gap: 6px; height: 22px; margin: 0 0 6px; padding-right: 22px; flex: none; }
 .dash-w-head h2 { flex: 1; min-width: 0; margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dash-w-body { flex: 1; min-height: 0; overflow: hidden; }
