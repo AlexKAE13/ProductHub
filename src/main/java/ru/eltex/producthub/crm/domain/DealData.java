@@ -62,7 +62,8 @@ public final class DealData {
                        String outcome, String reason, LocalDate resumeOn, Long nextTaskId, long version,
                        LocalDateTime createdAt, String companyName, String siteName, String ownerName, String stageName,
                        String nextTitle, LocalDate nextDue, String flag, String nextDueMode, DealType dealType,
-                       ManagerCategory managerCategory, LocalDate expectedPaymentOn) {
+                       ManagerCategory managerCategory, LocalDate expectedPaymentOn, Long lossReasonId, Long competitorId,
+                       String lossReasonName, String competitorName) {
         public String number() {
             return "CRM-" + id;
         }

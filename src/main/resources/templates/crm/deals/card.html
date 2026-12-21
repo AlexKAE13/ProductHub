@@ -40,7 +40,9 @@
         <dl class="specs-grid">
             <div><dt th:text="#{crm.direction}"></dt><dd th:text="${d.direction}"></dd></div>
             <div th:if="${!d.outcome.isEmpty()}"><dt th:text="#{crm.deal.outcome}"></dt><dd th:text="#{${'crm.deal.outcome.' + d.outcome}}"></dd></div>
-            <div th:if="${!d.reason.isEmpty()}"><dt th:text="#{crm.deal.reason}"></dt><dd th:text="${d.reason}"></dd></div>
+            <div th:if="${d.lossReasonName != null}"><dt th:text="#{crm.loss.reason}"></dt><dd th:text="${d.lossReasonName}"></dd></div>
+            <div th:if="${d.competitorName != null}"><dt th:text="#{crm.loss.competitor}"></dt><dd th:text="${d.competitorName}"></dd></div>
+            <div th:if="${!d.reason.isEmpty()}"><dt th:text="${d.outcome == 'LOST'} ? #{crm.loss.comment} : #{crm.deal.reason}"></dt><dd th:text="${d.reason}"></dd></div>
             <div th:if="${d.resumeOn != null}"><dt th:text="#{crm.deal.resumeOn}"></dt><dd th:text="${#temporals.format(d.resumeOn, 'dd.MM.yyyy')}"></dd></div>
             <div><dt th:text="#{crm.deal.type}"></dt><dd th:text="#{${'crm.deal.type.' + d.dealType.name()}}"></dd></div>
             <div><dt th:text="#{crm.deal.category}"></dt><dd th:text="#{${'crm.deal.category.' + d.managerCategory.name()}}"></dd></div>
@@ -96,7 +98,16 @@
                     <option value="" th:text="#{crm.deal.chooseOutcome}"></option>
                     <option th:each="o : ${outcomes}" th:value="${o}" th:text="#{${'crm.deal.outcome.' + o.name()}}"></option>
                 </select></label>
-                <label><span th:text="#{crm.deal.reason}"></span><input name="reason" maxlength="600"></label>
+                <label><span th:text="#{crm.loss.reason}"></span><select name="lossReason" id="close-loss-reason">
+                    <option value="" th:text="#{crm.notSelected}"></option>
+                    <option th:each="r : ${lossReasons}" th:value="${r.id}" th:text="${r.name}"></option>
+                </select></label>
+                <label><span th:text="#{crm.loss.competitor}"></span><select name="competitor">
+                    <option value="" th:text="#{crm.notSelected}"></option>
+                    <option th:each="c : ${competitors}" th:value="${c.id}" th:text="${c.name}"></option>
+                </select></label>
+                <p class="muted" th:text="#{crm.loss.hint}"></p>
+                <label><span th:text="#{crm.loss.comment}"></span><input name="reason" maxlength="600"></label>
                 <label class="check"><input type="checkbox" required>
                     <span th:text="#{crm.deal.confirmClose}"></span>
                 </label>
