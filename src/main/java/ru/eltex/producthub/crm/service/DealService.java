@@ -29,6 +29,10 @@ import ru.eltex.producthub.crm.domain.DealData.Card;
 import ru.eltex.producthub.crm.domain.DealData.Column;
 import ru.eltex.producthub.crm.domain.DealData.Deal;
 import ru.eltex.producthub.crm.domain.DealData.EventKind;
+import ru.eltex.producthub.crm.domain.DealData.LineDeal;
+import ru.eltex.producthub.crm.domain.DealData.LineShare;
+import ru.eltex.producthub.crm.domain.DealData.LineTotal;
+import ru.eltex.producthub.crm.domain.DealData.ManagerCategory;
 import ru.eltex.producthub.crm.domain.DealData.Option;
 import ru.eltex.producthub.crm.domain.DealData.Outcome;
 import ru.eltex.producthub.crm.domain.DealData.Pipeline;
@@ -106,7 +110,35 @@ public class DealService {
     public Card card(HubUserDetails user, long id, EventKind filter) {
         Deal d = deal(user, id);
         return new Card(d, pipelines.stages(d.pipelineId(), false), deals.team(id), deals.parties(id),
-                deals.proposals(id), deals.tasks(id), deals.events(id, filter));
+                deals.proposals(id), deals.tasks(id), deals.events(id, filter), deals.lines(id));
+    }
+
+    public List<LineShare> lineShares(HubUserDetails user, long id) {
+        deal(user, id);
+        return deals.lines(id);
+    }
+
+    public List<Option> lineOptions(HubUserDetails user) {
+        access.require(user);
+        return deals.lineOptions();
+    }
+
+    public record LineView(Option line, List<LineDeal> deals, List<LineTotal> totals) {
+    }
+
+    /** Страница линейки: сделки, видимые пользователю, и суммы по валютам с учетом долей. */
+    public LineView lineView(HubUserDetails user, long line) {
+        Scope scope = access.require(user);
+        Option option = deals.line(line).orElseThrow(DealService::notFound);
+        List<LineDeal> rows = deals.lineDeals(scope, line);
+        Map<String, LineTotal> totals = new LinkedHashMap<>();
+        for (LineDeal d : rows) {
+            if (d.lineAmount() != null && d.state().equals(State.ACTIVE.name())) {
+                totals.merge(d.currency(), new LineTotal(d.currency(), 1, d.lineAmount()),
+                        (a, b) -> new LineTotal(a.currency(), a.dealCount() + 1, a.amount().add(b.amount())));
+            }
+        }
+        return new LineView(option, rows, List.copyOf(totals.values()));
     }
 
     public Deal deal(HubUserDetails user, long id) {
@@ -211,6 +243,10 @@ public class DealService {
                 .orElseThrow(() -> new CrmRuleException("crm.pipeline.error.empty")).id();
         long id = deals.add(form, stage);
         event(user, id, EventKind.CREATED, null, form.name(), "", "");
+        if (!form.chosenLines().isEmpty()) {
+            deals.replaceLines(id, shares(form));
+            event(user, id, EventKind.UPDATED, null, "Линейки", "", linesText(deals.lines(id)));
+        }
         return id;
     }
 
@@ -230,6 +266,13 @@ public class DealService {
         diff(user, id, EventKind.OWNER, d.ownerName(), updated.ownerName());
         diff(user, id, EventKind.LOCATION, location(d), location(updated));
         diff(user, id, EventKind.REGISTRATION, registration(d), registration(updated));
+        audit(user, id, "Тип сделки", d.dealType().name(), updated.dealType().name());
+        audit(user, id, "Категория менеджера", d.managerCategory().name(), updated.managerCategory().name());
+        audit(user, id, "Ожидаемая дата оплаты", Objects.toString(d.expectedPaymentOn(), ""),
+                Objects.toString(updated.expectedPaymentOn(), ""));
+        List<LineShare> before = deals.lines(id);
+        deals.replaceLines(id, shares(form));
+        audit(user, id, "Линейки", linesText(before), linesText(deals.lines(id)));
     }
 
     @Transactional
@@ -475,7 +518,49 @@ public class DealService {
         }
     }
 
+    private void audit(HubUserDetails user, long id, String field, String before, String after) {
+        if (!Objects.equals(before, after)) {
+            event(user, id, EventKind.UPDATED, null, field, before, after);
+        }
+    }
+
+    private static String linesText(List<LineShare> lines) {
+        return lines.stream().map(l -> l.code() + " " + l.share().stripTrailingZeros().toPlainString() + "%")
+                .collect(java.util.stream.Collectors.joining(", "));
+    }
+
+    private static Map<Long, java.math.BigDecimal> shares(DealForm f) {
+        Map<Long, java.math.BigDecimal> result = new LinkedHashMap<>();
+        f.chosenLines().forEach(line -> result.put(line, f.shareOf(line)));
+        return result;
+    }
+
+    private void checkLines(DealForm f) {
+        var chosen = f.chosenLines();
+        if (chosen.isEmpty()) {
+            return;
+        }
+        if (deals.knownLines(chosen) != chosen.size()) {
+            throw new CrmRuleException("crm.deal.error.line");
+        }
+        java.math.BigDecimal total = java.math.BigDecimal.ZERO;
+        for (Long line : chosen) {
+            java.math.BigDecimal share = f.shareOf(line);
+            if (share.signum() <= 0 || share.compareTo(java.math.BigDecimal.valueOf(100)) > 0) {
+                throw new CrmRuleException("crm.deal.error.lineShare");
+            }
+            total = total.add(share);
+        }
+        if (total.compareTo(java.math.BigDecimal.valueOf(100)) != 0) {
+            throw new CrmRuleException("crm.deal.error.lineTotal");
+        }
+    }
+
     private void checkForm(Scope scope, DealForm f, Deal original) {
+        if (f.category() == ManagerCategory.COMMIT && (f.expectedPaymentOn() == null || f.amount() == null)) {
+            throw new CrmRuleException("crm.deal.error.commit");
+        }
+        checkLines(f);
         if (original == null || f.companyId() != original.companyId()) {
             companies.company(scope, f.companyId()).orElseThrow(DealService::notFound);
             if (companies.projectsForbidden(f.companyId())) {

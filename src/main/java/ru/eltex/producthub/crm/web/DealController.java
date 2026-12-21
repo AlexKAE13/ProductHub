@@ -29,7 +29,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import ru.eltex.producthub.crm.domain.DealData.Deal;
+import ru.eltex.producthub.crm.domain.DealData.DealType;
 import ru.eltex.producthub.crm.domain.DealData.EventKind;
+import ru.eltex.producthub.crm.domain.DealData.LineShare;
+import ru.eltex.producthub.crm.domain.DealData.ManagerCategory;
 import ru.eltex.producthub.crm.domain.DealData.Option;
 import ru.eltex.producthub.crm.domain.DealData.Outcome;
 import ru.eltex.producthub.crm.domain.DealData.PartyKind;
@@ -199,7 +202,7 @@ public class DealController {
         var available = service.pipelines(user);
         Long chosen = pipeline == null && !available.isEmpty() ? Long.valueOf(available.getFirst().id()) : pipeline;
         model.addAttribute("form", new DealForm(null, company, null, chosen, scope.leading() ? null : user.getId(),
-                null, null, null, null, null, null, null, null, null, null, null));
+                null, null, null, null, null, null, null, null, null, null, null, DealType.PROJECT, ManagerCategory.PIPELINE, null, List.of(), Map.of()));
         return editPage(user, null, model);
     }
 
@@ -222,7 +225,9 @@ public class DealController {
         Deal d = service.deal(user, id);
         model.addAttribute("form", new DealForm(d.name(), d.companyId(), d.siteId(), d.pipelineId(), d.ownerId(),
                 d.direction(), d.description(), d.productClass(), d.specificationUrl(), d.expectedDateSource(),
-                d.registrationRef(), d.registrationStatus(), d.registrationUntil(), d.amount(), d.currency(), d.version()));
+                d.registrationRef(), d.registrationStatus(), d.registrationUntil(), d.amount(), d.currency(), d.version(),
+                d.dealType(), d.managerCategory(), d.expectedPaymentOn(), service.lineShares(user, id).stream().map(LineShare::lineId).toList(),
+                service.lineShares(user, id).stream().collect(java.util.stream.Collectors.toMap(LineShare::lineId, LineShare::share))));
         return editPage(user, d, model);
     }
 
@@ -251,7 +256,7 @@ public class DealController {
             return;
         }
         DealForm blank = form != null ? form
-                : new DealForm(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+                : new DealForm(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, DealType.PROJECT, ManagerCategory.PIPELINE, null, List.of(), Map.of());
         org.springframework.validation.BeanPropertyBindingResult fresh =
                 new org.springframework.validation.BeanPropertyBindingResult(blank, "form");
         for (org.springframework.validation.FieldError e : validation.getFieldErrors()) {
@@ -281,6 +286,9 @@ public class DealController {
             }
         }
         model.addAttribute("quarters", quarters);
+        model.addAttribute("dealTypes", DealType.values());
+        model.addAttribute("categories", ManagerCategory.values());
+        model.addAttribute("lineOptions", service.lineOptions(user));
         model.addAttribute("existing", deal);
         model.addAttribute("sites", sites);
         model.addAttribute("companies", companies);

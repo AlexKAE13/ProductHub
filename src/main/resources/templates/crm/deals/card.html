@@ -42,6 +42,12 @@
             <div th:if="${!d.outcome.isEmpty()}"><dt th:text="#{crm.deal.outcome}"></dt><dd th:text="#{${'crm.deal.outcome.' + d.outcome}}"></dd></div>
             <div th:if="${!d.reason.isEmpty()}"><dt th:text="#{crm.deal.reason}"></dt><dd th:text="${d.reason}"></dd></div>
             <div th:if="${d.resumeOn != null}"><dt th:text="#{crm.deal.resumeOn}"></dt><dd th:text="${#temporals.format(d.resumeOn, 'dd.MM.yyyy')}"></dd></div>
+            <div><dt th:text="#{crm.deal.type}"></dt><dd th:text="#{${'crm.deal.type.' + d.dealType.name()}}"></dd></div>
+            <div><dt th:text="#{crm.deal.category}"></dt><dd th:text="#{${'crm.deal.category.' + d.managerCategory.name()}}"></dd></div>
+            <div th:if="${d.expectedPaymentOn != null}"><dt th:text="#{crm.deal.expectedPayment}"></dt><dd th:text="${#temporals.format(d.expectedPaymentOn, 'dd.MM.yyyy')}"></dd></div>
+            <div th:if="${!card.lines.isEmpty()}"><dt th:text="#{crm.deal.lines}"></dt><dd>
+                <span th:each="l, st : ${card.lines}"><a th:href="@{/crm/lines/{id}(id=${l.lineId})}" th:text="${l.name}"></a>
+                    <span class="muted" th:text="${#numbers.formatDecimal(l.share, 1, 'WHITESPACE', 0, 'COMMA')} + '%'"></span><span th:if="${!st.last}">, </span></span></dd></div>
             <div th:if="${d.amount != null}"><dt th:text="#{crm.deal.amount}"></dt><dd><span th:replace="~{crm/deals/presentation :: amount(${d.amount}, ${d.currency})}"></span></dd></div>
             <div th:if="${!d.productClass.isEmpty()}"><dt th:text="#{crm.deal.productClass}"></dt><dd th:text="${d.productClass}"></dd></div>
             <div th:if="${!d.specificationUrl.isEmpty()}"><dt th:text="#{crm.deal.specification}"></dt>

@@ -2,6 +2,8 @@ package ru.eltex.producthub.crm.domain;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
@@ -13,7 +15,9 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
+import ru.eltex.producthub.crm.domain.DealData.DealType;
 import ru.eltex.producthub.crm.domain.DealData.EventKind;
+import ru.eltex.producthub.crm.domain.DealData.ManagerCategory;
 import ru.eltex.producthub.crm.domain.DealData.PartyKind;
 import ru.eltex.producthub.crm.domain.DealData.RequiredField;
 import ru.eltex.producthub.crm.domain.DealData.RuleAssignee;
@@ -33,7 +37,26 @@ public final class DealForms {
             @Size(max = 200) String expectedDateSource, @Size(max = 200) String registrationRef,
             @Size(max = 120) String registrationStatus, LocalDate registrationUntil,
             @DecimalMin("0") @Digits(integer = 15, fraction = 2) BigDecimal amount,
-            @Pattern(regexp = "[A-Za-z]{3}|") String currency, @PositiveOrZero Long version) {
+            @Pattern(regexp = "[A-Za-z]{3}|") String currency, @PositiveOrZero Long version,
+            DealType dealType, ManagerCategory managerCategory, LocalDate expectedPaymentOn,
+            List<Long> lineIds, Map<Long, BigDecimal> lineShares) {
+        public DealType type() {
+            return dealType == null ? DealType.PROJECT : dealType;
+        }
+
+        public ManagerCategory category() {
+            return managerCategory == null ? ManagerCategory.PIPELINE : managerCategory;
+        }
+
+        public List<Long> chosenLines() {
+            return lineIds == null ? List.of() : lineIds.stream().filter(java.util.Objects::nonNull).distinct().toList();
+        }
+
+        public BigDecimal shareOf(long line) {
+            BigDecimal share = lineShares == null ? null : lineShares.get(line);
+            return share == null ? BigDecimal.ZERO : share;
+        }
+
     }
 
     public record Filter(@Size(max = 200) String q, @Positive Long pipeline, @Positive Long stage,
