@@ -7,7 +7,7 @@
     --line: #e4e7ea;
     --line-strong: #cfd4d9;
     --text: #1c242b;
-    --muted: #68737d;
+    --muted: #5c6670;
     --accent: #2b5c8a;
     --accent-hover: #234c73;
     --accent-soft: #e8eff6;
@@ -18,7 +18,7 @@
     --st-orange: #a35400; --st-orange-bg: #fbefe0;
     --st-red: #b3261e; --st-red-bg: #fbeae8;
     --st-blue: #2b5c8a; --st-blue-bg: #e8eff6;
-    --st-gray: #68737d; --st-gray-bg: #eef0f2;
+    --st-gray: #5c6670; --st-gray-bg: #eef0f2;
 }
 
 * { box-sizing: border-box; }
@@ -44,7 +44,7 @@ p { margin: 0 0 8px; }
 code { font: 12px ui-monospace, Menlo, monospace; background: var(--bg-soft); padding: 1px 4px; border-radius: 3px; }
 
 .muted { color: var(--muted); }
-.small { font-size: 12px; }
+.small { font-size: 13px; }
 .right { text-align: right; }
 .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .nowrap { white-space: nowrap; }
@@ -279,7 +279,7 @@ details.more-filters-box[open] > summary { margin-bottom: 8px; }
 .table { width: 100%; border-collapse: collapse; }
 .table th {
     text-align: left;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     color: var(--muted);
     text-transform: uppercase;
@@ -293,7 +293,7 @@ details.more-filters-box[open] > summary { margin-bottom: 8px; }
 .table td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .table.dense td { padding: 6px 10px; }
 .table tbody tr:hover { background: var(--bg-hover); }
-.table td .sub { display: block; color: var(--muted); font-size: 12px; }
+.table td .sub { display: block; color: var(--muted); font-size: 13px; }
 .table.specs th { width: 260px; background: none; font-weight: 400; text-transform: none; letter-spacing: 0; font-size: 14px; }
 .table caption { text-align: left; font-weight: 600; padding: 14px 0 6px; }
 .pager { display: flex; gap: 12px; align-items: center; padding: 14px 0; }
@@ -334,7 +334,7 @@ details.more-filters-box[open] > summary { margin-bottom: 8px; }
 
 dl.props { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px 28px; margin: 8px 0 0; }
 dl.props > div { display: flex; flex-direction: column; }
-dl.props dt, dl.kv dt, .facts dt { font-size: 12px; color: var(--muted); }
+dl.props dt, dl.kv dt, .facts dt { font-size: 13px; color: var(--muted); }
 dl.props dd, dl.kv dd, .facts dd { margin: 0; }
 
 /* Ключ - значение в узкой колонке */
@@ -371,14 +371,19 @@ dl.kv dd { word-break: break-word; }
 
 /* ---------- Формы ---------- */
 .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; flex: 1; min-width: 180px; }
-.field label { font-size: 12px; color: var(--muted); }
+.field label { font-size: 13px; color: var(--muted); }
 .field select { width: 100%; }
 .field-row { display: flex; flex-wrap: wrap; gap: 0 14px; }
 .form-actions { display: flex; gap: var(--sp-2); margin-top: var(--sp-2); }
 .settings-page .form-actions { margin: var(--sp-4) 0 var(--sp-5); }
 .spec-field { max-width: 520px; }
 .tag-picker { display: flex; flex-wrap: wrap; gap: 6px 16px; }
-.tag-picker label.check { display: flex; flex-direction: row; gap: 6px; font-size: 13px; color: var(--text); }
+.tag-picker { gap: 2px 8px; }
+.tag-picker label.check { display: flex; flex-direction: row; align-items: center; gap: 8px; font-size: 14px; color: var(--text);
+    min-height: 32px; padding: 4px 8px; border-radius: var(--radius); cursor: pointer; }
+.tag-picker label.check:hover { background: var(--bg-hover); }
+.tag-picker label.check input { width: 16px; height: 16px; margin: 0; flex: none; }
+.density-compact .tag-picker label.check { min-height: 28px; padding-top: 2px; padding-bottom: 2px; }
 
 /* ---------- Материалы ---------- */
 .outdated { margin: 6px 0; color: var(--muted); }
@@ -1531,7 +1536,7 @@ a.dw-sub { color: var(--text); }
 .dash-row:first-child { border-top: 0; }
 .dash-row-t { min-width: 0; display: flex; flex-direction: column; }
 .dash-row-t > *, .dash-row-t .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dash-row-t .small { font-size: 12px; }
+.dash-row-t .small { font-size: 13px; }
 .dash-row-r { flex: none; font-size: 12px; color: var(--muted); white-space: nowrap; }
 .dash-row.lvl-bad .dash-row-r { color: var(--st-red); font-weight: 600; }
 .dash-row.lvl-warn .dash-row-r { color: var(--st-orange); font-weight: 600; }
@@ -1610,3 +1615,25 @@ a.dw-sub { color: var(--text); }
 .dash-add span[aria-hidden] { display: inline-block; width: 1em; }
 
 @media (max-width: 560px) { .setting { flex-wrap: wrap; gap: var(--sp-2); } .setting > :last-child:not(:only-child) { margin-left: 0; } }
+
+/* ---------- Читаемость: плейсхолдеры, справочники (U-12, U-13) ---------- */
+::placeholder { color: var(--muted); opacity: 1; }
+
+.dir-nav { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 16px; padding: 0 0 8px; border-bottom: 1px solid var(--line); }
+.dir-nav a { padding: 4px 0; }
+.dir-section { scroll-margin-top: 68px; }
+
+/* Таблица справочника: горизонтальная прокрутка, закрепленный заголовок, перенос длинного */
+.table-scroll { overflow: auto; max-height: 70vh; max-width: 100%; }
+.table-scroll .table { min-width: 100%; width: max-content; max-width: none; }
+.table-scroll .table thead th { position: sticky; top: 0; z-index: 2; background: var(--bg); }
+.table.dir-table th, .table.dir-table td { padding-inline: 14px; min-width: 96px; overflow-wrap: anywhere; }
+.table.dir-table th { white-space: normal; vertical-align: bottom; }
+.table.dir-table th.num, .table.dir-table td.num { text-align: right; min-width: 88px; padding-right: 22px; }
+.table.dir-table th.num + th, .table.dir-table td.num + td { padding-left: 22px; }
+.table.dir-table code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.table.dir-table .col-wide { min-width: 220px; }
+.table.dir-table .col-actions { min-width: 0; white-space: nowrap; }
+.density-compact .table.dir-table th, .density-compact .table.dir-table td { padding-inline: 14px; }
+.density-compact .table.dir-table th.num, .density-compact .table.dir-table td.num { padding-right: 22px; }
+.density-compact .table.dir-table th.num + th, .density-compact .table.dir-table td.num + td { padding-left: 22px; }
