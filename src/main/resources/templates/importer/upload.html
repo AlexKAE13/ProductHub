@@ -10,7 +10,7 @@
     <p class="warn" th:if="${planExpired != null}" th:text="#{validation.plan.expired}">План устарел</p>
     <p class="muted" th:text="#{upload.hint}"></p>
     <p class="notice" th:if="${hintSku != null}"><span th:text="#{upload.forSku(${hintSku})}">Файлы будут привязаны к SKU</span></p>
-    <form th:action="@{/artifacts/upload}" method="post" enctype="multipart/form-data" id="upload-form">
+    <form th:action="@{/artifacts/upload}" method="post" enctype="multipart/form-data" id="upload-form" data-gate>
         <input type="hidden" name="sku" th:if="${hintSku != null}" th:value="${hintSku}">
         <input type="hidden" name="type" th:if="${hintType != null}" th:value="${hintType}">
         <div id="dropzone" class="dropzone">

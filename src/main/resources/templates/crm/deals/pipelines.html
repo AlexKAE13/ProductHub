@@ -13,7 +13,7 @@
             <td th:text="${p.published} ? #{crm.pipeline.published} : #{crm.pipeline.unpublished}"></td>
         </tr></tbody>
     </table>
-    <form class="filters" method="post" th:action="@{/crm/pipelines}">
+    <form class="filters" method="post" th:action="@{/crm/pipelines}" data-gate>
         <label><span th:text="#{crm.name}"></span><input name="name" maxlength="120" required></label>
         <button class="btn primary" th:text="#{crm.pipeline.create}"></button>
     </form>

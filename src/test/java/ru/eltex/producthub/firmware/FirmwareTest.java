@@ -321,6 +321,31 @@ class FirmwareTest {
     }
 
     @Test
+    @WithUserDetails("product")
+    void publishAcceptsRussianDateAndRejectsGarbage() throws Exception {
+        String v = version();
+        var file = new MockMultipartFile("file", "wep.bin", "application/octet-stream", "data".getBytes(StandardCharsets.UTF_8));
+        mvc.perform(multipart("/firmware").file(file).with(csrf()).param("version", v).param("releaseDate", "21.12.2026")
+                        .param("status", "RELEASE").param("skus", "WEP-30L"))
+                .andExpect(status().is3xxRedirection());
+        var bad = new MockMultipartFile("file", "wep.bin", "application/octet-stream", "data".getBytes(StandardCharsets.UTF_8));
+        mvc.perform(multipart("/firmware").file(bad).with(csrf()).param("version", version()).param("releaseDate", "31.02.2026")
+                        .param("status", "RELEASE").param("skus", "WEP-30L"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("ДД.ММ.ГГГГ")));
+    }
+
+    @Test
+    @WithUserDetails("product")
+    void publishFormIsRussianAndMarksRequired() throws Exception {
+        mvc.perform(get("/firmware/new")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("placeholder=\"ДД.ММ.ГГГГ\"")))
+                .andExpect(content().string(not(containsString("type=\"date\" id=\"releaseDate\""))))
+                .andExpect(content().string(containsString("Примечания к выпуску")))
+                .andExpect(content().string(containsString("/js/forms-")));
+    }
+
+    @Test
     @WithUserDetails("sales")
     void skuCardShowsCurrentFirmwareBlockAndCatalogColumn() throws Exception {
         String v = version();
@@ -328,7 +353,7 @@ class FirmwareTest {
         mvc.perform(get("/sku/WEP-30L")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Прошивки")))
                 .andExpect(content().string(containsString(v)))
-                .andExpect(content().string(containsString("Release notes")));
+                .andExpect(content().string(containsString("Примечания к выпуску")));
         mvc.perform(get("/catalog?q=WEP-30L&includeEol=true")).andExpect(content().string(containsString(v)));
     }
 

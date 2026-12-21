@@ -5,8 +5,8 @@
     <title th:text="#{settings.title}">Настройки</title>
 </head>
 <body>
-<main class="content narrow">
-    <h1 th:text="#{settings.title}">Настройки</h1>
+<main class="content narrow settings-page">
+    <h1 id="hiddenFeatures" th:text="#{settings.title}">Настройки</h1>
     <p class="muted" th:text="#{settings.hint}">Личные настройки интерфейса.</p>
     <p class="notice" th:if="${saved != null}" th:text="#{settings.saved}">Сохранено.</p>
 
@@ -146,7 +146,10 @@
         </form>
         <p class="muted small" th:text="#{settings.wall.limits}"></p>
     </section>
-    <section class="block" id="hiddenFeatures"><h2 th:text="#{settings.hiddenFeatures}">Скрытые функции</h2></section>
+    <section class="block" id="hiddenFeaturesInfo" th:if="${#authentication.principal.id == session.gamesUnlockedUser}">
+        <h2 th:text="#{settings.hiddenFeatures}">Скрытые функции</h2>
+        <p class="muted" th:text="#{settings.hiddenFeatures.opened}">Раздел «Игры» открыт и доступен в меню.</p>
+    </section>
     <script th:src="@{/js/games-unlock.js}" defer></script>
     <script th:src="@{/js/settings.js}" defer></script>
 </main>

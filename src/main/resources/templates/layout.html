@@ -23,6 +23,7 @@
     <script th:src="@{/js/feedback.js}" defer></script>
     <script th:src="@{/js/skeleton.js}" defer></script>
     <script th:src="@{/js/nav.js}" defer></script>
+    <script th:src="@{/js/forms.js}" defer></script>
     <script th:src="@{/js/suggest.js}" defer></script>
     <script th:src="@{/js/sku-edit.js}" defer></script>
     <script th:src="@{/js/chips.js}" defer></script>
@@ -159,12 +160,15 @@
 
         <footer class="footer">
             <span class="app-version" th:text="#{footer.version(${@environment.getProperty('producthub.version', '')})}">Версия Beta 0.1.2</span>
-            <span th:text="#{footer.responseTime(${@requestTiming.elapsedMs()})}">Время ответа: 0 мс</span>
-            <span th:if="${@environment.matchesProfiles('dev')}" th:text="#{footer.devProfile}">профиль dev</span>
+            <span sec:authorize="hasRole('ADMIN')" th:text="#{footer.responseTime(${@requestTiming.elapsedMs()})}">Время ответа: 0 мс</span>
+            <span sec:authorize="hasRole('ADMIN')" th:if="${@environment.matchesProfiles('dev')}" th:text="#{footer.devProfile}">профиль dev</span>
             <div th:if="${activeMenu == 'crm'}" class="crm-feedback-slot" id="crm-feedback-slot"></div>
         </footer>
     </div>
 </div>
+<!-- Подписи для forms.js: обязательные поля, выбор файла, фильтр совладельцев -->
+<div id="hub-forms" hidden
+     th:attr="data-l-legend=#{form.legend},data-l-required=#{form.required},data-l-summary=#{form.summary},data-l-choose=#{form.file.choose},data-l-choose-many=#{form.file.chooseMany},data-l-none=#{form.file.none},data-l-none-many=#{form.file.noneMany},data-l-count=#{form.file.count},data-l-file-required=#{form.file.required},data-l-gate=#{form.gate.hint},data-l-gate-file=#{form.gate.hintFile},data-l-empty=#{form.owners.empty}"></div>
 <!-- Тосты об успешных действиях (toast.js): текст после переадресации приходит флеш-атрибутом toast -->
 <div id="hub-toasts" class="hub-toasts" role="status" aria-live="polite" aria-atomic="false"
      th:attr="data-l-close=#{toast.close},data-initial=${toast != null} ? ${#messages.msg(toast)} : null"></div>

@@ -78,7 +78,7 @@ class FrameworkTest {
         mvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Каталог")))
-                .andExpect(content().string(containsString("Задачи")))
+                .andExpect(content().string(containsString("Рабочие задачи")))
                 .andExpect(content().string(containsString("Дашборд")))
                 .andExpect(content().string(not(containsString("Справочники"))));
     }
@@ -126,12 +126,61 @@ class FrameworkTest {
     }
 
     @Test
-    @WithUserDetails("product")
+    @WithUserDetails("admin")
     void responseHasServerTimingHeaderAndFooterTime() throws Exception {
         mvc.perform(get("/catalog"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Server-Timing", containsString("app;dur=")))
                 .andExpect(content().string(containsString("Время ответа:")));
+    }
+
+    @Test
+    @WithUserDetails("sales")
+    void footerTimeHiddenForOrdinaryRoleButServerTimingKept() throws Exception {
+        mvc.perform(get("/catalog"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Server-Timing", containsString("app;dur=")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Время ответа:"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("профиль dev"))));
+    }
+
+    @Test
+    @WithUserDetails("head")
+    void footerTimeHiddenForHead() throws Exception {
+        mvc.perform(get("/catalog")).andExpect(content().string(org.hamcrest.Matchers.not(containsString("Время ответа:"))));
+    }
+
+    @Test
+    @WithUserDetails("sales")
+    void homeShowsHumanRoleNames() throws Exception {
+        mvc.perform(get("/"))
+                .andExpect(content().string(containsString("Менеджер по продажам")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Ваши роли: SALES"))));
+    }
+
+    @Test
+    @WithUserDetails("product")
+    void directoriesTechnicalHintsHiddenForProduct() throws Exception {
+        mvc.perform(get("/directories"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("application.yml"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Regexp"))));
+    }
+
+    @Test
+    @WithUserDetails("admin")
+    void directoriesTechnicalHintsVisibleForAdmin() throws Exception {
+        mvc.perform(get("/directories"))
+                .andExpect(content().string(containsString("application.yml")))
+                .andExpect(content().string(containsString("Regexp")));
+    }
+
+    @Test
+    @WithUserDetails("sales")
+    void settingsHasNoEmptyHiddenFeaturesCard() throws Exception {
+        mvc.perform(get("/settings"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("hiddenFeaturesInfo"))));
     }
 
     @Test

@@ -30,8 +30,8 @@
         </div>
         <div class="field">
             <label for="lineId" th:text="#{field.lineId}">Линейка</label>
-            <select id="lineId" name="lineId" required>
-                <option th:each="l : ${lines}" th:value="${l.id}" th:text="${l.code} + ' - ' + ${l.name}"
+            <select id="lineId" name="lineId" required data-show-full>
+                <option th:each="l : ${lines}" th:value="${l.id}" th:text="${l.code} + ' - ' + ${l.name}" th:title="${l.code} + ' - ' + ${l.name}"
                         th:selected="${l.id == form.lineId}"></option>
             </select>
             <span class="error" th:if="${errors != null and errors.containsKey('lineId')}" th:text="#{${errors['lineId']}}"></span>
@@ -56,8 +56,9 @@
             <span class="error" th:if="${errors != null and errors.containsKey('ownerId')}" th:text="#{${errors['ownerId']}}"></span>
         </div>
         <div class="field">
-            <label th:text="#{field.ownerIds}">Совладельцы</label>
-            <div class="tag-picker">
+            <label for="ownerIds-search" th:text="#{field.ownerIds}">Совладельцы</label>
+            <input type="search" id="ownerIds-search" class="picker-search" th:placeholder="#{form.owners.search}" data-filter-list="#ownerIds-list" autocomplete="off">
+            <div class="tag-picker owner-picker" id="ownerIds-list">
                 <label class="check" th:each="o : ${owners}">
                     <input type="checkbox" name="ownerIds" th:value="${o.id}" th:checked="${form.ownerIds.contains(o.id)}"> <span th:text="${o.fullName}">Имя</span>
                 </label>

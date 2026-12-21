@@ -14,7 +14,8 @@
                 <input type="text" id="version" name="version" th:value="${form.version}" required placeholder="1.2.0">
                 <span class="error" th:if="${errors != null and errors.containsKey('version')}" th:text="#{${errors['version']}}"></span></div>
             <div class="field"><label for="releaseDate" th:text="#{firmware.col.date}">Дата выпуска</label>
-                <input type="date" id="releaseDate" name="releaseDate" th:value="${form.releaseDate}">
+                <input type="text" id="releaseDate" name="releaseDate" th:value="${form.releaseDate}" inputmode="numeric" placeholder="ДД.ММ.ГГГГ" maxlength="10" autocomplete="off" aria-describedby="releaseDate-hint">
+                <span class="muted small" id="releaseDate-hint" th:text="#{firmware.date.hint}">Формат: ДД.ММ.ГГГГ</span>
                 <span class="error" th:if="${errors != null and errors.containsKey('releaseDate')}" th:text="#{${errors['releaseDate']}}"></span></div>
             <div class="field"><label for="status" th:text="#{artifacts.col.status}">Статус</label>
                 <select id="status" name="status">
@@ -33,7 +34,8 @@
                 <span class="error" th:if="${errors != null and errors.containsKey('externalUrl')}" th:text="#{${errors['externalUrl']}}"></span></div>
         </div>
         <div class="field"><label for="releaseNotes" th:text="#{firmware.notes}">Release notes</label>
-            <textarea id="releaseNotes" name="releaseNotes" rows="10" th:text="${form.releaseNotes}"></textarea></div>
+            <textarea id="releaseNotes" name="releaseNotes" rows="10" th:text="${form.releaseNotes}" aria-describedby="releaseNotes-hint"></textarea>
+            <span class="muted small" id="releaseNotes-hint" th:text="#{firmware.notes.hint}"></span></div>
         <label class="check-line">
             <input type="checkbox" name="publicRelease" value="true" th:checked="${form.publicRelease}">
             <span th:text="#{firmware.public.label}">Показывать во внешнем контуре</span>
