@@ -1104,7 +1104,18 @@ td .inline .link-btn.danger { margin-left: 12px; }
 @media (max-width: 800px) { .games-layout { grid-template-columns: 1fr; } }
 
 .crm-company-tabs { flex-wrap: wrap; }
-.crm-company-tabs > [aria-current="page"] { color: var(--text); background: var(--accent-soft); }
+/* Активные вкладки: цвет акцента + подчеркивание + фон, текст остается --text (контраст) */
+.crm-company-tabs { gap: 2px; padding: 0; border-bottom: 1px solid var(--line); width: auto; }
+.crm-company-tabs > a, .scheme-modes.scheme-tabs > button {
+    border: 0; border-bottom: 3px solid transparent; border-radius: 6px 6px 0 0; margin-bottom: -1px;
+    background: transparent; color: color-mix(in srgb, var(--text) 80%, transparent); text-decoration: none; padding: 6px 12px;
+}
+.crm-company-tabs > a:hover, .scheme-modes.scheme-tabs > button:hover { background: var(--bg-hover); color: var(--text); }
+.crm-company-tabs > a[aria-current="page"], .scheme-modes.scheme-tabs > button[aria-pressed="true"] {
+    color: var(--text); font-weight: 700; border-bottom-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.scheme-modes.scheme-tabs { padding: 0; gap: 2px; border-bottom: 1px solid var(--line); width: auto; }
 .crm-company-summary .specs-grid { margin: 0; }
 .crm-map-context { margin-bottom: 10px; }
 .crm-map-context label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -1122,12 +1133,20 @@ td .inline .link-btn.danger { margin-left: 12px; }
     display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px;
 }
 .crm-shell-nav { border-bottom: 1px solid var(--line); margin-bottom: 10px; }
-.crm-section-nav { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.crm-section-nav { display: flex; flex-wrap: wrap; gap: 2px; }
 .crm-section-nav a {
-    padding: 5px 4px; border-bottom: 2px solid transparent; color: var(--muted); text-decoration: none;
+    padding: 6px 12px; margin-bottom: -1px; border-bottom: 3px solid transparent; border-radius: 6px 6px 0 0;
+    color: color-mix(in srgb, var(--text) 80%, transparent); text-decoration: none;
 }
-.crm-section-nav a[aria-current="page"] { border-color: var(--accent); color: var(--text); font-weight: 650; }
-.crm-section-nav a:hover { color: var(--text); }
+.crm-section-nav a[aria-current="page"] {
+    border-bottom-color: var(--accent); color: var(--text); font-weight: 700;
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.crm-section-nav a:hover { color: var(--text); background: var(--bg-hover); }
+.crm-section-nav a[aria-current="page"]:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.crm-section-nav a:focus-visible, .crm-company-tabs > a:focus-visible, .scheme-modes.scheme-tabs > button:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 1px;
+}
 .crm-shell-nav > .crm-secondary-link { margin-left: auto; }
 .crm-secondary-link { text-decoration: underline; text-underline-offset: 3px; }
 .crm-deal-query { position: relative; }

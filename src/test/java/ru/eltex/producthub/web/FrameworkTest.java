@@ -78,7 +78,7 @@ class FrameworkTest {
         mvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Каталог")))
-                .andExpect(content().string(containsString("Задачи")))
+                .andExpect(content().string(containsString("Рабочие задачи")))
                 .andExpect(content().string(containsString("Дашборд")))
                 .andExpect(content().string(not(containsString("Справочники"))));
     }
