@@ -1099,15 +1099,13 @@ td .inline .link-btn.danger { margin-left: 12px; }
 .games-frame iframe { width: 100%; height: 760px; border: 0; }
 @media (max-width: 800px) { .games-layout { grid-template-columns: 1fr; } }
 
-.crm-company-tabs { flex-wrap: wrap; }
 /* Активные вкладки: цвет акцента + подчеркивание + фон, текст остается --text (контраст) */
-.crm-company-tabs { gap: 2px; padding: 0; border-bottom: 1px solid var(--line); width: auto; }
-.crm-company-tabs > a, .scheme-modes.scheme-tabs > button {
+.scheme-modes.scheme-tabs > button {
     border: 0; border-bottom: 3px solid transparent; border-radius: 6px 6px 0 0; margin-bottom: -1px;
     background: transparent; color: color-mix(in srgb, var(--text) 80%, transparent); text-decoration: none; padding: 6px 12px;
 }
-.crm-company-tabs > a:hover, .scheme-modes.scheme-tabs > button:hover { background: var(--bg-hover); color: var(--text); }
-.crm-company-tabs > a[aria-current="page"], .scheme-modes.scheme-tabs > button[aria-pressed="true"] {
+.scheme-modes.scheme-tabs > button:hover { background: var(--bg-hover); color: var(--text); }
+.scheme-modes.scheme-tabs > button[aria-pressed="true"] {
     color: var(--text); font-weight: 700; border-bottom-color: var(--accent);
     background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
@@ -1150,9 +1148,15 @@ td .inline .link-btn.danger { margin-left: 12px; }
 
 /* Вкладки не входят в одну строку: активная становится отдельной карточкой, без слияния с панелью */
 @container content (max-width: 920px) {
-    .crm-section-nav { padding-bottom: 6px; }
-    .crm-section-nav a { margin-bottom: 0; border-radius: var(--crm-tab-radius); }
-    .crm-section-nav a[aria-current="page"] { border-bottom: 1px solid var(--crm-tab-line); }
+    .crm-section-nav:not(.crm-company-nav) { padding-bottom: 6px; }
+    .crm-section-nav:not(.crm-company-nav) a { margin-bottom: 0; border-radius: var(--crm-tab-radius); }
+    .crm-section-nav:not(.crm-company-nav) a[aria-current="page"] { border-bottom: 1px solid var(--crm-tab-line); }
+}
+/* В карточке компании вкладок мало, они переносятся только на очень узком экране */
+@container content (max-width: 440px) {
+    .crm-company-nav { padding-bottom: 6px; }
+    .crm-company-nav a { margin-bottom: 0; border-radius: var(--crm-tab-radius); }
+    .crm-company-nav a[aria-current="page"] { border-bottom: 1px solid var(--crm-tab-line); }
 }
 
 /* План продаж: период, плитки, предстоящие сделки */
@@ -1196,7 +1200,7 @@ td .inline .link-btn.danger { margin-left: 12px; }
 .crm-probability { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; background: var(--accent-soft); }
 @container content (max-width: 640px) { .crm-plan-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-.crm-section-nav a:focus-visible, .crm-company-tabs > a:focus-visible, .scheme-modes.scheme-tabs > button:focus-visible {
+.crm-section-nav a:focus-visible, .scheme-modes.scheme-tabs > button:focus-visible {
     outline: 2px solid var(--accent); outline-offset: 1px;
 }
 .crm-secondary-link { text-decoration: underline; text-underline-offset: 3px; }
