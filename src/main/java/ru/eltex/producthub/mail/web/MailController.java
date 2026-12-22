@@ -5,6 +5,7 @@ import java.util.List;
 import jakarta.validation.Valid;
 
 import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -16,10 +17,14 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
 
+import ru.eltex.producthub.mail.domain.MailBox.Account;
+import ru.eltex.producthub.mail.domain.MailBox.AccountForm;
 import ru.eltex.producthub.mail.domain.MailTemplate;
 import ru.eltex.producthub.mail.domain.MailTemplateForm;
 import ru.eltex.producthub.mail.domain.MailText;
+import ru.eltex.producthub.mail.service.MailBoxService;
 import ru.eltex.producthub.mail.service.MailComposeService;
 import ru.eltex.producthub.mail.service.MailComposeService.DealRef;
 import ru.eltex.producthub.mail.service.MailTemplateService;
@@ -32,8 +37,10 @@ public class MailController {
 
     private final MailComposeService compose;
     private final MailTemplateService templates;
+    private final MailBoxService box;
 
-    public MailController(MailComposeService compose, MailTemplateService templates) {
+    public MailController(MailComposeService compose, MailTemplateService templates, MailBoxService box) {
+        this.box = box;
         this.compose = compose;
         this.templates = templates;
     }
@@ -43,9 +50,10 @@ public class MailController {
         return "mail";
     }
 
-    /** Вкладка "Почта" в тестовом режиме: ящик не подключен, письма-примеры живут в браузере (mail-client.js). */
+    /** Вкладка "Почта" в тестовом режиме: почтовый сервер не подключен. Письма загружает mail-client.js. */
     @GetMapping
     public String client(@AuthenticationPrincipal HubUserDetails user, Model model) {
+        model.addAttribute("accounts", box.accounts(user));
         model.addAttribute("templates", templates.list(user));
         return "mail/client";
     }
@@ -57,7 +65,62 @@ public class MailController {
         model.addAttribute("deal", deal);
         model.addAttribute("recipients", compose.recipients(user, deal.companyId()));
         model.addAttribute("templates", templates.list(user));
+        model.addAttribute("talks", box.dealTalks(user, id));
         return "mail/compose :: deal";
+    }
+
+    /** Блок "Переписка" в карточке компании: письма из ящиков самого пользователя. */
+    @GetMapping("/companies/{id}")
+    public String company(@AuthenticationPrincipal HubUserDetails user, @PathVariable long id, Model model) {
+        model.addAttribute("talks", box.companyTalks(user, id));
+        return "mail/compose :: company";
+    }
+
+    @GetMapping("/accounts")
+    public String accounts(@AuthenticationPrincipal HubUserDetails user, @RequestParam(required = false) Long id,
+                           @RequestParam(defaultValue = "false") boolean create, Model model) {
+        List<Account> all = box.accounts(user);
+        Account selected = create || all.isEmpty() ? null : id == null ? all.getFirst() : find(all, id);
+        return accountPage(all, selected, selected == null ? new AccountForm("", "", user.getFullName())
+                : new AccountForm(selected.name(), selected.email(), selected.signature()), model);
+    }
+
+    @PostMapping("/accounts")
+    public String addAccount(@AuthenticationPrincipal HubUserDetails user, @Valid @ModelAttribute("form") AccountForm form,
+                             BindingResult errors, Model model) {
+        if (errors.hasErrors()) {
+            return accountPage(box.accounts(user), null, form, model);
+        }
+        box.saveAccount(user, null, form);
+        return "redirect:/mail/accounts";
+    }
+
+    @PostMapping("/accounts/{id}")
+    public String editAccount(@AuthenticationPrincipal HubUserDetails user, @PathVariable long id,
+                              @Valid @ModelAttribute("form") AccountForm form, BindingResult errors, Model model) {
+        if (errors.hasErrors()) {
+            List<Account> all = box.accounts(user);
+            return accountPage(all, find(all, id), form, model);
+        }
+        box.saveAccount(user, id, form);
+        return "redirect:/mail/accounts?id=" + id;
+    }
+
+    @PostMapping("/accounts/{id}/delete")
+    public String deleteAccount(@AuthenticationPrincipal HubUserDetails user, @PathVariable long id) {
+        box.deleteAccount(user, id);
+        return "redirect:/mail/accounts";
+    }
+
+    private static Account find(List<Account> all, long id) {
+        return all.stream().filter(a -> a.id() == id).findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    private static String accountPage(List<Account> all, Account selected, AccountForm form, Model model) {
+        model.addAttribute("accounts", all);
+        model.addAttribute("selected", selected);
+        model.addAttribute("form", form);
+        return "mail/accounts";
     }
 
     /** Содержимое окна "Новое письмо". */

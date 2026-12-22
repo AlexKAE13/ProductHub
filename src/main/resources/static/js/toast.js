@@ -2,7 +2,7 @@
  * Тосты об успешных действиях. Один контейнер #hub-toasts в layout.html (role=status, aria-live=polite):
  * экранный диктор зачитывает текст, ошибки форм остаются на своих местах и сюда не попадают.
  * Источники: data-initial (флеш-атрибут toast после переадресации), заголовок HX-Trigger {"hub-toast":{"text":...}}
- * и вызов window.hubToast('Текст') из других скриптов.
+ * и вызов window.hubToast('Текст') из других скриптов. Можно добавить действие: hubToast('Текст', 'Вернуть', функция).
  */
 (function () {
     'use strict';
@@ -10,7 +10,7 @@
     var box = document.getElementById('hub-toasts');
     if (!box) { return; }
 
-    function show(text) {
+    function show(text, label, run) {
         if (!text) { return; }
         var toast = document.createElement('div');
         toast.className = 'hub-toast';
@@ -23,6 +23,14 @@
         close.setAttribute('aria-label', box.dataset.lClose || 'Закрыть');
         close.textContent = '×';
         toast.appendChild(msg);
+        if (label && run) {
+            var action = document.createElement('button');
+            action.type = 'button';
+            action.className = 'hub-toast-action';
+            action.textContent = label;
+            action.addEventListener('click', function () { remove(); run(); });
+            toast.appendChild(action);
+        }
         toast.appendChild(close);
         box.appendChild(toast);
 

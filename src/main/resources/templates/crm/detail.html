@@ -64,6 +64,7 @@
             </li>
         </ul>
     </section>
+    <div th:attr="hx-get=@{/mail/companies/{id}(id=${company.id})}" hx-trigger="load" hx-swap="outerHTML"></div>
     <section class="block" id="assignments" th:classappend="${detail.assignments.isEmpty() and !canAssign} ? 'crm-empty-block'">
         <h2 th:text="#{crm.assignments}"></h2>
         <p th:if="${assignmentError != null}" class="error" role="alert" th:text="#{${assignmentError}}"></p>

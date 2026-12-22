@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title th:text="#{mail.accounts}"></title></head>
+<body>
+<main class="content wide crm-content">
+    <p class="actions"><a th:href="@{/mail}" th:text="#{mail.toMail}"></a></p>
+    <div class="page-head">
+        <h1 th:text="#{mail.accounts}"></h1>
+        <a class="btn" th:href="@{/mail/accounts(create=true)}" th:text="#{mail.accounts.new}"></a>
+    </div>
+    <p class="mail-test" role="note"><b th:text="#{mail.test.title}"></b> <span th:text="#{mail.test.accounts}"></span></p>
+    <div class="mail-templates">
+        <nav class="block" th:aria-label="#{mail.accounts}">
+            <p class="empty-note" th:if="${accounts.isEmpty()}" th:text="#{mail.accounts.empty}"></p>
+            <a th:each="a : ${accounts}" th:href="@{/mail/accounts(id=${a.id})}"
+               th:aria-current="${selected != null and selected.id == a.id} ? 'page' : null">
+                <span th:text="${a.name}"></span><small class="muted" th:text="${a.email}"></small></a>
+        </nav>
+        <form class="block" method="post" th:object="${form}"
+              th:action="${selected == null} ? @{/mail/accounts} : @{/mail/accounts/{id}(id=${selected.id})}">
+            <div class="field"><label for="name" th:text="#{mail.template.name}"></label>
+                <input type="text" th:field="*{name}" maxlength="120" required>
+                <p class="error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></p></div>
+            <div class="field"><label for="email" th:text="#{mail.address}"></label>
+                <input type="email" th:field="*{email}" maxlength="200" required>
+                <p class="error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></p></div>
+            <div class="field"><label for="signature" th:text="#{mail.signature}"></label>
+                <textarea th:field="*{signature}" rows="6" maxlength="2000"></textarea>
+                <p class="error" th:if="${#fields.hasErrors('signature')}" th:errors="*{signature}"></p></div>
+            <div class="actions">
+                <button type="submit" class="btn primary" th:text="#{common.save}"></button>
+                <button type="submit" class="btn danger" th:if="${selected != null}" formnovalidate th:attr="onclick=|return confirm('${#messages.msg('mail.accounts.deleteConfirm')}')|"
+                        th:formaction="@{/mail/accounts/{id}/delete(id=${selected.id})}" th:text="#{mail.delete}"></button>
+            </div>
+        </form>
+    </div>
+</main>
+</body>
+</html>

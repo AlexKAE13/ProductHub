@@ -33,6 +33,24 @@
             </tr></tbody>
         </table>
     </th:block>
+    <div th:replace="~{:: talks}"></div>
+</section>
+
+<!-- Последние письма цепочек с этим клиентом. Письма видит только владелец ящика -->
+<div class="mail-talks" id="mail-talks" th:fragment="talks" th:unless="${talks.isEmpty()}">
+    <h3 th:text="#{mail.talks}"></h3>
+    <ul>
+        <li th:each="t : ${talks}">
+            <time th:text="${#temporals.format(t.at, 'dd.MM.yyyy HH:mm')}"></time>
+            <span class="muted" th:text="${t.incoming} ? #{mail.talk.in(${t.name})} : #{mail.talk.out(${t.name})}"></span>
+            <a th:href="@{/mail(letter=${t.messageId})}" th:text="${#strings.isEmpty(t.subject)} ? #{mail.noSubject} : ${t.subject}"></a>
+            <span class="mail-badge" th:if="${t.incoming}" th:text="#{mail.waiting}"></span>
+            <span class="mail-badge test" th:text="#{mail.test.badge}"></span>
+        </li>
+    </ul>
+</div>
+<section class="block" id="company-mail" th:fragment="company" th:unless="${talks.isEmpty()}">
+    <div th:replace="~{:: talks}"></div>
 </section>
 
 <form class="mail-compose" th:fragment="dialog" method="dialog" th:data-company="${company}">
