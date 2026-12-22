@@ -8,13 +8,16 @@
             <h1 th:text="#{crm.deals}"></h1>
             <p class="crm-data-scope" th:text="${mine} ? #{crm.deal.scope.headingMine} : #{crm.deal.scope.headingAll}"></p>
         </div>
+        <div class="actions">
+            <a class="btn" th:if="${leading}" th:href="@{/crm/pipelines}" th:text="#{crm.pipelines}"></a>
         <a class="btn primary" th:unless="${pipelines.isEmpty()}"
            th:href="@{/crm/deals/new(company=${filter.company},pipeline=${selectedPipeline},back=${registryAddress})}" th:text="#{crm.deal.new}"></a>
+        </div>
     </div>
     <div class="crm-shell-nav">
         <nav th:replace="~{crm/navigation :: links}"></nav>
-        <a class="crm-secondary-link" th:if="${leading}" th:href="@{/crm/pipelines}" th:text="#{crm.pipelines}"></a>
     </div>
+    <div class="crm-tab-panel">
     <th:block th:if="${pipelines.isEmpty()}"><div th:replace="~{components/empty-state :: state('base', #{crm.pipeline.empty},
             ${leading} ? #{crm.pipeline.empty.lead} : #{crm.pipeline.empty.other}, ${leading} ? #{crm.pipelines} : null,
             ${leading} ? '/crm/pipelines' : null)}"></div></th:block>
@@ -176,6 +179,7 @@
         </div>
         <script th:src="@{/vendor/Sortable.min.js}" defer></script>
         <script th:src="@{/js/crm-deal-board.js}" defer></script>
+    </div>
     </div>
 </main>
 </body>
