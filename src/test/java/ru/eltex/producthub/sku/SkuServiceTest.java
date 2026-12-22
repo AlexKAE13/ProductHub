@@ -143,6 +143,19 @@ class SkuServiceTest {
     }
 
     @Test
+    void peekIsLightAndKeepsContourRules() {
+        Sku s = create(unique());
+        assertThrows(AccessDeniedException.class, () -> service.loadPeek(s.getModel(), partner),
+                "партнер не видит внутренний SKU и в быстром просмотре");
+
+        SkuCard peek = service.loadPeek(s.getModel(), product);
+        assertEquals(s.getModel(), peek.sku().getModel());
+        assertTrue(peek.specGroups().isEmpty(), "характеристики в быстрый просмотр не грузятся");
+        assertTrue(peek.history().isEmpty(), "история в быстрый просмотр не грузится");
+        assertTrue(peek.predecessors().isEmpty());
+    }
+
+    @Test
     void onlyFilledSpecsAreShownAndEmptyOnesAreCountedForEditors() {
         Sku s = create(unique());
         SkuCard forProduct = service.loadCard(s.getModel(), product);

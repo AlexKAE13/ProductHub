@@ -86,6 +86,16 @@ public class SkuController {
         return "sku/card";
     }
 
+    /** Быстрый просмотр из списка (пробел на строке каталога): тот же доступ, что у карточки, но без тяжелых блоков. */
+    @GetMapping("/peek/sku/{*model}")
+    public String peek(@PathVariable String model, @AuthenticationPrincipal HubUserDetails user, Model ui) {
+        String artikul = model.startsWith("/") ? model.substring(1) : model;
+        SkuCard card = service.loadPeek(artikul, user);
+        fillCard(ui, card);
+        ui.addAttribute("today", java.time.LocalDate.now());
+        return "sku/peek :: peek";
+    }
+
     private void fillCard(Model ui, SkuCard card) {
         ui.addAttribute("card", card);
         ui.addAttribute("s", card.sku());

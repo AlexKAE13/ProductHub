@@ -35,10 +35,11 @@
     <script th:src="@{/js/modern.js}" th:if="${look.modern}" defer></script>
     <script th:src="@{/js/controls.js}" th:if="${look.modern}" defer></script>
     <script th:src="@{/js/list-toolbar.js}" defer></script>
+    <script th:src="@{/js/peek.js}" defer></script>
     <script th:src="@{/js/toast.js}" defer></script>
     <script th:src="@{/js/notifications.js}" defer></script>
 </head>
-<body th:class="${@currentSettings.get().bodyClasses()}" th:attr="data-view=${pageView},data-route=${pageRoute}">
+<body th:class="${@currentSettings.get().bodyClasses()}" th:attr="data-view=${pageView},data-route=${pageRoute},data-peek-label=#{peek.panel},data-peek-error=#{peek.error}">
 <script>(function () { var b = document.body; if (b.classList.contains('layout-side') && window.innerWidth < 1100 && !b.classList.contains('sidebar-collapsed')) { b.classList.add('sidebar-collapsed'); b.dataset.autoCollapsed = '1'; } })();</script>
 <script>(function () { /* активный сайдбар: если переход сделан из раскрытого меню, сразу показать его раскрытым, без мигания */
     var b = document.body, t = 0;
