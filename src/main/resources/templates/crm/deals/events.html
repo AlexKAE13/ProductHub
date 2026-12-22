@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title th:text="#{crm.marketing}"></title></head>
+<body>
+<main class="content wide crm-content" th:with="crmSection='events'">
+    <h1 th:text="#{crm.marketing}"></h1>
+    <div class="crm-shell-nav"><nav th:replace="~{crm/navigation :: links}"></nav></div>
+    <p class="error" role="alert" th:if="${error != null}" th:text="#{${error}}"></p>
+    <p class="empty-note" th:if="${events.isEmpty()}" th:text="${leading} ? #{crm.marketing.empty.lead} : #{crm.marketing.empty}"></p>
+    <table class="table" th:unless="${events.isEmpty()}">
+        <thead><tr><th th:text="#{crm.name}"></th><th th:text="#{crm.marketing.heldOn}"></th><th th:text="#{crm.marketing.place}"></th>
+            <th class="right" th:text="#{crm.deals}"></th><th class="right" th:text="#{crm.companies}"></th><th th:if="${leading}"></th></tr></thead>
+        <tbody><tr th:each="e : ${events}">
+            <td><span th:text="${e.name}"></span> <small class="muted" th:unless="${e.active}" th:text="#{crm.loss.hidden}"></small></td>
+            <td th:text="${e.heldOn == null ? '' : #temporals.format(e.heldOn, 'dd.MM.yyyy')}"></td>
+            <td th:text="${e.place}"></td>
+            <td class="right"><a th:href="@{/crm/deals(marketing=${e.id})}" th:text="${e.deals}"></a></td>
+            <td class="right" th:text="${e.companies}"></td>
+            <td th:if="${leading}"><form method="post" th:action="@{/crm/events/{id}/active(id=${e.id})}">
+                <input type="hidden" name="active" th:value="${!e.active}">
+                <button class="btn" type="submit" th:text="${e.active} ? #{crm.loss.hide} : #{crm.loss.show}"></button>
+            </form></td>
+        </tr></tbody>
+    </table>
+    <form class="filters" method="post" th:if="${leading}" th:action="@{/crm/events}">
+        <label class="grow"><span th:text="#{crm.name}"></span><input name="name" maxlength="200" required></label>
+        <label><span th:text="#{crm.marketing.heldOn}"></span><input type="date" name="heldOn"></label>
+        <label><span th:text="#{crm.marketing.place}"></span><input name="place" maxlength="200"></label>
+        <button class="btn primary" type="submit" th:text="#{crm.marketing.add}"></button>
+    </form>
+</main>
+<!-- Мероприятия сделки или компании: список с отвязкой и выбор нового -->
+<div th:fragment="links(address, links)">
+    <ul class="crm-linked-events" th:unless="${links.linked.isEmpty()}"><li th:each="e : ${links.linked}">
+        <span th:text="${e.name}"></span>
+        <form method="post" th:action="@{${address} + '/' + ${e.id} + '/remove'}">
+            <input type="hidden" name="back" th:if="${dealBack != null}" th:value="${dealBack}">
+            <button class="link-btn" type="submit" th:aria-label="#{crm.marketing.unlink(${e.name})}" th:text="#{crm.deal.removeMember}"></button>
+        </form>
+    </li></ul>
+    <form class="filters" method="post" th:unless="${links.available.isEmpty()}" th:action="@{${address}}">
+        <input type="hidden" name="back" th:if="${dealBack != null}" th:value="${dealBack}">
+        <label><span th:text="#{crm.marketing.one}"></span><select name="event" required>
+            <option value=""></option>
+            <option th:each="e : ${links.available}" th:value="${e.id}" th:text="${e.name}"></option>
+        </select></label>
+        <button class="btn" type="submit" th:text="#{crm.marketing.link}"></button>
+    </form>
+    <a class="small" th:href="@{/crm/events}" th:text="#{crm.marketing.all}"></a>
+</div>
+</body>
+</html>

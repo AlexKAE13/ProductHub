@@ -17,6 +17,13 @@
         <label><span th:text="#{crm.name}"></span><input name="name" maxlength="120" required></label>
         <button class="btn primary" th:text="#{crm.pipeline.create}"></button>
     </form>
+    <h2 th:text="#{crm.dealSettings}"></h2>
+    <ul>
+        <li><a th:href="@{/crm/deal-dictionaries}" th:text="#{crm.dealDictionaries}"></a></li>
+        <li><a th:href="@{/crm/portal-statuses}" th:text="#{crm.portalStatus}"></a></li>
+        <li><a th:href="@{/crm/losses/settings}" th:text="#{crm.loss.settings}"></a></li>
+        <li><a th:href="@{/crm/events}" th:text="#{crm.marketing}"></a></li>
+    </ul>
 </main>
 </body>
 </html>

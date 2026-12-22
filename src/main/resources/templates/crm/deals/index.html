@@ -18,6 +18,7 @@
     <th:block th:if="${pipelines.isEmpty()}"><div th:replace="~{components/empty-state :: state('base', #{crm.pipeline.empty},
             ${leading} ? #{crm.pipeline.empty.lead} : #{crm.pipeline.empty.other}, ${leading} ? #{crm.pipelines} : null,
             ${leading} ? '/crm/pipelines' : null)}"></div></th:block>
+    <p class="error" role="alert" th:if="${error != null}" th:text="#{${error}}"></p>
     <form id="deal-filters" class="crm-deal-query" method="get" th:action="@{/crm/deals}" th:object="${filter}" th:unless="${pipelines.isEmpty()}">
         <div class="crm-query-tools">
             <th:block th:if="${leading}">
@@ -69,16 +70,27 @@
                         <option value="" th:text="#{crm.any}"></option><option th:each="s : ${locations}" th:value="${s.id}" th:text="${s.name}"></option>
                         </select></label>
                         <label><span th:text="#{crm.deal.partner}"></span><input type="text" th:field="*{partner}" maxlength="200"></label>
+                        <label><span th:text="#{crm.item.article}"></span><input type="text" th:field="*{article}" maxlength="120"></label>
+                        <label><span th:text="#{crm.deal.priority}"></span><select th:field="*{priority}">
+                        <option value="" th:text="#{crm.any}"></option><option th:each="p : ${priorities}" th:value="${p}" th:text="#{${'crm.deal.priority.' + p.name()}}"></option>
+                        </select></label>
+                        <label><span th:text="#{crm.deal.priceType}"></span><select th:field="*{priceType}">
+                        <option value="" th:text="#{crm.any}"></option><option th:each="p : ${priceTypes}" th:value="${p.id}" th:text="${p.name}"></option>
+                        </select></label>
+                        <label th:unless="${marketingEvents.isEmpty()}"><span th:text="#{crm.marketing}"></span><select th:field="*{marketing}">
+                        <option value="" th:text="#{crm.any}"></option><option th:each="p : ${marketingEvents}" th:value="${p.id}" th:text="${p.name}"></option>
+                        </select></label>
                         <label><span th:text="#{crm.deal.from}"></span><input type="date" name="from" th:value="${filter.from}"></label>
                         <label><span th:text="#{crm.deal.through}"></span><input type="date" name="through" th:value="${filter.through}"></label>
                         <label><span th:text="#{crm.deal.registrationThrough}"></span><input type="date" name="registrationThrough" th:value="${filter.registrationThrough}"></label>
                         <label class="check"><input type="checkbox" name="registrationExpired" value="true" th:checked="${filter.registrationExpired == true}"><span th:text="#{crm.deal.registrationExpired}"></span></label>
                         <label class="check"><input type="checkbox" name="noNext" value="true" th:checked="${filter.noNext == true}"><span th:text="#{crm.deal.noNext}"></span></label>
                         <label class="check"><input type="checkbox" name="resumeDue" value="true" th:checked="${filter.resumeDue == true}"><span th:text="#{crm.deal.resumeDue}"></span></label>
+                        <label class="check"><input type="checkbox" name="deep" value="true" th:checked="${filter.deep == true}"><span th:text="#{crm.deal.deep}"></span></label>
                     </div>
                     <div class="actions">
                         <button class="btn" type="submit" th:text="#{common.show}"></button>
-                        <a class="crm-secondary-link" th:href="@{/crm/deals(board=${board},q=${filter.q},sort=${filter.sort},mine=${mine ? true : null})}" th:text="#{crm.filters.reset}"></a>
+                        <a class="crm-secondary-link" th:href="@{/crm/deals(board=${board},q=${filter.q},sort=${filter.sort},mine=${mine ? true : null},cols=${customColumns ? shown : null})}" th:text="#{crm.filters.reset}"></a>
                     </div>
                     <p th:if="${filterError}" class="error" role="alert" th:text="#{crm.error.fields}"></p>
                 </div>
@@ -95,6 +107,32 @@
                     <button class="btn" type="submit" th:text="#{crm.deal.applySort}"></button>
                 </div>
             </details>
+            <details class="crm-filter-popover crm-sort-popover" th:unless="${board}">
+                <summary class="btn crm-icon-button" th:aria-label="#{crm.columns}" th:title="#{crm.columns}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 5h16v14H4zM9.5 5v14M14.5 5v14"/></svg>
+                </summary>
+                <fieldset class="block crm-sort-panel crm-column-panel">
+                    <legend th:text="#{crm.columns}"></legend>
+                    <label class="check" th:each="c : ${columnOptions}"><input type="checkbox" name="cols" th:value="${c.name()}" th:checked="${shown.contains(c.name())}"><span th:text="#{${'crm.column.' + c.name()}}"></span></label>
+                    <button class="btn" type="submit" th:text="#{common.show}"></button>
+                </fieldset>
+            </details>
+            <th:block th:if="${board and customColumns}"><input type="hidden" name="cols" th:each="c : ${shown}" th:value="${c}"></th:block>
+            <details class="crm-filter-popover crm-sort-popover">
+                <summary class="btn crm-icon-button" th:aria-label="#{crm.views}" th:title="#{crm.views}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z"/></svg>
+                </summary>
+                <div class="block crm-sort-panel crm-view-panel">
+                    <strong th:text="#{crm.views}"></strong>
+                    <p class="muted small" th:if="${views.isEmpty()}" th:text="#{crm.views.empty}"></p>
+                    <ul th:unless="${views.isEmpty()}"><li th:each="v : ${views}">
+                        <a th:href="@{${v.query}}" th:text="${v.name}"></a>
+                        <button class="link-btn" type="submit" form="deal-view-remove" th:formaction="@{/crm/deals/views/{view}/remove(view=${v.id})}" th:aria-label="#{crm.views.remove(${v.name})}" th:title="#{crm.views.remove(${v.name})}">×</button>
+                    </li></ul>
+                    <label><span th:text="#{crm.views.name}"></span><input type="text" name="name" form="deal-view-save" maxlength="80"></label>
+                    <button class="btn" type="submit" form="deal-view-save" th:text="#{crm.views.save}"></button>
+                </div>
+            </details>
         </div>
         <ul class="crm-filter-chips" th:unless="${chips.isEmpty()}" th:aria-label="#{crm.deal.applied}">
             <li th:each="chip : ${chips}">
@@ -106,31 +144,51 @@
         </ul>
         <div class="crm-results-bar">
             <p class="result-count" th:if="${page != null}" th:text="#{crm.deal.found(${page.totalElements})}"></p>
+            <p class="crm-counters small">
+                <a th:if="${counters.noNext > 0}" th:href="@{/crm/deals(noNext=true,mine=${mine ? true : null})}" th:text="#{crm.counter.noNext(${counters.noNext})}"></a>
+                <a th:if="${counters.resumeDue > 0}" th:href="@{/crm/deals(resumeDue=true,mine=${mine ? true : null})}" th:text="#{crm.counter.resumeDue(${counters.resumeDue})}"></a>
+                <a th:if="${counters.registrationExpired > 0}" th:href="@{/crm/deals(registrationExpired=true,state='ACTIVE',mine=${mine ? true : null})}" th:text="#{crm.counter.registrationExpired(${counters.registrationExpired})}"></a>
+                <a th:if="${counters.high > 0}" th:href="@{/crm/deals(priority='HIGH',state='ACTIVE',mine=${mine ? true : null})}" th:text="#{crm.counter.high(${counters.high})}"></a>
+                <a class="crm-export" th:if="${page != null and !page.empty}" th:href="@{${exportAddress}}" th:text="#{crm.export}"></a>
+            </p>
         </div>
     </form>
+    <form id="deal-view-save" method="post" th:action="@{/crm/deals/views}"><input type="hidden" name="address" th:value="${registryAddress}"></form>
+    <form id="deal-view-remove" method="post" th:action="@{/crm/deals/views}"><input type="hidden" name="address" th:value="${registryAddress}"></form>
     <script th:src="@{/js/crm-deal-filters.js}" defer></script>
 
     <div th:if="${page != null}">
         <p class="empty-note" th:if="${page.empty}" th:text="#{crm.deal.empty}"></p>
         <div class="crm-table-scroll" tabindex="0" th:unless="${page.empty}" th:aria-label="#{crm.deals}" role="region">
-        <table class="table crm-deal-table">
+        <table class="table" th:classappend="${customColumns} ? 'crm-deal-columns' : 'crm-deal-table'">
             <thead><tr>
-                <th th:text="#{crm.deal.number}"></th><th th:text="#{crm.deal.name}"></th><th th:text="#{crm.deal.company}"></th>
-                <th th:text="#{crm.deal.stage}"></th><th th:text="#{crm.deal.state}"></th><th th:text="#{crm.owner}"></th>
-                <th th:text="#{crm.deal.next}"></th><th class="right" th:text="#{crm.deal.amount}"></th>
+                <th th:text="#{crm.deal.number}"></th><th th:text="#{crm.deal.name}"></th>
+                <th th:each="c : ${shown}" th:text="#{${'crm.column.' + c}}" th:classappend="${c == 'AMOUNT'} ? 'right'"></th>
             </tr></thead>
             <tbody><tr th:each="d : ${page.content}" th:id="${'deal-' + d.id}">
                 <td class="crm-deal-number"><span th:text="${d.number()}"></span><small th:if="${d.legacyNumber != null}" class="muted" th:text="${d.legacyNumber}"></small></td>
                 <td class="crm-deal-title"><span th:unless="${d.flag == 'NONE'}" class="crm-flag" th:classappend="${'crm-flag-' + d.flag}" th:title="#{${'crm.deal.flag.' + d.flag}}" th:aria-label="#{${'crm.deal.flag.' + d.flag}}">⚑</span> <a th:href="@{/crm/deals/{id}(id=${d.id},back=${registryAddress + '#deal-' + d.id})}" th:text="${d.name}"></a></td>
-                <td><span th:text="${d.companyName}"></span><small th:if="${d.siteName != null}" class="muted" th:text="${d.siteName}"></small></td>
-                <td th:text="${d.stageName}"></td><td th:text="#{${'crm.deal.state.' + d.state.name()}}"></td>
-                <td th:text="${d.ownerName}"></td>
-                <td class="crm-deal-next"><span th:if="${d.nextTitle != null}" th:text="${d.nextTitle}"></span><span class="muted" th:if="${d.nextTitle == null}" th:text="#{crm.deal.nextMissing}"></span><div th:if="${d.nextDue != null}" class="crm-deadline">
+                <th:block th:each="c : ${shown}" th:switch="${c}">
+                    <td th:case="'COMPANY'"><span th:text="${d.companyName}"></span><small th:if="${d.siteName != null}" class="muted" th:text="${d.siteName}"></small></td>
+                    <td th:case="'STAGE'" th:text="${d.stageName}"></td>
+                    <td th:case="'STATE'" th:text="#{${'crm.deal.state.' + d.state.name()}}"></td>
+                    <td th:case="'OWNER'" th:text="${d.ownerName}"></td>
+                    <td th:case="'NEXT'" class="crm-deal-next"><span th:if="${d.nextTitle != null}" th:text="${d.nextTitle}"></span><span class="muted" th:if="${d.nextTitle == null}" th:text="#{crm.deal.nextMissing}"></span><div th:if="${d.nextDue != null}" class="crm-deadline">
                             <span th:if="${d.nextDue.isBefore(today)}" class="crm-step-status overdue-tag" th:text="#{crm.deal.work.OVERDUE}"></span>
                             <span th:if="${d.nextDue.isEqual(today)}" class="crm-step-status" th:text="#{crm.deal.dueToday}"></span>
                             <time th:datetime="${d.nextDue}" th:text="${#temporals.format(d.nextDue, 'dd.MM.yyyy')}"></time>
                         </div></td>
-                <td class="right"><span th:replace="~{crm/deals/presentation :: amount(${d.amount}, ${d.currency})}"></span></td>
+                    <td th:case="'AMOUNT'" class="right"><span th:replace="~{crm/deals/presentation :: amount(${d.amount}, ${d.currency})}"></span></td>
+                    <td th:case="'PRIORITY'" th:text="#{${'crm.deal.priority.' + d.priority.name()}}"></td>
+                    <td th:case="'PRICE_TYPE'" th:text="${d.priceTypeName}"></td>
+                    <td th:case="'PARTNER'"><span th:text="${d.partnerCompanyName}"></span><small th:if="${d.partnerContactName != null}" class="muted" th:text="${d.partnerContactName}"></small></td>
+                    <td th:case="'TYPE'" th:text="#{${'crm.deal.type.' + d.dealType.name()}}"></td>
+                    <td th:case="'CATEGORY'" th:text="#{${'crm.deal.category.' + d.managerCategory.name()}}"></td>
+                    <td th:case="'PAYMENT'" th:text="${d.expectedPaymentOn == null ? '' : #temporals.format(d.expectedPaymentOn, 'dd.MM.yyyy')}"></td>
+                    <td th:case="'REGISTRATION'"><span th:text="${d.registrationRef}"></span><small th:if="${d.registrationUntil != null}" class="muted" th:text="${#temporals.format(d.registrationUntil, 'dd.MM.yyyy')}"></small></td>
+                    <td th:case="'CREATED'" th:text="${#temporals.format(d.createdAt, 'dd.MM.yyyy')}"></td>
+                    <td th:case="'UPDATED'" th:text="${#temporals.format(d.updatedAt, 'dd.MM.yyyy')}"></td>
+                </th:block>
             </tr></tbody>
         </table>
         </div>

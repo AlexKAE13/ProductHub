@@ -33,10 +33,12 @@ import ru.eltex.producthub.crm.domain.CrmForms.FlagsForm;
 import ru.eltex.producthub.crm.domain.CrmForms.LegalForm;
 import ru.eltex.producthub.crm.domain.CrmForms.ProfileForm;
 import ru.eltex.producthub.crm.domain.CrmForms.SiteForm;
+import ru.eltex.producthub.crm.repo.DealExtrasRepository.MarketingTarget;
 import ru.eltex.producthub.crm.service.CompanyMapService;
 import ru.eltex.producthub.crm.service.CrmAccess;
 import ru.eltex.producthub.crm.service.CrmCompanyService;
 import ru.eltex.producthub.crm.service.CrmRuleException;
+import ru.eltex.producthub.crm.service.MarketingEventService;
 import ru.eltex.producthub.security.HubUserDetails;
 
 @Controller
@@ -47,8 +49,10 @@ public class CrmController {
     private final CrmCompanyService companies;
     private final CrmAccess access;
     private final CompanyMapService maps;
+    private final MarketingEventService marketing;
 
-    public CrmController(CrmCompanyService companies, CrmAccess access, CompanyMapService maps) {
+    public CrmController(CrmCompanyService companies, CrmAccess access, CompanyMapService maps, MarketingEventService marketing) {
+        this.marketing = marketing;
         this.companies = companies;
         this.access = access;
         this.maps = maps;
@@ -121,6 +125,7 @@ public class CrmController {
             model.addAttribute("detail", detail);
             model.addAttribute("company", detail.company());
             model.addAttribute("activeDeals", maps.activeDeals(user, id));
+            model.addAttribute("marketing", marketing.links(user, MarketingTarget.COMPANY, id));
             model.addAttribute("drawnSites", maps.drawnOnlySites(user, id));
             model.addAttribute("otherCompanies", edit && leading ? companies.otherCompanies(user, id) : List.of());
         } else if ("history".equals(activeTab)) {
