@@ -1129,7 +1129,8 @@ td .inline .link-btn.danger { margin-left: 12px; }
     display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px;
 }
 /* Вкладки раздела: активная - карточка, которая сливается с панелью содержимого под ней */
-.crm-shell-nav { border-bottom: 1px solid var(--crm-tab-line); padding: 0 var(--sp-2); }
+/* Отступ сбоку равен скруглению панели: крайняя вкладка встает на прямой участок ее верхнего края */
+.crm-shell-nav { padding: 0 var(--crm-tab-radius); }
 .crm-section-nav { display: flex; flex-wrap: wrap; gap: 2px; }
 .crm-section-nav a {
     padding: 8px 13px; margin-bottom: -1px; border: 1px solid transparent; border-bottom: 0;
@@ -1139,11 +1140,11 @@ td .inline .link-btn.danger { margin-left: 12px; }
 .crm-section-nav a:hover { color: var(--text); background: var(--bg-hover); }
 .crm-section-nav a[aria-current="page"] {
     position: relative; color: var(--text); font-weight: 700; background: var(--crm-tab-bg);
-    border-color: var(--crm-tab-line); box-shadow: inset 0 3px 0 var(--accent);
+    border-color: var(--crm-tab-line);
 }
 .crm-tab-panel {
-    padding: 14px 16px; background: var(--crm-tab-bg); border: 1px solid var(--crm-tab-line); border-top: 0;
-    border-radius: 0 0 var(--crm-tab-radius) var(--crm-tab-radius);
+    padding: 14px 16px; background: var(--crm-tab-bg); border: 1px solid var(--crm-tab-line);
+    border-radius: var(--crm-tab-radius);
 }
 .crm-tab-panel > :last-child { margin-bottom: 0; }
 
