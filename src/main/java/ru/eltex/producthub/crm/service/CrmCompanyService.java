@@ -3,6 +3,7 @@ package ru.eltex.producthub.crm.service;
 import java.util.List;
 import java.util.Objects;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -14,6 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import ru.eltex.producthub.common.AuditAction;
 import ru.eltex.producthub.common.AuditService;
+import ru.eltex.producthub.common.IndexedEntityChanged;
 import ru.eltex.producthub.crm.domain.CrmData.Company;
 import ru.eltex.producthub.crm.domain.CrmData.CompanyRef;
 import ru.eltex.producthub.crm.domain.CrmData.Detail;
@@ -36,6 +38,7 @@ import ru.eltex.producthub.crm.domain.CrmForms.LegalForm;
 import ru.eltex.producthub.crm.domain.CrmForms.ProfileForm;
 import ru.eltex.producthub.crm.domain.CrmForms.SiteForm;
 import ru.eltex.producthub.crm.repo.CrmRepository;
+import ru.eltex.producthub.search.service.SearchService;
 import ru.eltex.producthub.security.HubUserDetails;
 import ru.eltex.producthub.security.Role;
 
@@ -43,14 +46,16 @@ import ru.eltex.producthub.security.Role;
 @Transactional(readOnly = true)
 public class CrmCompanyService {
 
-    private static final String ENTITY = "CRM_COMPANY";
+    static final String ENTITY = "CRM_COMPANY";
     private static final String ENTITY_REF = "COMPANY";
     private static final String GENERAL_DIRECTION = "Общее";
     private final CrmRepository repo;
     private final CrmAccess access;
     private final AuditService audit;
+    private final ApplicationEventPublisher publisher;
 
-    public CrmCompanyService(CrmRepository repo, CrmAccess access, AuditService audit) {
+    public CrmCompanyService(CrmRepository repo, CrmAccess access, AuditService audit, ApplicationEventPublisher publisher) {
+        this.publisher = publisher;
         this.repo = repo;
         this.access = access;
         this.audit = audit;
@@ -240,8 +245,14 @@ public class CrmCompanyService {
             repo.setParent(target, repo.parentOf(id).orElse(null));
         }
         repo.mergeInto(id, target);
+        reindexDeals(target);
         audit.record(ENTITY, target, AuditAction.UPDATE, "merge", source.name(), destination.name(), user.getUsername(), "слита компания #" + id);
         audit.record(ENTITY, id, AuditAction.UPDATE, "mergedInto", null, destination.name(), user.getUsername(), "в компанию #" + target);
+    }
+
+    /** Название компании хранится в поиске вместе со сделками. */
+    private void reindexDeals(long company) {
+        repo.dealIds(company).forEach(deal -> publisher.publishEvent(new IndexedEntityChanged(SearchService.DEAL, deal)));
     }
 
     private static void requireLead(Scope scope) {
@@ -301,6 +312,9 @@ public class CrmCompanyService {
             throw new CrmRuleException("crm.error.stale");
         }
         audit.recordChange(ENTITY, id, AuditAction.UPDATE, "name", before.name(), form.name(), user.getUsername(), null);
+        if (!before.name().equals(form.name())) {
+            reindexDeals(id);
+        }
         audit.recordChange(ENTITY, id, AuditAction.UPDATE, "inn", before.inn(), form.inn(), user.getUsername(), null);
         audit.recordChange(ENTITY, id, AuditAction.UPDATE, "category", before.category(), form.category(), user.getUsername(), null);
         audit.recordChange(ENTITY, id, AuditAction.UPDATE, "region", before.region(), form.region(), user.getUsername(), null);

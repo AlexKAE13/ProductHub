@@ -47,6 +47,8 @@ public class SkuController {
     @org.springframework.beans.factory.annotation.Autowired
     private org.springframework.context.ApplicationEventPublisher events;
 
+    private final ru.eltex.producthub.crm.service.DealSpecificationService dealItems;
+
     public SkuController(SkuService service, ReferenceDataService reference, SkuPermissions permissions,
                          ru.eltex.producthub.artifact.service.SkuMaterialsService materials,
                          ru.eltex.producthub.tag.service.TagService tagService,
@@ -54,7 +56,9 @@ public class SkuController {
                          ru.eltex.producthub.casestudy.service.CaseService caseService,
                          ru.eltex.producthub.qa.service.QuestionService questionService,
                          ru.eltex.producthub.artifact.service.ArtifactPermissions artifactPermissions,
-                         ru.eltex.producthub.qa.service.BattlecardRequestService bcRequests) {
+                         ru.eltex.producthub.qa.service.BattlecardRequestService bcRequests,
+                         ru.eltex.producthub.crm.service.DealSpecificationService dealItems) {
+        this.dealItems = dealItems;
         this.artifactPermissions = artifactPermissions;
         this.bcRequests = bcRequests;
         this.service = service;
@@ -81,6 +85,7 @@ public class SkuController {
         ui.addAttribute("fw", firmwareService.forSku(card.sku().getId(), user));
         ui.addAttribute("cs", caseService.forSku(card.sku().getId(), user));
         ui.addAttribute("qa", questionService.view(ru.eltex.producthub.qa.domain.TargetType.SKU, card.sku().getId(), user));
+        ui.addAttribute("skuDeals", dealItems.forSku(user, card.sku().getId(), card.sku().getModelNormalized()).orElse(null));
         ui.addAttribute("activeMenu", "catalog");
         ui.addAttribute("today", java.time.LocalDate.now());
         return "sku/card";

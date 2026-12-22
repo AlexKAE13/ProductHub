@@ -19,15 +19,21 @@ import org.springframework.stereotype.Repository;
 
 import ru.eltex.producthub.crm.domain.CrmData.Scope;
 import ru.eltex.producthub.crm.domain.DealData.Column;
+import ru.eltex.producthub.crm.domain.DealData.ContactOption;
+import ru.eltex.producthub.crm.domain.DealData.Counters;
 import ru.eltex.producthub.crm.domain.DealData.Deal;
 import ru.eltex.producthub.crm.domain.DealData.Event;
 import ru.eltex.producthub.crm.domain.DealData.EventKind;
+import ru.eltex.producthub.crm.domain.DealData.Feed;
 import ru.eltex.producthub.crm.domain.DealData.LineDeal;
 import ru.eltex.producthub.crm.domain.DealData.LineShare;
+import ru.eltex.producthub.crm.domain.DealData.Member;
 import ru.eltex.producthub.crm.domain.DealData.Option;
 import ru.eltex.producthub.crm.domain.DealData.Party;
+import ru.eltex.producthub.crm.domain.DealData.Priority;
 import ru.eltex.producthub.crm.domain.DealData.Proposal;
 import ru.eltex.producthub.crm.domain.DealData.SiteOption;
+import ru.eltex.producthub.crm.domain.DealData.SkuDeal;
 import ru.eltex.producthub.crm.domain.DealData.Stage;
 import ru.eltex.producthub.crm.domain.DealData.Task;
 import ru.eltex.producthub.crm.domain.DealData.Total;
@@ -36,6 +42,7 @@ import ru.eltex.producthub.crm.domain.DealForms.DealForm;
 import ru.eltex.producthub.crm.domain.DealForms.Filter;
 import ru.eltex.producthub.crm.domain.DealForms.PartyForm;
 import ru.eltex.producthub.crm.domain.DealForms.ProposalForm;
+import ru.eltex.producthub.sku.service.ModelNormalizer;
 
 @Repository
 public class DealRepository {
@@ -43,12 +50,15 @@ public class DealRepository {
     private static final String COLUMNS = """
             d.*, c.name company_name, s.name site_name, u.full_name owner_name, st.name stage_name,
             nt.title next_title, nt.due_on next_due, nt.due_mode next_due_mode,
-            lr.name loss_reason_name, cp.name competitor_name
+            lr.name loss_reason_name, cp.name competitor_name,
+            pc.name partner_company_name, pk.name partner_contact_name, pt.name price_type_name
             """;
     private static final String SOURCE = " from crm_deal d join crm_company c on c.id = d.company_id ";
     private static final String DISPLAY = SOURCE + """
             join app_user u on u.id = d.owner_id join crm_stage st on st.id = d.stage_id
             left join crm_loss_reason lr on lr.id = d.loss_reason_id left join crm_competitor cp on cp.id = d.competitor_id
+            left join crm_company pc on pc.id = d.partner_company_id left join crm_contact pk on pk.id = d.partner_contact_id
+            left join crm_deal_dictionary pt on pt.id = d.price_type_id
             left join crm_site s on s.id = d.site_id left join crm_deal_task nt on nt.id = (
                 select tx.id from crm_deal_task tx where tx.deal_id = d.id and tx.done_at is null and tx.archived = false
                 order by tx.due_on, tx.id limit 1)
@@ -92,7 +102,7 @@ public class DealRepository {
         return new HashMap<>(Map.of("team", scope.team(), "lead", scope.leading(), "viewer", scope.userId()));
     }
 
-    private Search search(Scope scope, Filter f, LocalDate today, Long pipeline) {
+    private Search search(Scope scope, Filter f, LocalDate today, Long pipeline, List<Long> found) {
         Scope selected = scope.leading() && Boolean.TRUE.equals(f.mine()) ? new Scope(scope.userId(), scope.team(), false) : scope;
         Map<String, Object> args = visibility(selected);
         var where = new StringBuilder(VISIBLE);
@@ -103,8 +113,11 @@ public class DealRepository {
                 where.append(" and d.id = :number");
                 args.put("number", numberMatch.get());
             } else {
-                where.append(" and lower(d.name) like :text escape '!'");
+                where.append(" and (lower(d.name) like :text escape '!'").append(found.isEmpty() ? ")" : " or d.id in (:found))");
                 args.put("text", like(q));
+                if (!found.isEmpty()) {
+                    args.put("found", found);
+                }
             }
         }
         eq(where, args, "pipeline_id", pipeline);
@@ -113,14 +126,26 @@ public class DealRepository {
         eq(where, args, "site_id", f.site());
         eq(where, args, "owner_id", f.owner());
         eq(where, args, "state", f.state() == null ? null : f.state().name());
+        eq(where, args, "priority", f.priority() == null ? null : f.priority().name());
+        eq(where, args, "price_type_id", f.priceType());
+        if (f.marketing() != null) {
+            where.append(" and exists (select 1 from crm_deal_marketing dm where dm.deal_id = d.id and dm.event_id = :marketing)");
+            args.put("marketing", f.marketing());
+        }
+        if (!clean(f.article()).isEmpty()) {
+            where.append(" and exists (select 1 from crm_deal_item di left join sku ds on ds.id = di.sku_id where di.deal_id = d.id"
+                    + " and (di.article_normalized like :article escape '!' or ds.model_normalized like :article escape '!'))");
+            args.put("article", like(ModelNormalizer.normalize(f.article())).toUpperCase(Locale.ROOT));
+        }
         if (!clean(f.direction()).isEmpty()) {
             where.append(" and lower(d.direction) = :direction");
             args.put("direction", clean(f.direction()).toLowerCase(Locale.ROOT));
         }
         if (!clean(f.partner()).isEmpty()) {
             where.append("""
-                     and exists (select 1 from crm_deal_party p where p.deal_id = d.id and p.party_kind = 'PARTNER'
-                     and lower(p.name) like :partner escape '!')
+                     and (exists (select 1 from crm_deal_party p where p.deal_id = d.id and p.party_kind = 'PARTNER'
+                     and lower(p.name) like :partner escape '!') or exists (select 1 from crm_company pf
+                     where pf.id = d.partner_company_id and lower(pf.name) like :partner escape '!'))
                     """);
             args.put("partner", like(f.partner()));
         }
@@ -215,8 +240,8 @@ public class DealRepository {
                 .query(Deal.class).optional();
     }
 
-    public Page<Deal> list(Scope scope, Filter filter, LocalDate today, PageRequest page) {
-        Search s = search(scope, filter, today, filter.pipeline());
+    public Page<Deal> list(Scope scope, Filter filter, LocalDate today, PageRequest page, List<Long> found) {
+        Search s = search(scope, filter, today, filter.pipeline(), found);
         long total = db.sql("select count(*) " + SOURCE + s.where()).params(s.args()).query(Long.class).single();
         if (page.getOffset() >= total) {
             return new PageImpl<>(List.of(), page, total);
@@ -228,8 +253,8 @@ public class DealRepository {
     }
 
     public List<Column> board(Scope scope, Filter filter, LocalDate today, long pipeline,
-                              List<Stage> stages, int perStage) {
-        Search s = search(scope, filter, today, pipeline);
+                              List<Stage> stages, int perStage, List<Long> found) {
+        Search s = search(scope, filter, today, pipeline, found);
         List<Deal> rows = db.sql("select * from (select " + COLUMNS
                         + ", row_number() over (partition by d.stage_id order by " + s.order() + ") as row_index "
                         + DISPLAY + s.where() + ") ranked where row_index <= :size order by row_index")
@@ -266,15 +291,57 @@ public class DealRepository {
                         """).params(visibility(scope)).query(SiteOption.class).list();
     }
 
-    public List<Option> team(long deal) {
+    public List<Member> members(long deal) {
         return db.sql("""
-                        select u.id, u.full_name name from crm_deal_team t join app_user u on u.id = t.user_id
+                        select u.id, u.full_name name, t.role_id, r.name role_name, t.assigned_at
+                        from crm_deal_team t join app_user u on u.id = t.user_id
+                        left join crm_deal_dictionary r on r.id = t.role_id
                         where t.deal_id = :deal order by u.full_name, u.id
-                        """).param("deal", deal).query(Option.class).list();
+                        """).param("deal", deal).query(Member.class).list();
+    }
+
+    /** Счетчики по активным и отложенным сделкам одним запросом; закрытый архив не читается. */
+    public Counters counters(Scope scope, boolean mine, LocalDate today) {
+        Scope selected = scope.leading() && mine ? new Scope(scope.userId(), scope.team(), false) : scope;
+        return db.sql("""
+                        select coalesce(sum(case when d.state = 'ACTIVE' and not exists (select 1 from crm_deal_task tx
+                                 where tx.deal_id = d.id and tx.done_at is null and tx.archived = false) then 1 else 0 end), 0) no_next,
+                               coalesce(sum(case when d.state = 'PAUSED' and d.resume_on <= :today then 1 else 0 end), 0) resume_due,
+                               coalesce(sum(case when d.state = 'ACTIVE' and d.registration_until < :today then 1 else 0 end), 0) registration_expired,
+                               coalesce(sum(case when d.state = 'ACTIVE' and d.priority = 'HIGH' then 1 else 0 end), 0) high
+                        """ + SOURCE + VISIBLE + " and d.state in ('ACTIVE', 'PAUSED')")
+                .params(visibility(selected)).param("today", today).query(Counters.class).single();
+    }
+
+    /** Какие из этих сделок пользователь вправе видеть. */
+    public java.util.Set<Long> visibleIds(Scope scope, java.util.Collection<Long> ids) {
+        if (ids.isEmpty()) {
+            return java.util.Set.of();
+        }
+        return new java.util.HashSet<>(db.sql("select d.id " + SOURCE + VISIBLE + " and d.id in (:ids)")
+                .params(visibility(scope)).param("ids", ids).query(Long.class).list());
+    }
+
+    /** Сделки с этим артикулом в спецификации, видимые пользователю: одна строка на сделку. */
+    public List<SkuDeal> skuDeals(Scope scope, long sku, String normalized) {
+        return db.sql("""
+                        select d.id deal_id, d.name deal_name, c.name company, st.name stage, d.state, i.quantity
+                        from (select deal_id, sum(quantity) quantity from crm_deal_item
+                              where sku_id = :sku or (sku_id is null and article_normalized = :article) group by deal_id) i
+                        join crm_deal d on d.id = i.deal_id join crm_company c on c.id = d.company_id
+                        join crm_stage st on st.id = d.stage_id
+                        """ + VISIBLE + " order by case d.state when 'ACTIVE' then 0 when 'PAUSED' then 1 else 2 end, d.updated_at desc, d.id desc")
+                .params(visibility(scope)).param("sku", sku).param("article", normalized).query(SkuDeal.class).list();
     }
 
     public List<Party> parties(long deal) {
-        return db.sql("select * from crm_deal_party where deal_id = :deal order by sort_order, id")
+        return db.sql("""
+                        select p.id, p.name, p.party_kind, p.party_role, p.sort_order, p.contact_id, k.position contact_position,
+                               c.id contact_company_id, c.name contact_company
+                        from crm_deal_party p left join crm_contact k on k.id = p.contact_id
+                        left join crm_company c on c.id = k.company_id
+                        where p.deal_id = :deal order by p.sort_order, p.id
+                        """)
                 .param("deal", deal).query(Party.class).list();
     }
 
@@ -313,12 +380,14 @@ public class DealRepository {
                 .params(visibility(scope)).query(Task.class).list();
     }
 
-    public List<Event> events(long deal, EventKind kind) {
-        return db.sql("""
-                        select * from crm_deal_event
-                        where deal_id = :deal and (:allKinds = true or kind = :kind)
-                        order by created_at desc, id desc limit 100
-                        """).param("deal", deal).param("allKinds", kind == null).param("kind", kind == null ? "" : kind.name())
+    public List<Event> events(long deal, EventKind kind, Feed feed) {
+        String part = kind != null ? "" : switch (feed) {
+            case ALL -> "";
+            case COMMENTS -> " and kind = 'COMMENT'";
+            case CHANGES -> " and kind <> 'COMMENT'";
+        };
+        return db.sql("select * from crm_deal_event where deal_id = :deal and (:allKinds = true or kind = :kind)" + part
+                        + " order by created_at desc, id desc limit 100").param("deal", deal).param("allKinds", kind == null).param("kind", kind == null ? "" : kind.name())
                 .query(Event.class).list();
     }
 
@@ -407,13 +476,42 @@ public class DealRepository {
                 """, state, outcome, reason, resume, lossReason, competitor, id);
     }
 
-    public void addTeam(long id, long user) {
-        sql.update("insert into crm_deal_team (deal_id, user_id) values (?, ?)", id, user);
+    public void addTeam(long id, long user, Long role) {
+        sql.update("insert into crm_deal_team (deal_id, user_id, role_id, assigned_at) values (?, ?, ?, current_timestamp)", id, user, role);
     }
 
-    public void addParty(long id, PartyForm f) {
-        sql.update("insert into crm_deal_party (deal_id, name, party_kind, party_role, sort_order) values (?, ?, ?, ?, ?)",
-                id, clean(f.name()), f.kind().name(), clean(f.role()), f.position());
+    public void teamRole(long id, long user, Long role) {
+        sql.update("update crm_deal_team set role_id = ?, assigned_at = current_timestamp where deal_id = ? and user_id = ?", role, id, user);
+    }
+
+    public void removeTeam(long id, long user) {
+        sql.update("delete from crm_deal_team where deal_id = ? and user_id = ?", id, user);
+    }
+
+    public void removeParty(long id, long party) {
+        sql.update("delete from crm_deal_party where deal_id = ? and id = ?", id, party);
+    }
+
+    public void terms(long id, Priority priority, Long partner, Long contact, Long priceType) {
+        sql.update("""
+                update crm_deal set priority = ?, partner_company_id = ?, partner_contact_id = ?, price_type_id = ?,
+                version = version + 1, updated_at = current_timestamp where id = ?
+                """, priority.name(), partner, contact, priceType, id);
+    }
+
+    public List<ContactOption> contacts(java.util.Collection<Long> companies) {
+        if (companies.isEmpty()) {
+            return List.of();
+        }
+        return db.sql("""
+                select k.id, k.company_id, c.name company, k.name, k.position from crm_contact k
+                join crm_company c on c.id = k.company_id where k.company_id in (:ids) order by c.name, k.name, k.id
+                """).param("ids", companies).query(ContactOption.class).list();
+    }
+
+    public void addParty(long id, String name, PartyForm f) {
+        sql.update("insert into crm_deal_party (deal_id, name, party_kind, party_role, sort_order, contact_id) values (?, ?, ?, ?, ?, ?)",
+                id, name, f.kind().name(), clean(f.role()), f.position(), f.contactId());
     }
 
     public void addProposal(long id, ProposalForm f) {
@@ -474,8 +572,8 @@ public class DealRepository {
         sql.update("update crm_deal set flag = ?, version = version + 1, updated_at = current_timestamp where id = ?", flag, id);
     }
 
-    public void event(long id, EventKind kind, String author, LocalDate day, String details, String before, String after) {
-        sql.update("insert into crm_deal_event (deal_id, kind, author, event_on, details, old_value, new_value) values (?, ?, ?, ?, ?, ?, ?)",
+    public long event(long id, EventKind kind, String author, LocalDate day, String details, String before, String after) {
+        return insert("insert into crm_deal_event (deal_id, kind, author, event_on, details, old_value, new_value) values (?, ?, ?, ?, ?, ?, ?)",
                 id, kind.name(), author, day, clean(details), clean(before), clean(after));
     }
 

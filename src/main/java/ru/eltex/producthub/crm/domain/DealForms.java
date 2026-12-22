@@ -18,7 +18,9 @@ import jakarta.validation.constraints.Size;
 import ru.eltex.producthub.crm.domain.DealData.DealType;
 import ru.eltex.producthub.crm.domain.DealData.EventKind;
 import ru.eltex.producthub.crm.domain.DealData.ManagerCategory;
+import ru.eltex.producthub.crm.domain.DealData.Outcome;
 import ru.eltex.producthub.crm.domain.DealData.PartyKind;
+import ru.eltex.producthub.crm.domain.DealData.Priority;
 import ru.eltex.producthub.crm.domain.DealData.RequiredField;
 import ru.eltex.producthub.crm.domain.DealData.RuleAssignee;
 import ru.eltex.producthub.crm.domain.DealData.Sort;
@@ -63,15 +65,38 @@ public final class DealForms {
                          State state, @Positive Long company, @Positive Long site, @Positive Long owner,
                          @Size(max = 80) String direction, @Size(max = 200) String partner,
                          LocalDate from, LocalDate through, LocalDate registrationThrough, Boolean registrationExpired,
-                         Boolean noNext, Boolean resumeDue, Sort sort, Boolean mine) {
+                         Boolean noNext, Boolean resumeDue, Sort sort, Boolean mine,
+                         @Size(max = 120) String article, Priority priority, @Positive Long priceType,
+                         @Positive Long marketing, Boolean deep) {
+        public Filter withMine(boolean value) {
+            return new Filter(q, pipeline, stage, state, company, site, owner, direction, partner, from, through,
+                    registrationThrough, registrationExpired, noNext, resumeDue, sort, value, article, priority, priceType,
+                    marketing, deep);
+        }
+    }
+
+    public record TermsForm(Priority priority, @Positive Long partnerCompanyId, @Positive Long partnerContactId,
+                            @Positive Long priceTypeId, @NotNull @PositiveOrZero Long version) {
+    }
+
+    public record ItemForm(@NotBlank @Size(max = 120) String article, @NotNull @Positive @Max(1000000) Integer quantity,
+                           @Size(max = 500) String note) {
+    }
+
+    public record PortalStatusForm(@NotBlank @Size(max = 120) String name, @Size(max = 120) String groupName,
+                                   @NotNull @Positive Long stageId, @NotNull State state, Outcome outcome) {
+    }
+
+    public record MarketingForm(@NotBlank @Size(max = 200) String name, LocalDate heldOn, @Size(max = 200) String place) {
     }
 
     public record TaskForm(@NotBlank @Size(max = 180) String title, @Size(max = 1200) String description,
                            @Positive @NotNull Long assignee, @NotNull LocalDate dueOn, Boolean next, @Pattern(regexp = "BEFORE|ON_DAY") String dueMode) {
     }
 
-    public record PartyForm(@NotBlank @Size(max = 200) String name, @NotNull PartyKind kind,
-                            @Size(max = 120) String role, @NotNull @PositiveOrZero @Max(10000) Integer position) {
+    /** Участник указан либо именем, либо контактом из карточки компании. */
+    public record PartyForm(@Size(max = 200) String name, @NotNull PartyKind kind, @Size(max = 120) String role,
+                            @NotNull @PositiveOrZero @Max(10000) Integer position, @Positive Long contactId) {
     }
 
     public record ProposalForm(@NotBlank @Size(max = 80) String edition, @NotBlank @Size(max = 200) String recipient,

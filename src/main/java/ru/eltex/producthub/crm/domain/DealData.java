@@ -33,8 +33,13 @@ public final class DealData {
 
     public enum EventKind {
         CREATED, UPDATED, OWNER, LOCATION, REGISTRATION, STAGE, PAUSED, RESUMED, CLOSED, TEAM, PARTY, TASK, NEXT, PROPOSAL, CONFIRMED,
-        NOTE, CALL, MEETING, PILOT, TENDER
+        NOTE, CALL, MEETING, PILOT, TENDER, COMMENT, ITEM, MARKETING
     }
+
+    public enum Priority { LOW, NORMAL, HIGH }
+
+    /** Что показывать в ленте сделки. */
+    public enum Feed { ALL, COMMENTS, CHANGES }
 
     public enum RequiredField { DESCRIPTION, SITE, REGISTRATION_REF, PROPOSAL, CONFIRMED_PROPOSAL }
 
@@ -63,13 +68,61 @@ public final class DealData {
                        LocalDateTime createdAt, String companyName, String siteName, String ownerName, String stageName,
                        String nextTitle, LocalDate nextDue, String flag, String nextDueMode, DealType dealType,
                        ManagerCategory managerCategory, LocalDate expectedPaymentOn, Long lossReasonId, Long competitorId,
-                       String lossReasonName, String competitorName) {
+                       String lossReasonName, String competitorName, LocalDateTime updatedAt, Priority priority,
+                       Long partnerCompanyId, String partnerCompanyName, Long partnerContactId, String partnerContactName,
+                       Long priceTypeId, String priceTypeName) {
         public String number() {
             return "CRM-" + id;
         }
     }
 
-    public record Party(long id, String name, PartyKind partyKind, String partyRole, int sortOrder) {
+    /** Внешний участник. Если он выбран из карточки компании, известны контакт, его компания и должность. */
+    public record Party(long id, String name, PartyKind partyKind, String partyRole, int sortOrder, Long contactId,
+                        String contactPosition, Long contactCompanyId, String contactCompany) {
+    }
+
+    /** Участник команды Eltex с ролью. Дата назначения пуста у тех, кого добавили до появления ролей. */
+    public record Member(long id, String name, Long roleId, String roleName, LocalDateTime assignedAt) {
+    }
+
+    /** Строка спецификации. model и skuStatus заполнены, если артикул есть в каталоге. */
+    public record Item(long id, long dealId, String article, int quantity, String note, String model, String skuName) {
+    }
+
+    /** Сделка на карточке SKU. */
+    public record SkuDeal(long dealId, String dealName, String company, String stage, String state, long quantity) {
+    }
+
+    public record CommentFile(long id, long commentId, String fileName, String storageKey, long fileSize) {
+        public boolean previewable() {
+            return ru.eltex.producthub.artifact.storage.FileTypes.isInlineSafe(fileName);
+        }
+    }
+
+    public record Comment(long id, long eventId, long authorId, String body, LocalDateTime editedAt, boolean deleted,
+                          List<CommentFile> files) {
+    }
+
+    /** Контакт компании, которого можно выбрать участником сделки. */
+    public record ContactOption(long id, long companyId, String company, String name, String position) {
+    }
+
+    public record MarketingEvent(long id, String name, LocalDate heldOn, String place, boolean active, long deals, long companies) {
+    }
+
+    /** Сколько активных сделок требует внимания: подписи над реестром. */
+    public record Counters(long noNext, long resumeDue, long registrationExpired, long high) {
+    }
+
+    /** Сопоставление статуса портала со стадией. stageActive = false, если стадию отключили и строку надо поправить. */
+    public record PortalStatus(long id, String name, String groupName, long pipelineId, String pipelineName, long stageId,
+                               String stageName, boolean stageActive, State state, String outcome) {
+    }
+
+    public record UnmappedStatus(String name, long deals) {
+    }
+
+    public record SavedView(long id, String name, String query) {
     }
 
     public record Proposal(long id, String edition, String recipient, LocalDate sentOn, String documentUrl,
@@ -99,7 +152,10 @@ public final class DealData {
     public record Option(long id, String name) {
     }
 
-    public record Card(Deal deal, List<Stage> stages, List<Option> team, List<Party> parties, List<Proposal> proposals,
+    public record Card(Deal deal, List<Stage> stages, List<Member> members, List<Party> parties, List<Proposal> proposals,
                        List<Task> tasks, List<Event> events, List<LineShare> lines) {
+        public List<Option> team() {
+            return members.stream().map(m -> new Option(m.id(), m.name())).toList();
+        }
     }
 }

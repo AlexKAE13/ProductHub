@@ -514,6 +514,12 @@ public class CrmRepository {
         siteMap.forEach((from, to) -> template.update("update crm_deal set company_id = ?, site_id = ? where company_id = ? and site_id = ?",
                 target, to, source, from));
         template.update("update crm_deal set company_id = ? where company_id = ?", target, source);
+        template.update("update crm_deal set partner_company_id = ? where partner_company_id = ?", target, source);
+        template.update("""
+                insert into crm_company_marketing (company_id, event_id) select cast(? as bigint), m.event_id from crm_company_marketing m
+                where m.company_id = ? and m.event_id not in (select t.event_id from crm_company_marketing t where t.company_id = ?)
+                """, target, source, target);
+        template.update("delete from crm_company_marketing where company_id = ?", source);
 
         // Контакты: связи с площадками снимаются, контакт переезжает, связи ставятся на копии площадок.
         List<long[]> links = template.query("select contact_id, site_id from crm_contact_site where company_id = ?",
@@ -612,6 +618,12 @@ public class CrmRepository {
                 source, source, source, target);
 
         template.update("update crm_company set deleted = true, merged_into_id = ?, version = version + 1 where id = ?", target, source);
+    }
+
+    /** Сделки, в которых компания - заказчик или партнер. */
+    public List<Long> dealIds(long company) {
+        return template.queryForList("select id from crm_deal where deleted = false and (company_id = ? or partner_company_id = ?)",
+                Long.class, company, company);
     }
 
     // ---- люди и перспективность ----

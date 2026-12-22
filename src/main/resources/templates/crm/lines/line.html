@@ -6,6 +6,7 @@
     <p class="crm-back"><a th:href="@{/crm/deals}" th:text="#{crm.backToDeals}"></a></p>
     <div class="page-head"><div><p class="muted small" th:text="#{crm.line.title}"></p><h1 th:text="${view.line.name}"></h1></div></div>
     <div class="crm-shell-nav"><nav th:replace="~{crm/navigation :: links}"></nav></div>
+    <div class="crm-tab-panel">
     <p class="muted" th:if="${view.totals.isEmpty()}" th:text="#{crm.line.noAmount}"></p>
     <p th:each="t : ${view.totals}"><strong th:text="#{crm.line.total}"></strong>
         <span th:replace="~{crm/deals/presentation :: amount(${t.amount}, ${t.currency})}"></span>
@@ -22,6 +23,7 @@
             <td><span th:replace="~{crm/deals/presentation :: amount(${d.lineAmount}, ${d.currency})}"></span></td>
         </tr></tbody>
     </table>
+    </div>
 </main>
 </body>
 </html>

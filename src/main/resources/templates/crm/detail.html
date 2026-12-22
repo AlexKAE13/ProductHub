@@ -64,6 +64,11 @@
             </li>
         </ul>
     </section>
+    <section class="block" id="marketing" th:unless="${marketing.linked.isEmpty() and marketing.available.isEmpty()}">
+        <h2 th:text="#{crm.marketing}"></h2>
+        <p class="error" role="alert" th:if="${error != null}" th:text="#{${error}}"></p>
+        <th:block th:replace="~{crm/deals/events :: links(@{/crm/companies/{id}/marketing(id=${company.id})}, ${marketing})}"></th:block>
+    </section>
     <section class="block" id="assignments" th:classappend="${detail.assignments.isEmpty() and !canAssign} ? 'crm-empty-block'">
         <h2 th:text="#{crm.assignments}"></h2>
         <p th:if="${assignmentError != null}" class="error" role="alert" th:text="#{${assignmentError}}"></p>

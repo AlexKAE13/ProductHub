@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Сделки CRM с этим SKU в спецификации. Параметр модели: skuDeals; null, если CRM пользователю недоступна -->
+<section class="block" id="block-deals" th:fragment="block" th:if="${skuDeals != null and !skuDeals.deals.isEmpty()}">
+    <div class="block-head">
+        <h2 th:text="#{sku.section.deals}"></h2>
+        <a class="link-btn" th:href="@{/crm/deals(article=${s.model})}" th:text="#{sku.deals.all(${skuDeals.total})}"></a>
+    </div>
+    <p class="muted small" th:if="${skuDeals.openQuantity > 0}" th:text="#{sku.deals.open(${skuDeals.openQuantity})}"></p>
+    <table class="table">
+        <thead><tr><th th:text="#{crm.deal.name}"></th><th th:text="#{crm.deal.company}"></th><th th:text="#{crm.deal.stage}"></th><th class="right" th:text="#{crm.item.quantity}"></th></tr></thead>
+        <tbody><tr th:each="d : ${skuDeals.deals}">
+            <td><a th:href="@{/crm/deals/{id}(id=${d.dealId})}" th:text="${d.dealName}"></a></td><td th:text="${d.company}"></td>
+            <td><span th:text="${d.stage}"></span> <small class="muted" th:unless="${d.state == 'ACTIVE'}" th:text="#{${'crm.deal.state.' + d.state}}"></small></td>
+            <td class="right" th:text="${#numbers.formatInteger(d.quantity, 1, 'WHITESPACE')}"></td>
+        </tr></tbody>
+    </table>
+</section>
+</body>
+</html>

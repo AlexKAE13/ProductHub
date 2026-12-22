@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title th:text="#{crm.dealDictionaries}"></title></head>
+<body>
+<main class="content">
+    <p class="crm-back"><a th:href="@{/crm/deals}" th:text="#{crm.backToDeals}"></a></p>
+    <h1 th:text="#{crm.dealDictionaries}"></h1>
+    <p class="error" role="alert" th:if="${error != null}" th:text="#{${error}}"></p>
+    <th:block th:replace="~{::block('TEAM_ROLE', #{crm.dealDictionaries.roles}, ${roles})}"></th:block>
+    <th:block th:replace="~{::block('PRICE_TYPE', #{crm.dealDictionaries.priceTypes}, ${priceTypes})}"></th:block>
+</main>
+<section th:fragment="block(kind, title, items)">
+    <h2 th:text="${title}"></h2>
+    <table class="table">
+        <tbody><tr th:each="i : ${items}">
+            <td th:text="${i.name}"></td>
+            <td>
+                <span class="muted" th:unless="${i.active}" th:text="#{crm.loss.hidden}"></span>
+                <form method="post" th:if="${leading}" th:action="@{/crm/deal-dictionaries/{k}/{id}/active(k=${kind},id=${i.id})}">
+                    <input type="hidden" name="active" th:value="${!i.active}">
+                    <button class="btn" type="submit" th:text="${i.active} ? #{crm.loss.hide} : #{crm.loss.show}"></button>
+                </form>
+            </td>
+        </tr></tbody>
+    </table>
+    <form class="filters" method="post" th:if="${leading}" th:action="@{/crm/deal-dictionaries/{k}(k=${kind})}">
+        <label><span th:text="#{crm.name}"></span><input name="name" maxlength="120" required></label>
+        <button class="btn primary" type="submit" th:text="#{crm.loss.add}"></button>
+    </form>
+</section>
+</body>
+</html>

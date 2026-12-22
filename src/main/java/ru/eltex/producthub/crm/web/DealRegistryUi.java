@@ -3,8 +3,11 @@ package ru.eltex.producthub.crm.web;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -17,9 +20,24 @@ final class DealRegistryUi {
     static final String DEALS = "/crm/deals";
     static final String WORK = DEALS + "/work";
     static final List<String> CONDITIONS = List.of("pipeline", "stage", "state", "owner", "direction",
-            "company", "site", "partner", "from", "through", "registrationThrough", "registrationExpired", "noNext", "resumeDue");
-    private static final List<String> QUERY = Stream.concat(CONDITIONS.stream(), Stream.of("q", "sort", "board", "page", "mine"))
+            "company", "site", "partner", "from", "through", "registrationThrough", "registrationExpired", "noNext", "resumeDue",
+            "article", "priority", "priceType", "marketing");
+    private static final List<String> QUERY = Stream.concat(CONDITIONS.stream(), Stream.of("q", "deep", "sort", "board", "page", "mine"))
             .toList();
+
+    /** Колонки реестра после номера и названия. Первые шесть показываются, пока человек не выбрал свои. */
+    enum Column { COMPANY, STAGE, STATE, OWNER, NEXT, AMOUNT, PRIORITY, PRICE_TYPE, PARTNER, TYPE, CATEGORY, PAYMENT, REGISTRATION, CREATED, UPDATED }
+
+    static final Set<Column> DEFAULT_COLUMNS = Collections.unmodifiableSet(EnumSet.range(Column.COMPANY, Column.AMOUNT));
+
+    /** Выбранные колонки в порядке справочника; неизвестные значения из адреса пропускаются. */
+    static Set<Column> columns(HttpServletRequest request) {
+        String[] raw = request.getParameterValues("cols");
+        Set<String> chosen = raw == null ? Set.of() : Set.of(Stream.of(raw).distinct().toArray(String[]::new));
+        EnumSet<Column> result = EnumSet.noneOf(Column.class);
+        Stream.of(Column.values()).filter(c -> chosen.contains(c.name())).forEach(result::add);
+        return result.isEmpty() ? DEFAULT_COLUMNS : result;
+    }
 
     record Chip(String label, String value, String remove) {
     }
@@ -35,7 +53,20 @@ final class DealRegistryUi {
                 url.queryParam(parameter, encode(value));
             }
         }
+        Set<Column> columns = columns(request);
+        if (!columns.equals(DEFAULT_COLUMNS)) {
+            columns.forEach(column -> url.queryParam("cols", column.name()));
+        }
         return url.build(true).toUriString();
+    }
+
+    /** Адрес без номера страницы для сохранения вида. Чужие адреса отбрасываются. */
+    static String viewAddress(String address) {
+        String safe = backAddress(address);
+        if (safe == null || !DEALS.equals(URI.create(safe).getRawPath())) {
+            return null;
+        }
+        return UriComponentsBuilder.fromUriString(safe).replaceQueryParam("page").fragment(null).build(true).toUriString();
     }
 
     static List<Chip> chips(HttpServletRequest request, Map<String, String> labels, Map<String, String> values) {

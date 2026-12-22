@@ -8,8 +8,8 @@
 <main class="content wide">
     <div class="page-head">
         <div>
-            <h1 th:if="${inbox and !archiveView}" th:text="#{tasks.tab.inbox}">Входящие запросы</h1>
-            <h1 th:if="${inbox and archiveView}" th:text="#{tasks.archive.inbox.title}">Архив входящих запросов</h1>
+            <h1 th:if="${inbox and !archiveView}" th:text="#{tasks.tab.inbox}">Задачи</h1>
+            <h1 th:if="${inbox and archiveView}" th:text="#{tasks.archive.inbox.title}">Архив задач</h1>
             <h1 th:if="${!inbox}" th:text="${boardInfo.name} + (${archiveView} ? ' - ' + #{tasks.tab.archive} : '')">Доска</h1>
             <p class="muted board-desc" th:if="${!inbox and boardInfo.description != null}" th:text="${boardInfo.description}"></p>
             <p class="muted small board-members" th:if="${!inbox}"

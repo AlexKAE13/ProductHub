@@ -951,7 +951,11 @@ html[data-theme="dark"] .prio-flag.prio-LOW { color: #5b97ee; } html[data-theme=
 
 
 
-.crm-content { --crm-surface: var(--surface-solid); --crm-subtle: var(--surface-solid); }
+.crm-content { --crm-surface: var(--surface-solid); --crm-subtle: var(--surface-solid); --crm-tab-bg: var(--surface); --crm-tab-line: var(--hair-strong); --crm-tab-radius: var(--r-md); }
+.crm-stepper { border-color: var(--hair-strong); border-radius: 999px; background: var(--field); }
+.crm-stepper > a, .crm-period-pick > summary { border-radius: 999px; }
+.crm-period-pop { border-color: var(--hair-strong); border-radius: var(--r-md); box-shadow: var(--shadow); }
+.crm-period-grid a { border-radius: var(--r-sm); }
 .crm-content :is(.block, .crm-table-scroll, .crm-board .task-card, .scheme-workspace) {
     background: var(--crm-surface);
 }
