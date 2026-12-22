@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title th:text="#{mail.templates}"></title></head>
+<body>
+<main class="content wide crm-content">
+    <div class="page-head">
+        <h1 th:text="#{mail.templates}"></h1>
+        <a class="btn" th:href="@{/mail/templates(create=true)}" th:text="#{mail.templates.new}"></a>
+    </div>
+    <div class="mail-templates">
+        <nav class="block" th:aria-label="#{mail.templates}">
+            <p class="empty-note" th:if="${templates.isEmpty()}" th:text="#{mail.templates.empty}"></p>
+            <a th:each="t : ${templates}" th:href="@{/mail/templates(id=${t.id})}"
+               th:aria-current="${selected != null and selected.id == t.id} ? 'page' : null">
+                <span th:text="${t.name}"></span>
+                <small class="muted" th:text="${t.shared()} ? #{mail.shared} : #{mail.personal}"></small>
+            </a>
+        </nav>
+        <form class="block" method="post" th:object="${form}"
+              th:action="${selected == null} ? @{/mail/templates} : @{/mail/templates/{id}(id=${selected.id})}">
+            <div class="field"><label for="name" th:text="#{mail.template.name}"></label>
+                <input type="text" th:field="*{name}" maxlength="120" required th:readonly="${!canEdit}">
+                <p class="error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></p></div>
+            <div class="field"><label for="subject" th:text="#{mail.subject}"></label>
+                <input type="text" th:field="*{subject}" maxlength="300" th:readonly="${!canEdit}">
+                <p class="error" th:if="${#fields.hasErrors('subject')}" th:errors="*{subject}"></p></div>
+            <div class="field"><label for="body" th:text="#{mail.body}"></label>
+                <textarea th:field="*{body}" rows="12" maxlength="8000" th:readonly="${!canEdit}"></textarea>
+                <p class="error" th:if="${#fields.hasErrors('body')}" th:errors="*{body}"></p></div>
+            <th:block th:if="${canEdit}">
+                <div class="mail-marks" role="group" th:aria-label="#{mail.marks}">
+                    <button type="button" class="btn" th:each="m : ${marks}" th:data-mail-mark="${m}" th:text="${m}"></button>
+                </div>
+                <label class="check" th:if="${selected == null and lead}"><input type="checkbox" name="shared" value="true" th:checked="${form.shared}">
+                    <span th:text="#{mail.template.forAll}"></span></label>
+                <div class="actions">
+                    <button type="submit" class="btn primary" th:text="#{common.save}"></button>
+                    <button type="submit" class="btn" th:if="${selected != null}" formnovalidate
+                            th:formaction="@{/mail/templates/{id}/delete(id=${selected.id})}" th:text="#{mail.template.delete}"></button>
+                </div>
+            </th:block>
+        </form>
+    </div>
+</main>
+</body>
+</html>

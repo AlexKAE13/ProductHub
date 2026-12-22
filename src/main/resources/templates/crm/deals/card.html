@@ -202,6 +202,8 @@
         </details>
     </section>
 
+    <div th:attr="hx-get=@{/mail/deals/{id}(id=${d.id})}" hx-trigger="load" hx-swap="outerHTML"></div>
+
     <section class="block" id="deal-items">
         <h2 th:text="#{crm.deal.specificationItems}"></h2>
         <p th:if="${pasteReport != null}" class="muted" role="status" th:text="${pasteReport}"></p>

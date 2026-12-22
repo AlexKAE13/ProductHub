@@ -64,6 +64,7 @@
             </li>
         </ul>
     </section>
+    <div th:attr="hx-get=@{/mail/companies/{id}(id=${company.id})}" hx-trigger="load" hx-swap="outerHTML"></div>
     <section class="block" id="marketing" th:unless="${marketing.linked.isEmpty() and marketing.available.isEmpty()}">
         <h2 th:text="#{crm.marketing}"></h2>
         <p class="error" role="alert" th:if="${error != null}" th:text="#{${error}}"></p>
@@ -277,7 +278,7 @@
                     <a th:if="${editing}" th:href="@{${companyPath + '/contacts/' + contact.id + '/edit' + registrySuffix}}"
                        th:text="${contact.name}"></a>
                 </td>
-                <td th:text="${contact.position}"></td><td th:text="${contact.email}"></td><td th:text="${contact.phone}"></td>
+                <td th:text="${contact.position}"></td><td><span th:replace="~{mail/compose :: address(${contact.email}, ${company.id}, ${contact.id}, null, ${contact.name})}"></span></td><td th:text="${contact.phone}"></td>
                 <td><span th:each="site, it : ${contact.sites}" th:text="${site.name} + (${it.last} ? '' : ', ')"></span></td>
                 <td>
                     <span th:unless="${contact.prospect.isEmpty()}" th:text="#{${'crm.prospect.' + contact.prospect}}"></span>

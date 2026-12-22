@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title th:text="#{menu.mail}"></title></head>
+<body>
+<main class="content mail-page" id="mail-client"
+      th:attr="data-user=${#authentication.principal.fullName},
+              data-l-no-subject=#{mail.noSubject},
+              data-l-no-recipient=#{mail.noRecipient},
+              data-l-need-address=#{mail.needAddress},
+              data-l-sent=#{mail.test.sent},
+              data-l-draft=#{mail.draftSaved},
+              data-l-saving=#{mail.draftSaving},
+              data-l-moved=#{mail.moved},
+              data-l-archived=#{mail.archived},
+              data-l-trashed=#{mail.trashed},
+              data-l-undo=#{mail.undo},
+              data-l-forwarded=#{mail.forwarded},
+              data-l-read=#{mail.markRead},
+              data-l-unread=#{mail.markUnread},
+              data-l-hello=#{mail.hello},
+              data-l-failed=#{mail.error.failed},
+              data-l-file-size=#{mail.error.fileSize},
+              data-l-selected=#{mail.selected},
+              data-l-contact-added=#{mail.contactAdded},
+              data-l-folder-delete=#{mail.folder.deleteConfirm},
+              data-l-discard=#{mail.discardConfirm},
+              data-l-to-line=#{mail.toLine},
+              data-l-cc-line=#{mail.ccLine},
+              data-l-link=#{mail.format.linkPrompt},
+              data-l-reply=#{mail.replyExample.done},
+              data-l-me=#{mail.me},
+              data-l-deals=#{mail.dealChoose},
+              data-l-no-materials=#{mail.materials.empty}">
+    <div class="page-head">
+        <h1 th:text="#{menu.mail}"></h1>
+        <div class="actions"><a class="crm-secondary-link" th:href="@{/mail/accounts}" th:text="#{mail.accounts}"></a>
+            <a class="crm-secondary-link" th:href="@{/mail/templates}" th:text="#{mail.templates}"></a></div>
+    </div>
+    <p class="mail-test" role="note"><b th:text="#{mail.test.title}"></b> <span th:text="#{mail.test.text}"></span></p>
+    <p class="empty-note" th:if="${accounts.isEmpty()}"><a th:href="@{/mail/accounts(create=true)}" th:text="#{mail.accounts.new}"></a></p>
+    <th:block th:unless="${accounts.isEmpty()}">
+    <div class="mail-tools" role="toolbar" th:aria-label="#{mail.tools}">
+        <button type="button" class="link-btn mail-tool" data-act="folders" aria-pressed="false" th:title="#{mail.foldersToggle}" th:aria-label="#{mail.foldersToggle}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+        <button type="button" class="btn primary" data-act="new" th:title="#{mail.key(#{mail.new},'N')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span th:text="#{mail.new}"></span></button>
+        <span class="mail-sep"></span>
+        <button type="button" class="link-btn mail-tool" data-act="reply" th:title="#{mail.key(#{mail.reply},'R')}" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6"/></svg><span th:text="#{mail.reply}"></span></button>
+        <button type="button" class="link-btn mail-tool" data-act="replyAll" th:title="#{mail.key(#{mail.replyAll},'Shift+R')}" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7 7 12l5 5M7 7l-5 5 5 5M7 12h9a6 6 0 0 1 6 6"/></svg><span th:text="#{mail.replyAll}"></span></button>
+        <button type="button" class="link-btn mail-tool" data-act="forward" th:title="#{mail.key(#{mail.forward},'F')}" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 7 5 5-5 5M20 12H10a6 6 0 0 0-6 6"/></svg><span th:text="#{mail.forward}"></span></button>
+        <span class="mail-sep"></span>
+        <button type="button" class="link-btn mail-tool" data-act="trash" th:title="#{mail.key(#{mail.delete},'Delete')}" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span th:text="#{mail.delete}"></span></button>
+        <button type="button" class="link-btn mail-tool" data-act="archive" th:title="#{mail.key(#{mail.toArchive},'E')}" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/></svg><span th:text="#{mail.toArchive}"></span></button>
+        <button type="button" class="link-btn mail-tool" data-act="flag" th:title="#{mail.key(#{mail.flag},'S')}" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h12l-2 4 2 4H5"/></svg><span class="sr-only" th:text="#{mail.flag}"></span></button>
+        <button type="button" class="link-btn mail-tool" data-act="unread" th:title="#{mail.key(#{mail.markUnread},'U')}" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 7 9-7"/></svg><span class="sr-only" th:text="#{mail.markUnread}"></span></button>
+        <select class="mail-move" data-move data-plain disabled th:aria-label="#{mail.move}"><option value="" th:text="#{mail.move}"></option></select>
+    </div>
+    <div class="mail-panes">
+        <div class="mail-box">
+        <nav class="mail-folders" th:aria-label="#{mail.folders}">
+            <section class="mail-account" th:each="a : ${accounts}" th:data-account="${a.id}" th:data-email="${a.email}" th:data-signature="${a.signature}">
+                <button type="button" class="link-btn mail-account-head" data-toggle-account aria-expanded="true" th:title="${a.name}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><span class="mail-initial" aria-hidden="true" th:text="${#strings.substring(a.name, 0, 1)}"></span><span class="mail-account-name"><b th:text="${a.name}"></b><small th:text="${a.email}"></small></span></button>
+                <div class="mail-account-folders">
+                    <button type="button" class="link-btn mail-folder" data-folder="INBOX" th:title="#{mail.folder.inbox}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6z"/></svg><span class="mail-folder-name" th:text="#{mail.folder.inbox}"></span><span class="mail-count" data-count hidden></span></button>
+                    <button type="button" class="link-btn mail-folder" data-folder="DRAFTS" th:title="#{mail.folder.drafts}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg><span class="mail-folder-name" th:text="#{mail.folder.drafts}"></span><span class="mail-count" data-count hidden></span></button>
+                    <button type="button" class="link-btn mail-folder" data-folder="SENT" th:title="#{mail.folder.sent}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg><span class="mail-folder-name" th:text="#{mail.folder.sent}"></span><span class="mail-count" data-count hidden></span></button>
+                    <button type="button" class="link-btn mail-folder" data-folder="ARCHIVE" th:title="#{mail.folder.archive}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/></svg><span class="mail-folder-name" th:text="#{mail.folder.archive}"></span><span class="mail-count" data-count hidden></span></button>
+                    <button type="button" class="link-btn mail-folder" data-folder="TRASH" th:title="#{mail.folder.trash}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span class="mail-folder-name" th:text="#{mail.folder.trash}"></span><span class="mail-count" data-count hidden></span></button>
+                    <div data-custom></div>
+                    <button type="button" class="link-btn mail-folder mail-folder-add" data-act="addFolder" th:title="#{mail.folder.new}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="mail-folder-name" th:text="#{mail.folder.new}"></span></button>
+                </div>
+            </section>
+        </nav>
+        <div class="mail-split" data-split="folders" role="separator" aria-orientation="vertical" tabindex="0" th:aria-label="#{mail.foldersWidth}"></div>
+        <div class="mail-list">
+            <div class="mail-list-head">
+                <input type="search" data-search maxlength="200" autocomplete="off" th:placeholder="#{mail.search}" th:aria-label="#{mail.search}">
+                <div class="mail-filter" role="group" th:aria-label="#{mail.filter}">
+                    <input type="checkbox" data-select-all th:title="#{mail.selectAll}" th:aria-label="#{mail.selectAll}">
+                    <button type="button" class="link-btn" data-filter="" aria-pressed="true" th:text="#{mail.filter.all}"></button>
+                    <button type="button" class="link-btn" data-filter="unread" aria-pressed="false" th:text="#{mail.filter.unread}"></button>
+                    <button type="button" class="link-btn" data-filter="client" aria-pressed="false" th:text="#{mail.filter.client}"></button>
+                    <button type="button" class="link-btn" data-filter="flagged" aria-pressed="false" th:title="#{mail.filter.flagged}" th:aria-label="#{mail.filter.flagged}">⚑</button>
+                </div>
+            </div>
+            <div data-rows></div>
+            <p class="empty-note" data-empty hidden th:text="#{mail.empty}"></p>
+            <button type="button" class="btn mail-more" data-act="more" hidden th:text="#{mail.more}"></button>
+        </div>
+        </div>
+        <div class="mail-split wide" data-split="list" role="separator" aria-orientation="vertical" tabindex="0" th:aria-label="#{mail.listWidth}"></div>
+        <article class="mail-read">
+            <p class="empty-note" data-none th:text="#{mail.choose}"></p>
+            <div data-letter hidden>
+                <button type="button" class="btn mail-back" data-act="back" th:text="#{mail.back}"></button>
+                <h2 data-subject></h2>
+                <div class="mail-client-card" data-client>
+                    <span data-companies></span>
+                    <label data-deal-box><span class="muted" th:text="#{mail.deal}"></span> <select data-deal data-plain></select></label>
+                    <a data-deal-link th:text="#{mail.openDeal}"></a>
+                </div>
+                <div class="mail-client-card" data-unknown><span th:text="#{mail.unknown}"></span>
+                    <button type="button" class="btn" data-act="contact" th:text="#{mail.addContact}"></button></div>
+                <div data-letters></div>
+            </div>
+        </article>
+    </div>
+
+    <template id="mail-row"><div class="mail-item" draggable="true">
+        <span class="mail-pick"><span class="mail-avatar" data-initials aria-hidden="true"></span><input type="checkbox" data-pick th:aria-label="#{mail.pick}"></span>
+        <button type="button" class="link-btn mail-item-text" data-open><span class="mail-item-top"><b data-name></b><small class="mail-size" data-size></small><span class="mail-flag" data-flag th:title="#{mail.flag}">⚑</span><span class="mail-clip" data-clip th:title="#{mail.files}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m20 11-8.500 8.500a5 5 0 0 1-7-7L13 4a3.500 3.500 0 0 1 5 5l-8.500 8.500a2 2 0 0 1-3-3L14 7"/></svg></span><time data-time></time></span><span data-subject></span><small data-preview></small><small class="mail-item-client" data-company></small></button></div></template>
+
+    <template id="mail-letter"><details class="mail-letter">
+        <summary><span class="mail-avatar" data-initials aria-hidden="true"></span><b data-name></b><small data-preview></small><time data-time></time></summary>
+        <div class="mail-from"><button type="button" class="link-btn mail-copy" data-address th:title="#{mail.copy}"></button><small class="muted" data-to></small></div>
+        <div class="mail-text" data-body></div>
+        <div class="mail-files" data-files></div>
+        <div class="actions">
+            <button type="button" class="btn primary" data-act="edit" th:text="#{mail.continue}"></button>
+            <button type="button" class="btn" data-act="reply" th:text="#{mail.reply}"></button>
+            <button type="button" class="btn" data-act="replyAll" th:text="#{mail.replyAll}"></button>
+            <button type="button" class="btn" data-act="forward" th:text="#{mail.forward}"></button>
+            <button type="button" class="btn" data-act="example" th:text="#{mail.replyExample}"></button>
+        </div>
+    </details></template>
+
+    <template id="mail-folder-row"><div class="mail-folder-custom"><button type="button" class="link-btn mail-folder" data-folder="CUSTOM"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="mail-folder-name"></span><span class="mail-count" data-count hidden></span></button><button type="button" class="link-btn mail-folder-edit" data-act="editFolder" th:title="#{mail.folder.edit}" th:aria-label="#{mail.folder.edit}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button></div></template>
+
+    <dialog class="scheme-dialog mail-dialog mail-editor" id="mail-editor" aria-labelledby="mail-editor-title">
+        <form class="mail-compose" method="dialog" novalidate>
+            <div class="mail-editor-head"><h2 id="mail-editor-title" th:text="#{mail.new}"></h2><small class="muted" data-state role="status"></small></div>
+            <div class="mail-row"><label for="me-from" th:text="#{mail.from}"></label>
+                <select id="me-from" name="from" data-plain><option th:each="a : ${accounts}" th:value="${a.id}" th:text="${a.email}"></option></select></div>
+            <div class="mail-row"><label for="me-to" th:text="#{mail.to}"></label><div class="mail-to"><input id="me-to" name="to" maxlength="4000" autocomplete="off" data-people role="combobox" aria-expanded="false" aria-controls="me-people">
+                <button type="button" class="link-btn" data-act="copies" th:text="#{mail.copies}"></button></div></div>
+            <div class="mail-row" data-copy-row hidden><label for="me-cc" th:text="#{mail.cc}"></label><input id="me-cc" name="cc" maxlength="4000" autocomplete="off" data-people role="combobox" aria-expanded="false" aria-controls="me-people"></div>
+            <div class="mail-row" data-copy-row hidden><label for="me-bcc" th:text="#{mail.bcc}"></label><input id="me-bcc" name="bcc" maxlength="4000" autocomplete="off" data-people role="combobox" aria-expanded="false" aria-controls="me-people"></div>
+            <div class="mail-people" id="me-people" role="listbox" th:aria-label="#{mail.contacts}" hidden></div>
+            <div class="mail-row"><label for="me-template" th:text="#{mail.template}"></label>
+                <select id="me-template" name="template" data-plain><option value="" th:text="#{mail.template.none}"></option>
+                    <option th:each="t : ${templates}" th:value="${t.id}" th:text="${t.name}" th:data-subject="${t.subject}" th:data-body="${t.body}"></option></select></div>
+            <div class="mail-row"><label for="me-subject" th:text="#{mail.subject}"></label><input id="me-subject" name="subject" maxlength="300" autocomplete="off"></div>
+            <div class="mail-format" role="toolbar" th:aria-label="#{mail.format}">
+                <button type="button" class="link-btn" data-format="bold" th:title="#{mail.format.bold}" th:aria-label="#{mail.format.bold}"><b>Ж</b></button>
+                <button type="button" class="link-btn" data-format="italic" th:title="#{mail.format.italic}" th:aria-label="#{mail.format.italic}"><i>К</i></button>
+                <button type="button" class="link-btn" data-format="underline" th:title="#{mail.format.underline}" th:aria-label="#{mail.format.underline}"><u>Ч</u></button>
+                <button type="button" class="link-btn" data-format="insertUnorderedList" th:title="#{mail.format.list}" th:aria-label="#{mail.format.list}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
+                <button type="button" class="link-btn" data-format="createLink" th:title="#{mail.format.link}" th:aria-label="#{mail.format.link}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg></button>
+                <span class="mail-sep"></span>
+                <button type="button" class="link-btn" data-act="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m20 11-8.500 8.500a5 5 0 0 1-7-7L13 4a3.500 3.500 0 0 1 5 5l-8.500 8.500a2 2 0 0 1-3-3L14 7"/></svg><span th:text="#{mail.attach}"></span></button>
+                <button type="button" class="link-btn" data-act="materials" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7z"/></svg><span th:text="#{mail.attachHub}"></span></button>
+                <input type="file" data-file data-native="true" multiple hidden>
+            </div>
+            <div class="mail-materials" data-materials hidden><input type="search" maxlength="200" autocomplete="off" data-material-search th:placeholder="#{mail.materials.search}" th:aria-label="#{mail.materials.search}"><div data-material-rows></div></div>
+            <div class="mail-edit" contenteditable="true" role="textbox" aria-multiline="true" data-edit th:aria-label="#{mail.body}"></div>
+            <div class="mail-files" data-edit-files></div>
+            <div class="scheme-dialog-actions">
+                <button type="button" class="btn danger" data-act="discard" th:text="#{mail.discard}"></button>
+                <button type="button" class="btn" data-act="close" th:text="#{mail.closeDraft}"></button>
+                <button type="button" class="btn primary" data-act="send" th:text="#{mail.send}"></button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="scheme-dialog" id="mail-contact" aria-labelledby="mail-contact-title">
+        <form method="dialog"><h2 id="mail-contact-title" th:text="#{mail.addContact}"></h2>
+            <div class="field"><label for="mc-company" th:text="#{mail.company}"></label><select id="mc-company" name="company" required data-plain></select></div>
+            <div class="field"><label for="mc-name" th:text="#{mail.contactName}"></label><input id="mc-name" name="name" maxlength="200" required></div>
+            <div class="field"><label for="mc-position" th:text="#{crm.position}"></label><input id="mc-position" name="position" maxlength="200"></div>
+            <div class="scheme-dialog-actions"><button type="submit" class="btn" value="cancel" formnovalidate th:text="#{common.cancel}"></button>
+                <button type="submit" class="btn primary" value="save" th:text="#{common.save}"></button></div></form>
+    </dialog>
+    <dialog class="scheme-dialog" id="mail-folder-dialog" aria-labelledby="mail-folder-title">
+        <form method="dialog"><h2 id="mail-folder-title" th:text="#{mail.folder.title}"></h2>
+            <div class="field"><label for="mf-name" th:text="#{mail.template.name}"></label><input id="mf-name" name="name" maxlength="80" required></div>
+            <div class="scheme-dialog-actions"><button type="submit" class="btn danger" value="delete" formnovalidate data-folder-delete th:text="#{mail.delete}"></button>
+                <button type="submit" class="btn" value="cancel" formnovalidate th:text="#{common.cancel}"></button>
+                <button type="submit" class="btn primary" value="save" th:text="#{common.save}"></button></div></form>
+    </dialog>
+    <script th:src="@{/js/mail-client.js}" defer></script>
+    </th:block>
+</main>
+</body>
+</html>
