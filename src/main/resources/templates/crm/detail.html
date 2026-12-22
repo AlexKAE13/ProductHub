@@ -272,7 +272,7 @@
                     <a th:if="${editing}" th:href="@{${companyPath + '/contacts/' + contact.id + '/edit' + registrySuffix}}"
                        th:text="${contact.name}"></a>
                 </td>
-                <td th:text="${contact.position}"></td><td th:text="${contact.email}"></td><td th:text="${contact.phone}"></td>
+                <td th:text="${contact.position}"></td><td><span th:replace="~{mail/compose :: address(${contact.email}, ${company.id}, ${contact.id}, null, ${contact.name})}"></span></td><td th:text="${contact.phone}"></td>
                 <td><span th:each="site, it : ${contact.sites}" th:text="${site.name} + (${it.last} ? '' : ', ')"></span></td>
                 <td>
                     <span th:unless="${contact.prospect.isEmpty()}" th:text="#{${'crm.prospect.' + contact.prospect}}"></span>

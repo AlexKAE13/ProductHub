@@ -170,6 +170,8 @@
         </details>
     </section>
 
+    <div th:attr="hx-get=@{/mail/deals/{id}(id=${d.id})}" hx-trigger="load" hx-swap="outerHTML"></div>
+
     <section class="block">
         <h2 th:text="#{crm.deal.parties}"></h2>
         <ul th:unless="${card.team.isEmpty()}"><li th:each="person : ${card.team}" th:text="${person.name}"></li></ul>

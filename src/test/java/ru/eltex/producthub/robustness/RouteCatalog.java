@@ -58,6 +58,8 @@ final class RouteCatalog {
             new String[] {"/directories/tags/", "id", "select min(id) from tag"},
             new String[] {"/feedback/comments/", "id", "select min(id) from feedback_comment"},
             new String[] {"/firmware/", "id", "select min(id) from firmware where deleted = false"},
+            new String[] {"/mail/deals/", "id", "select min(id) from crm_deal"},
+            new String[] {"/mail/templates/", "id", "select min(id) from mail_template"},
             new String[] {"/questions/", "id", "select min(id) from question"},
             new String[] {"/scheme-builder/saved/", "id", "select min(id) from saved_scheme"},
             new String[] {"/skus/", "id", "select min(id) from sku where deleted = false"},

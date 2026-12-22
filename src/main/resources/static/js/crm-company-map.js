@@ -185,6 +185,16 @@ export function setupSchemeStorage(root, messages, readGraph, restoreGraph, edit
         return [block.detail, deals.length ? messages.mapTotal + ': ' + deals.length : ''].filter(Boolean).join(' · ');
     }
 
+    // Клик по адресу копирует его (mail.js).
+    function emailButton(value) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'link-btn mail-copy';
+        button.dataset.copyEmail = value;
+        button.textContent = value;
+        return button;
+    }
+
     function contactRows(block) {
         if (mode !== 'people' || !block) return [];
         return [['mapEmail', block.email, 'mailto:'], ['mapPhone', block.phone, 'tel:']]
@@ -193,10 +203,14 @@ export function setupSchemeStorage(root, messages, readGraph, restoreGraph, edit
                 const term = document.createElement('dt');
                 term.textContent = messages[key];
                 const description = document.createElement('dd');
-                const link = document.createElement('a');
-                link.href = scheme + (scheme === 'tel:' ? value.replace(/[^0-9+]/g, '') : value);
-                link.textContent = value;
-                description.append(link);
+                if (scheme === 'mailto:') {
+                    description.append(emailButton(value));
+                } else {
+                    const link = document.createElement('a');
+                    link.href = scheme + value.replace(/[^0-9+]/g, '');
+                    link.textContent = value;
+                    description.append(link);
+                }
                 return [term, description];
             });
     }
@@ -314,7 +328,7 @@ export function setupSchemeStorage(root, messages, readGraph, restoreGraph, edit
                 if (mode === 'people') {
                     cell(block.role || block.detail);
                     cell(messages['mapInfluence' + block.influence]);
-                    cell(block.email);
+                    if (block.email) row.insertCell().append(emailButton(block.email)); else cell('');
                     cell(block.phone);
                 } else {
                     cell(displayDetail(block));

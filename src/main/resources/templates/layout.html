@@ -37,6 +37,7 @@
     <script th:src="@{/js/list-toolbar.js}" defer></script>
     <script th:src="@{/js/toast.js}" defer></script>
     <script th:src="@{/js/notifications.js}" defer></script>
+    <script th:src="@{/js/mail.js}" defer></script>
 </head>
 <body th:class="${@currentSettings.get().bodyClasses()}" th:attr="data-view=${pageView},data-route=${pageRoute}">
 <script>(function () { var b = document.body; if (b.classList.contains('layout-side') && window.innerWidth < 1100 && !b.classList.contains('sidebar-collapsed')) { b.classList.add('sidebar-collapsed'); b.dataset.autoCollapsed = '1'; } })();</script>
@@ -66,6 +67,8 @@
         <a th:href="@{/crm}" th:title="#{menu.crm}" th:classappend="${activeMenu == 'crm'} ? 'active'"
            th:if="${@crmAccess.canOpen()}"><svg class="ico crm" viewBox="0 0 24 24" fill="none" stroke="currentColor"
            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M8 6V4h8v2M3 11h18m-11 0v3h4v-3"/></svg><span class="label" th:text="#{menu.crm}"></span></a>
+        <a th:href="@{/mail}" th:title="#{menu.mail}" th:classappend="${activeMenu == 'mail'} ? 'active'"
+           th:if="${@crmAccess.canOpen()}"><svg class="ico mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 7 9-7"/></svg><span class="label" th:text="#{menu.mail}"></span></a>
         <a th:href="@{/scheme-builder}" th:title="#{menu.schemeBuilder}" th:classappend="${activeMenu == 'scheme-builder'} ? 'active'"
            sec:authorize="hasAnyRole('PRODUCT','SERVICE_CENTER','SALES','RND','HEAD','ADMIN')"><svg class="ico scheme" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/><path d="M12 7v5M5 16v-4h14v4"/></svg><span class="label" th:text="#{menu.schemeBuilder}"></span></a>
         <a th:href="@{/dashboard}" th:title="#{menu.dashboard}" th:classappend="${activeMenu == 'dashboard'} ? 'active'"><svg class="ico dashboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="20" x2="6" y2="14"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="18" y1="20" x2="18" y2="10"/></svg><span class="label" th:text="#{menu.dashboard}">dashboard</span></a>
@@ -172,6 +175,9 @@
 <!-- Тосты об успешных действиях (toast.js): текст после переадресации приходит флеш-атрибутом toast -->
 <div id="hub-toasts" class="hub-toasts" role="status" aria-live="polite" aria-atomic="false"
      th:attr="data-l-close=#{toast.close},data-initial=${toast != null} ? ${#messages.msg(toast)} : null"></div>
+<!-- Подписи для mail.js: копирование адреса и письма из карточек -->
+<div id="hub-mail" sec:authorize="isAuthenticated()" hidden
+     th:attr="data-l-copied=#{mail.copied},data-l-copy-failed=#{mail.copyFailed},data-l-text-copied=#{mail.textCopied},data-l-paste=#{mail.paste},data-l-failed=#{mail.failed}"></div>
 <!-- Комментарии к интерфейсу: кнопка и панель рисуются скриптом feedback.js, подписи берутся отсюда -->
 <div id="hub-feedback" sec:authorize="hasAnyRole('PRODUCT','SERVICE_CENTER','SALES','RND','HEAD','ADMIN')" hidden
      th:attr="data-can-manage=${#authorization.expression('hasAnyRole(''PRODUCT'',''ADMIN'')')},data-l-resolve=#{feedback.resolve},data-l-reopen=#{feedback.reopen},data-l-button=#{feedback.button},data-l-title=#{feedback.title},data-l-pick=#{feedback.pick},data-l-page=#{feedback.page},

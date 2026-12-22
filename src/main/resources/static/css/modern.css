@@ -1054,3 +1054,14 @@ html[data-theme="dark"] .crm-content :is(input, textarea)::placeholder {
 :is(.btn, button).primary:disabled, :is(.btn, button).primary[aria-disabled=true] { background: color-mix(in srgb, var(--text) 12%, transparent); color: var(--muted); border-color: transparent; box-shadow: none; filter: none; text-shadow: none; }
 
 .crm-content .block.crm-empty-block { padding: 10px 20px; margin-bottom: 8px; }
+
+/* Окно "Новое письмо" */
+.mail-dialog { background: var(--surface-solid); border-color: var(--hair-strong); border-radius: var(--r-lg); }
+.mail-templates nav a:hover { background: var(--hover-gray); }
+
+/* Вкладка "Почта" */
+.mail-box, .mail-read { border-color: var(--hair); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); background: var(--surface-solid); }
+.mail-test { border-radius: var(--r-md); }
+.mail-page :is(.mail-tool, .mail-folder, .mail-account-head, .mail-filter button) { border-radius: var(--r-sm); }
+.mail-page .link-btn.mail-copy { color: var(--link); }
+.mail-item .mail-item-client { color: var(--link); }

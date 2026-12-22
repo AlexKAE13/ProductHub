@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Адрес почты: клик копирует, рядом кнопка "Написать" -->
+<span class="mail-address" th:fragment="address(email, company, contact, deal, name)" th:unless="${#strings.isEmpty(email)}">
+    <button type="button" class="link-btn mail-copy" th:data-copy-email="${email}" th:title="#{mail.copy}" th:text="${email}"></button>
+    <button type="button" class="hub-icon-button mail-write" th:data-mail-company="${company}" th:data-mail-contact="${contact}"
+            th:data-mail-deal="${deal}" th:title="#{mail.write}" th:aria-label="#{mail.writeTo(${name})}">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>
+    </button>
+</span>
+
+<section class="block mail-deal" id="deal-mail" th:fragment="deal" th:classappend="${recipients.isEmpty()} ? 'crm-empty-block'">
+    <div class="page-head">
+        <h2 th:text="#{mail.title}"></h2>
+        <a class="crm-secondary-link" th:href="@{/mail/templates}" th:text="#{mail.templates}"></a>
+    </div>
+    <p class="empty-note" th:if="${recipients.isEmpty()}" th:text="#{mail.noRecipients}"></p>
+    <th:block th:unless="${recipients.isEmpty()}">
+        <div class="mail-quick" th:unless="${templates.isEmpty()}" th:data-mail-company="${deal.companyId}" th:data-mail-deal="${deal.id}">
+            <label><span th:text="#{mail.to}"></span><select data-mail-recipient data-plain>
+                <option th:each="c : ${recipients}" th:value="${c.id}" th:text="${c.name}"></option>
+            </select></label>
+            <div class="mail-quick-list" role="group" th:aria-label="#{mail.quick}">
+                <button type="button" class="btn" th:each="t : ${templates}" th:data-mail-quick="${t.id}" th:text="${t.name}"></button>
+            </div>
+        </div>
+        <table class="table">
+            <thead><tr><th th:text="#{crm.company.contactHeading}"></th><th th:text="#{crm.position}"></th><th th:text="#{crm.email}"></th></tr></thead>
+            <tbody><tr th:each="c : ${recipients}">
+                <td th:text="${c.name}"></td><td th:text="${c.position}"></td>
+                <td><span th:replace="~{:: address(${c.email}, ${deal.companyId}, ${c.id}, ${deal.id}, ${c.name})}"></span></td>
+            </tr></tbody>
+        </table>
+    </th:block>
+</section>
+
+<form class="mail-compose" th:fragment="dialog" method="dialog" th:data-company="${company}">
+    <h2 id="mail-dialog-title" th:text="#{mail.new}"></h2>
+    <div class="mail-row"><label for="mail-to" th:text="#{mail.to}"></label>
+        <select id="mail-to" name="contact" data-plain>
+            <option th:each="c : ${recipients}" th:value="${c.id}" th:data-email="${c.email}" th:text="${c.name + ' - ' + c.email}" th:selected="${c.id == contact}"></option>
+        </select></div>
+    <div class="mail-row" th:unless="${deals.isEmpty()}"><label for="mail-deal" th:text="#{mail.deal}"></label>
+        <select id="mail-deal" name="deal" data-plain>
+            <option value="" th:text="#{crm.notSelected}"></option>
+            <option th:each="d : ${deals}" th:value="${d.id}" th:text="${d.name}" th:selected="${d.id == deal}"></option>
+        </select></div>
+    <div class="mail-row"><label for="mail-template" th:text="#{mail.template}"></label>
+        <select id="mail-template" name="template" data-plain>
+            <option value="" th:text="#{mail.template.none}"></option>
+            <option th:each="t : ${templates}" th:value="${t.id}" th:text="${t.name}"></option>
+        </select></div>
+    <div class="mail-row"><label for="mail-subject" th:text="#{mail.subject}"></label>
+        <input id="mail-subject" name="subject" maxlength="300" autocomplete="off" th:value="${text.subject}"></div>
+    <textarea id="mail-body" name="body" rows="12" maxlength="8000" th:aria-label="#{mail.body}" th:text="${text.body}"></textarea>
+    <div class="scheme-dialog-actions">
+        <button type="submit" class="btn" value="cancel" formnovalidate th:text="#{common.cancel}"></button>
+        <button type="button" class="btn" data-mail-copy-text th:text="#{mail.copyText}"></button>
+        <button type="button" class="btn primary" data-mail-open th:text="#{mail.open}"></button>
+    </div>
+</form>
+</body>
+</html>
