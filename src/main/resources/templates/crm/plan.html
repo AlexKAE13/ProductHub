@@ -2,48 +2,132 @@
 <html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
 <head><title th:text="#{crm.plan}"></title></head>
 <body>
-<main class="content wide crm-content" th:with="crmSection='plan'">
+<main class="content wide crm-content" th:with="crmSection='plan',period=${view.period},periodCode=${view.period.quarter ? 'quarter' : 'month'},report=${view.report}">
     <div class="page-head"><h1 th:text="#{crm.plan}"></h1></div>
-    <nav th:replace="~{crm/navigation :: links}"></nav>
+    <div class="crm-shell-nav"><nav th:replace="~{crm/navigation :: links}"></nav></div>
+    <div class="crm-tab-panel">
     <p class="error" role="alert" th:if="${error != null}" th:text="#{${error}}"></p>
-    <p class="muted" th:if="${report.skipped > 0}" th:text="#{crm.plan.skipped(${report.skipped})}"></p>
-    <nav class="filters" th:aria-label="#{crm.plan.month}">
-        <a class="btn" th:href="@{/crm/plan(year=${prev.year},month=${prev.monthValue})}" th:text="'< ' + #{crm.plan.prev}"></a>
-        <strong th:text="#{${'crm.plan.m' + ym.monthValue}} + ' ' + ${ym.year}"></strong>
-        <a class="btn" th:href="@{/crm/plan(year=${next.year},month=${next.monthValue})}" th:text="#{crm.plan.next} + ' >'"></a>
-    </nav>
-    <form method="post" th:action="@{/crm/plan}">
+    <div class="crm-period">
+        <form method="get" th:action="@{/crm/plan}">
+            <input type="hidden" name="year" th:value="${ym.year}">
+            <input type="hidden" name="month" th:value="${ym.monthValue}">
+            <div th:replace="~{components/segmented-switch :: group(#{crm.plan.period}, true, ~{::planPeriodOptions})}">
+                <th:block th:fragment="planPeriodOptions">
+                    <th:block th:replace="~{components/segmented-switch :: option('period', 'month', ${!period.quarter}, #{crm.plan.month})}"></th:block>
+                    <th:block th:replace="~{components/segmented-switch :: option('period', 'quarter', ${period.quarter}, #{crm.plan.quarter})}"></th:block>
+                </th:block>
+            </div>
+            <noscript><button class="btn" type="submit" th:text="#{common.show}"></button></noscript>
+        </form>
+        <div class="crm-stepper">
+            <a th:href="@{/crm/plan(period=${periodCode},year=${prev.year},month=${prev.monthValue})}" th:aria-label="#{crm.plan.prev}" th:title="#{crm.plan.prev}">‹</a>
+            <details class="crm-period-pick">
+                <summary th:title="#{crm.plan.pick}">
+                    <span th:text="${period.quarter} ? #{crm.plan.quarter.name(${period.quarterNumber},${#strings.toString(ym.year)})} : (#{${'crm.plan.m' + ym.monthValue}} + ' ' + ${ym.year})"></span>
+                    <span class="crm-period-arrow" aria-hidden="true">▾</span>
+                </summary>
+                <div class="crm-period-pop" th:data-year="${ym.year}">
+                    <div class="crm-period-year">
+                        <button type="button" class="link-btn" data-year-step="-1" th:aria-label="#{crm.plan.year.prev}">‹</button>
+                        <strong data-year-label aria-live="polite" th:text="${ym.year}"></strong>
+                        <button type="button" class="link-btn" data-year-step="1" th:aria-label="#{crm.plan.year.next}">›</button>
+                    </div>
+                    <div class="crm-period-grid" th:if="${!period.quarter}">
+                        <a th:each="m : ${#numbers.sequence(1, 12)}" th:href="@{/crm/plan(period='month',year=${ym.year},month=${m})}"
+                           th:aria-label="#{${'crm.plan.m' + m}}" th:aria-current="${m == ym.monthValue} ? 'date' : null"
+                           th:with="name=#{${'crm.plan.m' + m}}" th:text="${#strings.substring(name, 0, 3)}"></a>
+                    </div>
+                    <div class="crm-period-grid quarters" th:if="${period.quarter}">
+                        <a th:each="q : ${#numbers.sequence(1, 4)}" th:href="@{/crm/plan(period='quarter',year=${ym.year},month=${q * 3 - 2})}"
+                           th:aria-current="${q == period.quarterNumber} ? 'date' : null" th:text="#{crm.plan.quarter.short(${q})}"></a>
+                    </div>
+                </div>
+            </details>
+            <a th:href="@{/crm/plan(period=${periodCode},year=${next.year},month=${next.monthValue})}" th:aria-label="#{crm.plan.next}" th:title="#{crm.plan.next}">›</a>
+        </div>
+        <a class="btn" th:href="@{/crm/plan(period=${periodCode},year=${current.year},month=${current.monthValue})}" th:text="#{crm.plan.today}"></a>
+    </div>
+
+    <dl class="crm-plan-tiles">
+        <div><dt th:text="#{crm.plan.tile.plan}"></dt><dd><span th:replace="~{crm/plan-parts :: money(${view.headline.plan})}"></span></dd></div>
+        <div><dt th:text="#{crm.plan.tile.fact}"></dt><dd><span th:replace="~{crm/plan-parts :: money(${view.headline.fact})}"></span></dd></div>
+        <div><dt th:text="#{crm.plan.tile.percent}"></dt><dd th:text="${view.headline.percent == null} ? '-' : ${view.headline.percent} + ' %'"></dd></div>
+        <div class="forecast"><dt><span th:text="#{crm.plan.tile.forecast}"></span> <span th:text="#{crm.plan.tile.deals(${view.forecast.count})}"></span></dt>
+            <dd><span th:replace="~{crm/plan-parts :: money(${view.forecast.amount})}"></span></dd></div>
+    </dl>
+    <p class="muted small" th:if="${report.skipped > 0}" th:text="#{crm.plan.skipped(${report.skipped})}"></p>
+
+    <div class="crm-table-scroll" th:if="${period.quarter}">
+        <table class="table" id="plan-months">
+            <thead><tr><th th:text="#{crm.plan.month}"></th><th class="num" th:text="#{crm.plan.plan}"></th><th class="num" th:text="#{crm.plan.fact}"></th>
+                <th class="num" th:text="#{crm.plan.percent}"></th></tr></thead>
+            <tbody>
+            <tr th:each="m : ${view.months}">
+                <td><a th:href="@{/crm/plan(period='month',year=${m.month.year},month=${m.month.monthValue})}" th:text="#{${'crm.plan.m' + m.month.monthValue}}"></a></td>
+                <th:block th:replace="~{crm/plan-parts :: cells(${m.line})}"></th:block>
+            </tr>
+            <tr class="crm-plan-total"><td th:text="#{crm.plan.quarter.total}"></td><th:block th:replace="~{crm/plan-parts :: cells(${view.headline})}"></th:block></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <section class="crm-plan-section" aria-labelledby="plan-upcoming">
+        <h2 id="plan-upcoming" th:text="#{crm.plan.upcoming}"></h2>
+        <th:block th:if="${view.forecast.deals.isEmpty()}"><div th:replace="~{components/empty-state :: state('base', #{crm.plan.upcoming.empty}, #{crm.plan.upcoming.hint}, null, null)}"></div></th:block>
+        <div class="crm-table-scroll" th:unless="${view.forecast.deals.isEmpty()}">
+            <table class="table" id="plan-deals">
+                <thead><tr><th th:text="#{crm.plan.upcoming.company}"></th><th th:text="#{crm.plan.upcoming.deal}"></th><th th:text="#{crm.plan.upcoming.manager}"></th>
+                    <th th:text="#{crm.plan.upcoming.expected}"></th><th class="num" th:text="#{crm.plan.upcoming.amount}"></th><th class="num" th:text="#{crm.plan.upcoming.probability}"></th></tr></thead>
+                <tbody>
+                <tr th:each="u : ${view.forecast.deals}" th:with="d=${u.deal}">
+                    <td th:text="${d.company}"></td>
+                    <td><a th:href="@{/crm/deals/{id}(id=${d.dealId})}" th:text="${d.dealName}"></a></td>
+                    <td th:text="${d.owner}"></td>
+                    <td><time th:datetime="${d.expectedOn}" th:text="${#temporals.format(d.expectedOn, 'dd.MM.yyyy')}"></time>
+                        <span class="crm-step-status overdue-tag" th:if="${u.overdue}" th:text="#{crm.plan.upcoming.overdue}"></span></td>
+                    <td class="num"><span th:if="${u.rub != null}" th:text="${#numbers.formatDecimal(u.rub, 1, 'WHITESPACE', 0, 'POINT')}"></span>
+                        <span class="muted" th:if="${d.amount == null}" th:text="#{crm.plan.upcoming.noAmount}"></span>
+                        <th:block th:if="${d.amount != null and u.rub == null}"><span th:replace="~{crm/deals/presentation :: amount(${d.amount}, ${d.currency})}"></span></th:block></td>
+                    <td class="num"><span class="crm-probability" th:text="${u.probability} + ' %'"></span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="muted small" th:if="${view.forecast.skipped > 0}" th:text="#{crm.plan.upcoming.skipped(${view.forecast.skipped})}"></p>
+    </section>
+
+    <form class="crm-plan-section" method="post" th:action="@{/crm/plan}"
+          th:with="nothing=${!canEdit and report.department.plan == null and report.department.fact.signum() == 0 and report.sellers.isEmpty()}">
         <input type="hidden" name="year" th:value="${ym.year}">
         <input type="hidden" name="month" th:value="${ym.monthValue}">
-        <th:block th:if="${!canEdit and report.department.plan == null and report.department.fact.signum() == 0 and report.sellers.isEmpty()}"><div th:replace="~{components/empty-state :: state('base', #{crm.plan.empty}, #{crm.plan.empty.hint}, null, null)}"></div></th:block>
-        <table class="table" th:unless="${!canEdit and report.department.plan == null and report.department.fact.signum() == 0 and report.sellers.isEmpty()}">
-            <thead><tr><th th:text="#{crm.plan.who}"></th><th th:text="#{crm.plan.plan}"></th><th th:text="#{crm.plan.fact}"></th>
-                <th th:text="#{crm.plan.percent}"></th></tr></thead>
+        <h2 id="plan-sellers" th:text="#{crm.plan.who}"></h2>
+        <th:block th:if="${nothing}"><div th:replace="~{components/empty-state :: state('base', #{crm.plan.empty}, #{crm.plan.empty.hint}, null, null)}"></div></th:block>
+        <div class="crm-table-scroll" th:unless="${nothing}">
+        <table class="table">
+            <thead><tr><th th:text="#{crm.plan.upcoming.manager}"></th><th class="num" th:text="#{crm.plan.plan}"></th><th class="num" th:text="#{crm.plan.fact}"></th>
+                <th class="num" th:text="#{crm.plan.percent}"></th></tr></thead>
             <tbody>
             <tr th:if="${report.department.plan != null or report.department.fact.signum() > 0 or canEdit}">
                 <td><strong th:text="#{crm.plan.department}"></strong></td>
-                <td><input th:if="${canEdit}" type="text" inputmode="decimal" th:name="plan_0"
-                           th:value="${report.department.plan}" th:attr="aria-label=#{crm.plan.department}">
-                    <span th:unless="${canEdit}" th:text="${report.department.plan == null} ? '' : ${#numbers.formatDecimal(report.department.plan, 0, 'WHITESPACE', 0, 'POINT')}"></span></td>
-                <td th:text="${#numbers.formatDecimal(report.department.fact, 0, 'WHITESPACE', 0, 'POINT')}"></td>
-                <td th:text="${report.department.percent == null} ? '' : ${report.department.percent} + '%'"></td>
+                <th:block th:if="${!canEdit}"><th:block th:replace="~{crm/plan-parts :: cells(${report.department})}"></th:block></th:block>
+                <th:block th:if="${canEdit}"><th:block th:replace="~{crm/plan-parts :: inputs(${report.department}, #{crm.plan.department})}"></th:block></th:block>
             </tr>
             <tr th:each="s : ${report.sellers}">
                 <td th:text="${s.name}"></td>
-                <td><input th:if="${canEdit}" type="text" inputmode="decimal" th:name="${'plan_' + s.userId}"
-                           th:value="${s.plan}" th:attr="aria-label=${s.name}">
-                    <span th:unless="${canEdit}" th:text="${s.plan == null} ? '' : ${#numbers.formatDecimal(s.plan, 0, 'WHITESPACE', 0, 'POINT')}"></span></td>
-                <td th:text="${#numbers.formatDecimal(s.fact, 0, 'WHITESPACE', 0, 'POINT')}"></td>
-                <td th:text="${s.percent == null} ? '' : ${s.percent} + '%'"></td>
+                <th:block th:if="${!canEdit}"><th:block th:replace="~{crm/plan-parts :: cells(${s})}"></th:block></th:block>
+                <th:block th:if="${canEdit}"><th:block th:replace="~{crm/plan-parts :: inputs(${s}, ${s.name})}"></th:block></th:block>
             </tr>
             </tbody>
         </table>
+        </div>
         <div class="filters" th:if="${canEdit}">
             <label><span th:text="#{crm.plan.rate}"></span>
                 <input type="text" inputmode="decimal" name="usdRate" th:value="${report.usdRate.stripTrailingZeros().toPlainString()}"></label>
             <button class="btn primary" type="submit" th:text="#{common.save}"></button>
         </div>
     </form>
+    </div>
+    <script defer th:src="@{/js/crm-period.js}"></script>
 </main>
 </body>
 </html>

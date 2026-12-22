@@ -25,6 +25,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import ru.eltex.producthub.crm.service.SalesPlanService;
+import ru.eltex.producthub.crm.service.SalesPlanService.Forecast;
+import ru.eltex.producthub.crm.service.SalesPlanService.Period;
 import ru.eltex.producthub.security.HubUserDetails;
 
 /** План и факт продаж: что идет в факт, курс доллара, права на план. */
@@ -139,5 +141,110 @@ class SalesPlanTest {
                         .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user(user("sales"))))
                 .andExpect(status().is3xxRedirection());
         assertThat(fact("sales")).isEqualByComparingTo("60");
+    }
+
+    private static final Period MONTHLY = new Period(MONTH, false);
+    private static final Period QUARTERLY = new Period(MONTH, true);
+
+    /** Активная сделка с ожидаемой оплатой. */
+    private void expected(long deal, String currency, String amount, String category, LocalDate on) {
+        db.update("""
+                update crm_deal set state = 'ACTIVE', outcome = '', currency = ?, amount = ?, manager_category = ?,
+                expected_payment_on = ?, equipment_amount = null, paid_on = null, paid_on_1c = null where id = ?""", currency,
+                amount == null ? null : new BigDecimal(amount), category, on, deal);
+    }
+
+    private Forecast forecast(String login, Period period) {
+        return service.view(user(login), period).forecast();
+    }
+
+    @Test
+    void periodBoundariesAndSteps() {
+        assertThat(QUARTERLY.months()).containsExactly(YearMonth.of(2031, 4), YearMonth.of(2031, 5), YearMonth.of(2031, 6));
+        assertThat(QUARTERLY.quarterNumber()).isEqualTo(2);
+        assertThat(new Period(YearMonth.of(2031, 12), true).shift(1).first()).isEqualTo(YearMonth.of(2032, 1));
+        assertThat(new Period(YearMonth.of(2031, 1), true).shift(-1).first()).isEqualTo(YearMonth.of(2030, 10));
+        assertThat(MONTHLY.shift(-1).months()).containsExactly(YearMonth.of(2031, 4));
+    }
+
+    @Test
+    void forecastWeighsExpectedDealsByCategoryInTheirPeriod() {
+        long a = dealOf("sales");
+        long b = dealOf("crm-demo-sales");
+        expected(a, "RUB", "1000", "COMMIT", LocalDate.of(2031, 5, 31));
+        expected(b, "USD", "10", "BEST_CASE", LocalDate.of(2031, 6, 1));
+        assertThat(forecast("head", MONTHLY).amount()).isEqualByComparingTo("900");
+        assertThat(forecast("head", QUARTERLY).amount()).as("900 + 10 * 90 * 50%").isEqualByComparingTo("1350");
+        assertThat(forecast("head", QUARTERLY).deals()).extracting(u -> u.deal().dealId()).containsExactly(a, b);
+        assertThat(forecast("sales", QUARTERLY).deals()).as("менеджер видит только свои").extracting(u -> u.deal().dealId())
+                .containsExactly(a);
+        expected(a, "RUB", "1000", "PIPELINE", LocalDate.of(2031, 5, 1));
+        assertThat(forecast("head", MONTHLY).amount()).isEqualByComparingTo("200");
+    }
+
+    @Test
+    void forecastLeavesOutPausedLostServiceAndPaidDeals() {
+        long a = dealOf("sales");
+        expected(a, "RUB", "1000", "COMMIT", LocalDate.of(2031, 5, 10));
+        db.update("update crm_deal set deal_type = 'SERVICE' where id = ?", a);
+        assertThat(forecast("head", MONTHLY).deals()).as("сервис").isEmpty();
+        db.update("update crm_deal set deal_type = 'PROJECT', state = 'PAUSED', reason = 'x', resume_on = ? where id = ?",
+                LocalDate.of(2031, 5, 1), a);
+        assertThat(forecast("head", MONTHLY).deals()).as("пауза").isEmpty();
+        paid(a, "RUB", "1000", null, null, null);
+        assertThat(forecast("head", MONTHLY).amount()).as("выиграна, ждем оплату").isEqualByComparingTo("1000");
+        paid(a, "RUB", "1000", null, LocalDate.of(2031, 5, 11), null);
+        assertThat(forecast("head", MONTHLY).deals()).as("оплачена - уже факт").isEmpty();
+        paid(a, "RUB", "1000", null, null, null);
+        db.update("update crm_deal set outcome = 'LOST', reason = 'x' where id = ?", a);
+        assertThat(forecast("head", MONTHLY).deals()).as("проиграна").isEmpty();
+    }
+
+    @Test
+    void overdueAndUnpricedDealsAreListedButNotSummed() {
+        long a = dealOf("sales");
+        long b = dealOf("crm-demo-sales");
+        expected(a, "RUB", "1000", "COMMIT", LocalDate.of(2021, 5, 10));
+        var past = forecast("head", new Period(YearMonth.of(2021, 5), false));
+        assertThat(past.deals()).singleElement().matches(SalesPlanService.Upcoming::overdue);
+        assertThat(past.count()).isZero();
+        assertThat(past.amount()).isEqualByComparingTo("0");
+        expected(a, "", null, "PIPELINE", LocalDate.of(2031, 5, 10));
+        expected(b, "EUR", "5", "PIPELINE", LocalDate.of(2031, 5, 11));
+        assertThat(forecast("head", MONTHLY).skipped()).isEqualTo(2);
+        assertThat(forecast("head", MONTHLY).deals()).hasSize(2);
+    }
+
+    @Test
+    void quarterSumsPlanAndFactOfItsMonths() {
+        var head = user("head");
+        long sales = user("sales").getId();
+        service.setPlan(head, sales, YearMonth.of(2031, 4), new BigDecimal("1000"));
+        service.setPlan(head, sales, MONTH, new BigDecimal("500"));
+        service.setPlan(head, 0, MONTH, new BigDecimal("3000"));
+        service.setPlan(head, sales, YearMonth.of(2031, 7), new BigDecimal("9999"));
+        paid(dealOf("sales"), "RUB", "400", null, LocalDate.of(2031, 6, 30), null);
+        var view = service.view(head, QUARTERLY);
+        assertThat(view.headline().plan()).as("апрель - сумма менеджеров, май - план отдела").isEqualByComparingTo("4000");
+        assertThat(view.headline().fact()).isEqualByComparingTo("400");
+        assertThat(view.headline().percent()).isEqualTo(10);
+        assertThat(view.months()).extracting(m -> m.line().fact().intValue()).containsExactly(0, 0, 400);
+        var own = service.view(user("sales"), QUARTERLY);
+        assertThat(own.headline().plan()).as("у менеджера свой план").isEqualByComparingTo("1500");
+    }
+
+    @Test
+    void pageShowsPeriodSwitchForecastAndUpcomingDeals() throws Exception {
+        expected(dealOf("sales"), "RUB", "2500000", "COMMIT", LocalDate.of(2031, 5, 31));
+        var head = org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user(user("head"));
+        mvc.perform(get("/crm/plan?year=2031&month=5").with(head)).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.stringContainsInOrder("name=\"period\" value=\"month\" checked",
+                        "Май 2031", "Сегодня", "Прогноз", "(1 сд.)", "2,2\u00a0млн\u00a0₽", "Предстоящие сделки", "31.05.2031", "2 500 000", "90 %")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Итого за квартал"))));
+        mvc.perform(get("/crm/plan?year=2031&month=5&period=quarter").with(head)).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.stringContainsInOrder("2 квартал 2031", "Апрель", "Май", "Июнь",
+                        "Итого за квартал", "31.05.2031")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("plan_0"))));
+        mvc.perform(get("/crm/plan?year=999999999&month=1&period=x").with(head)).andExpect(status().isOk());
     }
 }

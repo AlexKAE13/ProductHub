@@ -15,8 +15,9 @@
             </form>
         </div>
     </div>
+    <div class="crm-shell-nav"><nav th:replace="~{crm/navigation :: links}"></nav></div>
+    <div class="crm-tab-panel">
     <div class="crm-list-toolbar" th:with="active=${filter.activeCount()}">
-        <nav th:replace="~{crm/navigation :: links}"></nav>
         <form class="crm-list-search" th:action="@{/crm/companies}" method="get"
               th:attr="hx-get=@{/crm/companies}"
               hx-trigger="input changed delay:300ms from:#crm-company-query, submit"
@@ -105,6 +106,7 @@
                 <a class="btn" th:if="${page.hasNext()}" th:href="@{${nextAddress}}" th:text="#{crm.next}"></a>
             </nav>
         </th:block>
+    </div>
     </div>
     <script defer th:src="@{/js/crm-company-toolbar.js}"></script>
     <script th:replace="~{components/empty-state :: script}"></script>
