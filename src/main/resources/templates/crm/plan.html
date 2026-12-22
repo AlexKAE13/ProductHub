@@ -5,7 +5,7 @@
 <main class="content wide crm-content" th:with="crmSection='plan',period=${view.period},periodCode=${view.period.quarter ? 'quarter' : 'month'},report=${view.report}">
     <div class="page-head"><h1 th:text="#{crm.plan}"></h1></div>
     <div class="crm-shell-nav"><nav th:replace="~{crm/navigation :: links}"></nav></div>
-    <div class="crm-tab-panel">
+    <div class="tab-panel">
     <p class="error" role="alert" th:if="${error != null}" th:text="#{${error}}"></p>
     <div class="crm-period">
         <form method="get" th:action="@{/crm/plan}">

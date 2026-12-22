@@ -16,7 +16,7 @@
         </div>
     </div>
     <div class="crm-shell-nav"><nav th:replace="~{crm/navigation :: links}"></nav></div>
-    <div class="crm-tab-panel">
+    <div class="tab-panel">
     <div class="crm-list-toolbar" th:with="active=${filter.activeCount()}">
         <form class="crm-list-search" th:action="@{/crm/companies}" method="get"
               th:attr="hx-get=@{/crm/companies}"

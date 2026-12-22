@@ -8,6 +8,7 @@
 <main class="content wide">
     <div class="page-head"><h1 th:text="#{boards.title}">Мои доски</h1></div>
     <nav th:replace="~{tasks/tabs :: tabs}"></nav>
+    <div class="tab-panel">
 
     <section class="block">
         <div class="block-head"><h2 th:text="#{boards.mine}">Доски, где вы участвуете</h2></div>
@@ -33,6 +34,7 @@
             <div class="form-actions"><button type="submit" class="primary" th:text="#{boards.create}">Создать доску</button></div>
         </form>
     </section>
+    </div>
 </main>
 </body>
 </html>

@@ -29,6 +29,7 @@
             <a th:each="g : ${result.groups}" th:href="@{/search(q=${q},type=${g.type})}" th:classappend="${g.type == type} ? 'active'"
                th:text="#{'search.type.' + ${g.type}} + ' ' + ${g.total}">Артикулы 3</a>
         </nav>
+        <div class="tab-panel" th:unless="${result.groups.isEmpty()}">
 
         <!-- Все группы: по несколько штук -->
         <th:block th:if="${type == null}">
@@ -57,6 +58,7 @@
                 </div>
             </section>
         </th:block>
+        </div>
     </th:block>
 </main>
 </body>

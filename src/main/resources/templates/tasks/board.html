@@ -23,6 +23,7 @@
         </div>
     </div>
     <nav th:replace="~{tasks/tabs :: tabs}"></nav>
+    <div class="tab-panel">
     <th:block th:if="${!inbox}"><nav th:replace="~{tasks/tabs :: boardnav}"></nav></th:block>
 
     <form id="filters" class="filters" th:action="${base}" method="get"
@@ -106,6 +107,7 @@
             </div>
         </div>
         </th:block>
+    </div>
     </div>
     <script th:src="@{/vendor/Sortable.min.js}" defer></script>
     <script th:src="@{/js/kanban.js}" defer></script>

@@ -17,7 +17,7 @@
         </div>
     </div>
     <div class="crm-shell-nav">
-    <nav class="crm-section-nav crm-company-nav" th:aria-label="#{crm.company.tabs}">
+    <nav class="crm-section-nav" th:aria-label="#{crm.company.tabs}">
         <a th:href="@{${overviewAddress}}" th:aria-current="${companyTab == 'overview'} ? 'page' : null"
            th:text="#{crm.company.overview}"></a>
         <a th:href="@{${structureAddress}}" th:aria-current="${companyTab == 'structure'} ? 'page' : null"
@@ -28,7 +28,7 @@
            th:text="#{crm.company.history}"></a>
     </nav>
     </div>
-    <div class="crm-tab-panel">
+    <div class="tab-panel">
     <div th:if="${companyTab == 'structure' or companyTab == 'people'}" th:insert="~{crm/company-map :: editor}"></div>
     <section class="block" th:if="${companyTab == 'history'}">
         <h2 th:text="#{crm.history.full}"></h2>

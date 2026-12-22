@@ -15,7 +15,7 @@
         <div class="actions"><a class="btn" th:href="@{/crm/deals/work/archive}" th:text="#{crm.task.archive}"></a><button class="btn primary" type="button" id="show-work-task" aria-controls="new-work-task" th:text="#{crm.task.create}"></button></div>
     </div>
     <div class="crm-shell-nav"><nav th:replace="~{crm/navigation :: links}"></nav></div>
-    <div class="crm-tab-panel">
+    <div class="tab-panel">
     <div class="crm-work-tools">
         <form class="crm-work-view" method="get" th:action="@{/crm/deals/work}">
             <input type="hidden" name="mine" value="true" th:if="${mine}">

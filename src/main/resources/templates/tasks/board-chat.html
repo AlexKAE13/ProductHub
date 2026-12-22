@@ -13,6 +13,7 @@
         </div>
     </div>
     <nav th:replace="~{tasks/tabs :: tabs}"></nav>
+    <div class="tab-panel">
     <nav th:replace="~{tasks/tabs :: boardnav}"></nav>
     <section class="block chat-block">
         <div class="block-head"><h2 th:text="#{chat.title}">Чат доски</h2></div>
@@ -20,6 +21,7 @@
         <div th:replace="~{tasks/chat :: list}"></div>
         <div th:replace="~{tasks/chat :: form}"></div>
     </section>
+    </div>
 </main>
 </body>
 </html>
