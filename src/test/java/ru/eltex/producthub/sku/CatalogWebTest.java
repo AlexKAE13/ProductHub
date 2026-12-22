@@ -51,6 +51,19 @@ class CatalogWebTest {
 
     @Test
     @WithUserDetails("sales")
+    void catalogRowsOfferPeekAndPeekReturnsShortCard() throws Exception {
+        mvc.perform(get("/catalog?q=wep550k"))
+                .andExpect(content().string(containsString("data-peek-url=\"/peek/sku/WEP-550K\"")));
+        mvc.perform(get("/peek/sku/WEP-550K"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("WEP-550K")))
+                .andExpect(content().string(containsString("/sku/WEP-550K")))
+                .andExpect(content().string(not(containsString("<html"))));
+        mvc.perform(get("/peek/sku/NO-SUCH-SKU")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithUserDetails("sales")
     void filtersByLineAndStatus() throws Exception {
         mvc.perform(get("/catalog?line=WLC"))
                 .andExpect(content().string(containsString("WLC-3200")))
