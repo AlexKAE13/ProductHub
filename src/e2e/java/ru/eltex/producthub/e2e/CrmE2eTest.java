@@ -56,6 +56,26 @@ class CrmE2eTest extends E2eBase {
         assertTrue(id > 0);
     }
 
+    /** Колонки применяются, хотя рядом в той же панели лежит форма сохранения вида; вид возвращает их обратно. */
+    @Test
+    void dealColumnsAreSavedAsPersonalView() {
+        loginAs("sales");
+        open("/crm/deals");
+        page.locator("summary[title='Колонки']").click();
+        page.locator(".crm-column-panel label:has-text('Приоритет')").click();
+        page.locator(".crm-column-panel button").click();
+        page.waitForURL("**cols=PRIORITY**");
+        page.locator("summary[title='Мои виды']").click();
+        page.fill("input[form=deal-view-save]", "Мой вид");
+        page.locator("button[form=deal-view-save]").click();
+        page.waitForLoadState();
+        open("/crm/deals");
+        assertEquals(0, page.locator("th:has-text('Приоритет')").count());
+        page.locator("summary[title='Мои виды']").click();
+        page.locator(".crm-view-panel a:has-text('Мой вид')").click();
+        page.waitForURL("**cols=PRIORITY**");
+    }
+
     @Test
     void siteDealBoardAndStructureSchemeSurviveReload() {
         loginAs("sales");

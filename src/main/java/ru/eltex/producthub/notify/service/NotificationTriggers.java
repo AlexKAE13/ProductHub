@@ -142,7 +142,7 @@ public class NotificationTriggers {
         }
         NotificationType type = switch (e.kind()) {
             case STAGE, PAUSED, RESUMED, CLOSED -> NotificationType.CRM_DEAL_STAGE;
-            case NOTE, CALL, MEETING, PILOT, TENDER -> NotificationType.CRM_DEAL_COMMENT;
+            case NOTE, CALL, MEETING, PILOT, TENDER, COMMENT -> NotificationType.CRM_DEAL_COMMENT;
             case TASK, NEXT -> null; // задачи сделки: исполнитель получает свое уведомление (CRM_TASK_ASSIGNED)
             default -> NotificationType.CRM_DEAL_CHANGED;
         };

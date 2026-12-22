@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Быстрый просмотр SKU из списка. Короткая версия карточки: без характеристик и истории. -->
+<div th:fragment="peek" class="peek-body">
+    <div class="peek-head">
+        <h2 class="peek-title">
+            <span th:text="${s.model}">WEP-550K</span>
+            <span class="lc" th:classappend="'lc-' + ${s.lifecycleStatus}" th:text="#{'lifecycle.' + ${s.lifecycleStatus}}">Статус</span>
+        </h2>
+        <button type="button" class="btn hub-icon-button" data-peek-close th:title="#{peek.close}" th:aria-label="#{peek.close}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        </button>
+    </div>
+    <p class="subtitle" th:if="${s.nameRu != null}" th:text="${s.nameRu}">Наименование RU</p>
+    <dl class="facts">
+        <div><dt th:text="#{sku.category}">Категория</dt><dd th:text="${s.category}">Категория</dd></div>
+        <div><dt th:text="#{sku.owners}">Владельцы</dt><dd th:text="${s.ownerNames}">Владелец</dd></div>
+        <div th:if="${s.chip != null}"><dt th:text="#{sku.chip}">Чипсет</dt><dd th:text="${s.chip}">Чип</dd></div>
+        <div><dt th:text="#{sku.lastReview}">Последнее ревью</dt>
+            <dd th:text="${s.lastReviewDate != null} ? ${#temporals.format(s.lastReviewDate, 'dd.MM.yyyy')} : '-'">01.01.2026</dd></div>
+        <div><dt th:text="#{sku.completeness}">Заполненность</dt>
+            <dd><span class="meter"><span class="meter-fill" th:style="'width:' + ${s.completeness} + '%'"></span></span> <span th:text="${s.completeness} + '%'">0%</span></dd></div>
+    </dl>
+    <p class="tag-line" th:if="${!card.tags().isEmpty()}">
+        <span class="tag" th:each="t : ${card.tags()}" th:text="${t.value}" th:title="#{'tagCategory.' + ${t.category}}">тег</span>
+    </p>
+    <ul class="features" th:if="${card.can('DESCRIPTION') and !s.keyFeatureList.isEmpty()}">
+        <li th:each="line, st : ${s.keyFeatureList}" th:if="${st.index < 5}" th:text="${line}">Особенность</li>
+    </ul>
+    <p class="peek-actions">
+        <a class="btn primary" th:href="@{|/sku/${s.model}|}" th:text="#{peek.open}">Открыть карточку</a>
+        <span class="muted small" th:text="#{peek.hint}">Пробел - закрыть, стрелки - следующий</span>
+    </p>
+</div>
+</body>
+</html>

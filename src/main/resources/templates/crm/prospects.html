@@ -4,7 +4,8 @@
 <body>
 <main class="content wide crm-content" th:with="crmSection='prospects'">
     <div class="page-head"><h1 th:text="#{crm.prospect.report}"></h1></div>
-    <nav th:replace="~{crm/navigation :: links}"></nav>
+    <div class="crm-shell-nav"><nav th:replace="~{crm/navigation :: links}"></nav></div>
+    <div class="crm-tab-panel">
     <form class="filters" method="get" th:action="@{/crm/prospects}">
         <label><span th:text="#{crm.prospect}"></span>
             <select name="level" onchange="this.form.submit()">
@@ -26,6 +27,7 @@
             <td th:text="${r.changedAt == null} ? '' : ${#temporals.format(r.changedAt, 'dd.MM.yyyy')}"></td>
         </tr></tbody>
     </table>
+    </div>
 </main>
 </body>
 </html>

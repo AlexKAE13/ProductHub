@@ -90,16 +90,24 @@ public class SkuService {
     public SkuCard loadCard(String model, HubUserDetails user) {
         Sku sku = skus.findCardByNormalized(ModelNormalizer.normalize(model))
                 .orElseThrow(() -> new SkuNotFoundException(model));
-        return buildCard(sku, user);
+        return buildCard(sku, user, false);
+    }
+
+    /** Короткая карточка для быстрого просмотра из списка: без характеристик, истории и предшественников. */
+    @Transactional(readOnly = true)
+    public SkuCard loadPeek(String model, HubUserDetails user) {
+        Sku sku = skus.findCardByNormalized(ModelNormalizer.normalize(model))
+                .orElseThrow(() -> new SkuNotFoundException(model));
+        return buildCard(sku, user, true);
     }
 
     @Transactional(readOnly = true)
     public SkuCard loadCard(Long id, HubUserDetails user) {
         Sku sku = skus.findCardById(id).orElseThrow(() -> new SkuNotFoundException(String.valueOf(id)));
-        return buildCard(sku, user);
+        return buildCard(sku, user, false);
     }
 
-    private SkuCard buildCard(Sku sku, HubUserDetails user) {
+    private SkuCard buildCard(Sku sku, HubUserDetails user, boolean light) {
         if (!permissions.canView(user, sku)) {
             throw new AccessDeniedException("SKU недоступен во внешнем контуре");
         }
@@ -109,13 +117,12 @@ public class SkuService {
                 visible.add(s);
             }
         }
-        List<SpecValue> values = specValues.findBySkuId(sku.getId());
         int[] empty = new int[1];
-        List<SkuCard.SpecGroup> groups = visible.contains(CardSection.SPECS)
-                ? specGroups(sku, values, user, empty) : List.of();
-        List<Sku> predecessors = visible.contains(CardSection.LIFECYCLE)
+        List<SkuCard.SpecGroup> groups = !light && visible.contains(CardSection.SPECS)
+                ? specGroups(sku, specValues.findBySkuId(sku.getId()), user, empty) : List.of();
+        List<Sku> predecessors = !light && visible.contains(CardSection.LIFECYCLE)
                 ? skus.findPredecessors(sku.getId()) : List.of();
-        var history = visible.contains(CardSection.HISTORY)
+        var history = !light && visible.contains(CardSection.HISTORY)
                 ? audit.history(ENTITY, sku.getId(), HISTORY_LIMIT) : List.<ru.eltex.producthub.common.AuditLog>of();
         boolean stale = completeness.isCommercialStale(sku, LocalDate.now());
         return new SkuCard(sku, groups, predecessors, history, visible, permissions.canEditSku(user),

@@ -40,7 +40,18 @@ public class SearchService {
     /** Тип группы компаний CRM: в индексе Lucene их нет, они ищутся запросом к базе с правами пользователя. */
     public static final String COMPANY = "COMPANY";
 
-    public SearchService(SearchIndex index, SearchProperties props, ObjectProvider<CompanySearchProvider> companies) {
+    /** Тип группы сделок CRM: в индексе они есть, но ищутся только через модуль CRM, с правами пользователя. */
+    public static final String DEAL = "DEAL";
+
+    /** Чьи сделки искать: команда и, если пользователь не руководитель, участник сделки. */
+    public record DealScope(String team, Long member) {
+    }
+
+    private final ObjectProvider<DealSearchProvider> deals;
+
+    public SearchService(SearchIndex index, SearchProperties props, ObjectProvider<CompanySearchProvider> companies,
+                         ObjectProvider<DealSearchProvider> deals) {
+        this.deals = deals;
         this.index = index;
         this.props = props;
         this.companies = companies;
@@ -78,9 +89,11 @@ public class SearchService {
             }
         }
         if (internal && user != null && acceptable(q)) {
-            Group g = companyGroup(user, q.strip(), 0, props.groupLimit());
-            if (g.total() > 0) {
-                groups.add(g);
+            for (Group g : List.of(companyGroup(user, q.strip(), 0, props.groupLimit()),
+                    dealGroup(user, q.strip(), 0, props.groupLimit()))) {
+                if (g.total() > 0) {
+                    groups.add(g);
+                }
             }
         }
         return new Result(q, groups, (System.nanoTime() - start) / 1_000_000);
@@ -97,6 +110,11 @@ public class SearchService {
                     ? companyGroup(user, q.strip(), Math.max(page, 0) * props.pageSize(), props.pageSize())
                     : new Group(type, 0, List.of());
         }
+        if (DEAL.equals(type)) {
+            return internal && user != null && acceptable(q)
+                    ? dealGroup(user, q.strip(), Math.max(page, 0) * props.pageSize(), props.pageSize())
+                    : new Group(type, 0, List.of());
+        }
         Query query = build(q, internal);
         if (query == null) {
             return new Group(type, 0, List.of());
@@ -107,6 +125,34 @@ public class SearchService {
     private Group companyGroup(HubUserDetails user, String q, int offset, int limit) {
         CompanySearchProvider provider = companies.getIfAvailable();
         return provider == null ? new Group(COMPANY, 0, List.of()) : provider.search(user, q, offset, limit);
+    }
+
+    private Group dealGroup(HubUserDetails user, String q, int offset, int limit) {
+        DealSearchProvider provider = deals.getIfAvailable();
+        return provider == null ? new Group(DEAL, 0, List.of()) : provider.search(user, q, offset, limit);
+    }
+
+    /** Сделки в пределах области видимости. Вызывает модуль CRM, который эту область и определяет. */
+    public Group deals(String q, DealScope scope, int offset, int limit) {
+        Query query = dealQuery(q, scope);
+        return query == null ? new Group(DEAL, 0, List.of()) : run(query, DEAL, offset, limit);
+    }
+
+    public List<Long> dealIds(String q, DealScope scope, int limit) {
+        return deals(q, scope, 0, limit).hits().stream().map(Hit::id).toList();
+    }
+
+    private Query dealQuery(String q, DealScope scope) {
+        Query base = build(q, true);
+        if (base == null) {
+            return null;
+        }
+        BooleanQuery.Builder limited = new BooleanQuery.Builder().add(base, Occur.MUST)
+                .add(new TermQuery(new Term("crm_team", scope.team())), Occur.FILTER);
+        if (scope.member() != null) {
+            limited.add(new TermQuery(new Term("crm_member", scope.member().toString())), Occur.FILTER);
+        }
+        return limited.build();
     }
 
     public boolean acceptable(String q) {

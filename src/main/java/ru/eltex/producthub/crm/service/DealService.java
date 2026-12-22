@@ -25,18 +25,24 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import ru.eltex.producthub.common.IndexedEntityChanged;
 import ru.eltex.producthub.crm.domain.CrmData.Scope;
 import ru.eltex.producthub.crm.domain.DealData.Card;
 import ru.eltex.producthub.crm.domain.DealData.Column;
+import ru.eltex.producthub.crm.domain.DealData.ContactOption;
+import ru.eltex.producthub.crm.domain.DealData.Counters;
 import ru.eltex.producthub.crm.domain.DealData.Deal;
 import ru.eltex.producthub.crm.domain.DealData.EventKind;
+import ru.eltex.producthub.crm.domain.DealData.Feed;
 import ru.eltex.producthub.crm.domain.DealData.LineDeal;
 import ru.eltex.producthub.crm.domain.DealData.LineShare;
 import ru.eltex.producthub.crm.domain.DealData.LineTotal;
 import ru.eltex.producthub.crm.domain.DealData.ManagerCategory;
+import ru.eltex.producthub.crm.domain.DealData.Member;
 import ru.eltex.producthub.crm.domain.DealData.Option;
 import ru.eltex.producthub.crm.domain.DealData.Outcome;
 import ru.eltex.producthub.crm.domain.DealData.Pipeline;
+import ru.eltex.producthub.crm.domain.DealData.Priority;
 import ru.eltex.producthub.crm.domain.DealData.Proposal;
 import ru.eltex.producthub.crm.domain.DealData.RequiredField;
 import ru.eltex.producthub.crm.domain.DealData.Rule;
@@ -52,12 +58,15 @@ import ru.eltex.producthub.crm.domain.DealForms.Filter;
 import ru.eltex.producthub.crm.domain.DealForms.PartyForm;
 import ru.eltex.producthub.crm.domain.DealForms.ProposalForm;
 import ru.eltex.producthub.crm.domain.DealForms.TaskForm;
+import ru.eltex.producthub.crm.domain.DealForms.TermsForm;
 import ru.eltex.producthub.crm.event.DealChanged;
 import ru.eltex.producthub.crm.event.DealTaskAssigned;
 import ru.eltex.producthub.crm.repo.CrmRepository;
+import ru.eltex.producthub.crm.repo.DealExtrasRepository.Kind;
 import ru.eltex.producthub.crm.repo.DealRepository;
 import ru.eltex.producthub.crm.repo.PipelineRepository;
 import ru.eltex.producthub.crm.repo.SalesPlanRepository;
+import ru.eltex.producthub.search.service.SearchService;
 import ru.eltex.producthub.security.HubUserDetails;
 
 @Service
@@ -77,10 +86,15 @@ public class DealService {
     private final ZoneId zone;
     private final ApplicationEventPublisher publisher;
     private final LossService loss;
+    private final DealDictionaryService dictionary;
+    private final CrmDealSearch search;
 
     public DealService(CrmAccess access, CrmRepository companies, DealRepository deals, PipelineRepository pipelines,
                        @Value("${producthub.crm.zone:Asia/Novosibirsk}") String zone, ApplicationEventPublisher publisher,
-                       SalesPlanRepository payments, LossService loss) {
+                       SalesPlanRepository payments, LossService loss, DealDictionaryService dictionary,
+                       CrmDealSearch search) {
+        this.dictionary = dictionary;
+        this.search = search;
         this.payments = payments;
         this.publisher = publisher;
         this.loss = loss;
@@ -103,7 +117,7 @@ public class DealService {
     public Filter withScope(HubUserDetails user, Filter filter) {
         Scope scope = access.require(user);
         if (!scope.leading()) {
-            return withMine(filter, true);
+            return filter.withMine(true);
         }
         boolean mine;
         if (filter.mine() != null) {
@@ -114,22 +128,32 @@ public class DealService {
         } else {
             mine = deals.scopePreference(scope.userId());
         }
-        return withMine(filter, mine);
-    }
-
-    private static Filter withMine(Filter f, boolean mine) {
-        return new Filter(f.q(), f.pipeline(), f.stage(), f.state(), f.company(), f.site(), f.owner(), f.direction(), f.partner(),
-                f.from(), f.through(), f.registrationThrough(), f.registrationExpired(), f.noNext(), f.resumeDue(), f.sort(), mine);
+        return filter.withMine(mine);
     }
 
     public Page<Deal> list(HubUserDetails user, Filter filter, int page) {
-        return deals.list(access.require(user), filter, today(), PageRequest.of(page, 25));
+        Scope scope = access.require(user);
+        return deals.list(scope, filter, today(), PageRequest.of(page, 25), deepMatches(scope, filter));
+    }
+
+    /** Выборка для выгрузки в файл: первые limit сделок фильтра и их общее число. */
+    public Page<Deal> export(HubUserDetails user, Filter filter, int limit) {
+        Scope scope = access.require(user);
+        return deals.list(scope, filter, today(), PageRequest.of(0, limit), deepMatches(scope, filter));
+    }
+
+    public Counters counters(HubUserDetails user, Filter filter) {
+        return deals.counters(access.require(user), Boolean.TRUE.equals(filter.mine()), today());
+    }
+
+    private List<Long> deepMatches(Scope scope, Filter filter) {
+        return Boolean.TRUE.equals(filter.deep()) ? search.ids(scope, clean(filter.q())) : List.of();
     }
 
     public List<Column> board(HubUserDetails user, Filter filter, long pipeline) {
         Scope scope = access.require(user);
         pipeline(scope, pipeline, false);
-        return deals.board(scope, filter, today(), pipeline, pipelines.knownStages(pipeline), 20);
+        return deals.board(scope, filter, today(), pipeline, pipelines.knownStages(pipeline), 20, deepMatches(scope, filter));
     }
 
     public List<Pipeline> pipelines(HubUserDetails user) {
@@ -141,10 +165,10 @@ public class DealService {
         return pipelines.knownStages(pipelineId);
     }
 
-    public Card card(HubUserDetails user, long id, EventKind filter) {
+    public Card card(HubUserDetails user, long id, EventKind filter, Feed feed) {
         Deal d = deal(user, id);
-        return new Card(d, pipelines.stages(d.pipelineId(), false), deals.team(id), deals.parties(id),
-                deals.proposals(id), deals.tasks(id), deals.events(id, filter), deals.lines(id));
+        return new Card(d, pipelines.stages(d.pipelineId(), false), deals.members(id), deals.parties(id),
+                deals.proposals(id), deals.tasks(id), deals.events(id, filter, feed), deals.lines(id));
     }
 
     public List<LineShare> lineShares(HubUserDetails user, long id) {
@@ -403,22 +427,113 @@ public class DealService {
     }
 
     @Transactional
-    public void addTeam(HubUserDetails user, long id, long member) {
+    public void addTeam(HubUserDetails user, long id, long member, Long role) {
         Scope scope = access.require(user);
         Deal d = lock(scope, id);
         managerOf(scope, d);
         var person = companies.manager(scope.team(), member).orElseThrow(() -> new CrmRuleException("crm.error.manager"));
-        if (d.ownerId() != member && deals.team(id).stream().noneMatch(m -> m.id() == member)) {
-            deals.addTeam(id, member);
-            event(user, id, EventKind.TEAM, null, person.fullName(), "", "");
+        String roleName = dictionary.check(scope, Kind.TEAM_ROLE, role, null);
+        if (d.ownerId() != member && deals.members(id).stream().noneMatch(m -> m.id() == member)) {
+            deals.addTeam(id, member, role);
+            event(user, id, EventKind.TEAM, null, person.fullName(), "", roleName);
         }
     }
 
     @Transactional
+    public void changeTeamRole(HubUserDetails user, long id, long member, Long role) {
+        Scope scope = access.require(user);
+        managerOf(scope, lock(scope, id));
+        Member current = member(id, member);
+        String roleName = dictionary.check(scope, Kind.TEAM_ROLE, role, current.roleId());
+        if (!Objects.equals(current.roleId(), role)) {
+            deals.teamRole(id, member, role);
+            event(user, id, EventKind.TEAM, null, current.name(), current.roleName(), roleName);
+        }
+    }
+
+    @Transactional
+    public void removeTeam(HubUserDetails user, long id, long member) {
+        Scope scope = access.require(user);
+        managerOf(scope, lock(scope, id));
+        Member current = member(id, member);
+        deals.removeTeam(id, member);
+        event(user, id, EventKind.TEAM, null, "Убран из команды: " + current.name(), "", "");
+    }
+
+    private Member member(long id, long member) {
+        return deals.members(id).stream().filter(m -> m.id() == member).findFirst().orElseThrow(DealService::notFound);
+    }
+
+    /** Партнер, менеджер партнера, тип цены и приоритет. При смене партнера прежний контакт сбрасывается. */
+    @Transactional
+    public void setTerms(HubUserDetails user, long id, TermsForm f) {
+        Scope scope = access.require(user);
+        Deal d = lock(scope, id);
+        managerOf(scope, d);
+        checkVersion(d, f.version());
+        boolean samePartner = Objects.equals(d.partnerCompanyId(), f.partnerCompanyId());
+        if (f.partnerCompanyId() != null && !samePartner && companies.company(scope, f.partnerCompanyId()).isEmpty()) {
+            throw new CrmRuleException("crm.deal.error.partner");
+        }
+        Long contact = samePartner ? f.partnerContactId() : null;
+        if (contact != null && companies.contact(f.partnerCompanyId() == null ? 0 : f.partnerCompanyId(), contact).isEmpty()) {
+            throw new CrmRuleException("crm.deal.error.partnerContact");
+        }
+        dictionary.check(scope, Kind.PRICE_TYPE, f.priceTypeId(), d.priceTypeId());
+        deals.terms(id, f.priority() == null ? Priority.NORMAL : f.priority(), f.partnerCompanyId(), contact, f.priceTypeId());
+        Deal updated = visible(scope, id);
+        audit(user, id, "Приоритет", d.priority().name(), updated.priority().name());
+        audit(user, id, "Партнер", d.partnerCompanyName(), updated.partnerCompanyName());
+        audit(user, id, "Менеджер партнера", d.partnerContactName(), updated.partnerContactName());
+        audit(user, id, "Тип цены", d.priceTypeName(), updated.priceTypeName());
+    }
+
+    /** Контакты для внешней команды: заказчик и партнер, если пользователю открыты их карточки. */
+    public List<ContactOption> contactOptions(HubUserDetails user, Deal d) {
+        Scope scope = access.require(user);
+        return deals.contacts(java.util.stream.Stream.of(d.companyId(), d.partnerCompanyId()).filter(Objects::nonNull)
+                .distinct().filter(c -> companies.company(scope, c).isPresent()).toList());
+    }
+
+    /** Сделка для правки связанным сервисом модуля: проверяет видимость и блокирует строку до конца транзакции. */
+    @Transactional
+    public Deal lockVisible(HubUserDetails user, long id) {
+        return lock(access.require(user), id);
+    }
+
+    /** Обновляет сделку в поиске, когда в ленту писать нечего (правка или удаление комментария). */
+    public void reindex(long deal) {
+        publisher.publishEvent(new IndexedEntityChanged(SearchService.DEAL, deal));
+    }
+
+    /** Запись в ленту сделки от имени пользователя: история, уведомления подписчикам и поиск. */
+    @Transactional
+    public long record(HubUserDetails user, long id, EventKind kind, String details, String before, String after) {
+        return event(user, id, kind, null, details, before, after);
+    }
+
+    @Transactional
     public void addParty(HubUserDetails user, long id, PartyForm f) {
-        lock(access.require(user), id);
-        deals.addParty(id, f);
-        event(user, id, EventKind.PARTY, null, f.name(), "", "");
+        Deal d = lock(access.require(user), id);
+        String name = clean(f.name());
+        if (f.contactId() != null) {
+            name = contactOptions(user, d).stream().filter(c -> c.id() == f.contactId()).findFirst()
+                    .orElseThrow(() -> new CrmRuleException("crm.deal.error.contact")).name();
+        }
+        if (name.isEmpty()) {
+            throw new CrmRuleException("crm.deal.error.party");
+        }
+        deals.addParty(id, name, f);
+        event(user, id, EventKind.PARTY, null, name, "", clean(f.role()));
+    }
+
+    @Transactional
+    public void removeParty(HubUserDetails user, long id, long party) {
+        Scope scope = access.require(user);
+        managerOf(scope, lock(scope, id));
+        var current = deals.parties(id).stream().filter(p -> p.id() == party).findFirst().orElseThrow(DealService::notFound);
+        deals.removeParty(id, party);
+        event(user, id, EventKind.PARTY, null, "Убран участник: " + current.name(), "", "");
     }
 
     @Transactional
@@ -426,7 +541,7 @@ public class DealService {
         Scope scope = access.require(user);
         Deal d = lock(scope, id);
         ensureActive(d);
-        boolean allowed = f.assignee() == d.ownerId() || deals.team(id).stream().anyMatch(m -> m.id() == f.assignee())
+        boolean allowed = f.assignee() == d.ownerId() || deals.members(id).stream().anyMatch(m -> m.id() == f.assignee())
                 || f.assignee() == user.getId()
                 || companies.scope(f.assignee()).filter(candidate -> candidate.leading() && candidate.team().equals(scope.team())).isPresent();
         if (!allowed) {
@@ -581,7 +696,7 @@ public class DealService {
     }
 
     private void audit(HubUserDetails user, long id, String field, String before, String after) {
-        if (!Objects.equals(before, after)) {
+        if (!Objects.toString(before, "").equals(Objects.toString(after, ""))) {
             event(user, id, EventKind.UPDATED, null, field, before, after);
         }
     }
@@ -717,9 +832,11 @@ public class DealService {
         }
     }
 
-    private void event(HubUserDetails user, long deal, EventKind kind, LocalDate day, String details, String before, String after) {
-        deals.event(deal, kind, user.getUsername(), day, details, before, after);
-        publisher.publishEvent(new DealChanged(deal, kind, user.getId(), details, before, after));
+    private long event(HubUserDetails user, long deal, EventKind kind, LocalDate day, String details, String before, String after) {
+        long id = deals.event(deal, kind, user.getUsername(), day, details, before, after);
+        publisher.publishEvent(new DealChanged(deal, kind, user.getId(), clean(details), clean(before), clean(after)));
+        publisher.publishEvent(new IndexedEntityChanged(SearchService.DEAL, deal));
+        return id;
     }
 
     private static String location(Deal d) {

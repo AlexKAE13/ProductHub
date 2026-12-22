@@ -15,9 +15,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import ru.eltex.producthub.crm.service.CrmRuleException;
 import ru.eltex.producthub.crm.service.SalesPlanService;
+import ru.eltex.producthub.crm.service.SalesPlanService.Period;
 import ru.eltex.producthub.security.HubUserDetails;
 
-/** План продаж: просмотр план-факта за месяц, ввод плана руководителем. */
+/** План продаж: план, факт и прогноз за месяц или квартал, ввод плана руководителем. */
 @Controller
 @RequestMapping("/crm/plan")
 public class SalesPlanController {
@@ -30,13 +31,17 @@ public class SalesPlanController {
 
     @GetMapping
     public String page(@AuthenticationPrincipal HubUserDetails user, @RequestParam(required = false) Integer year,
-                       @RequestParam(required = false) Integer month, Model model) {
-        YearMonth ym = month(year, month, service.currentMonth());
-        model.addAttribute("report", service.report(user, ym));
-        model.addAttribute("canEdit", service.canEditPlan(user));
-        model.addAttribute("ym", ym);
-        model.addAttribute("prev", ym.minusMonths(1));
-        model.addAttribute("next", ym.plusMonths(1));
+                       @RequestParam(required = false) Integer month, @RequestParam(defaultValue = "month") String period,
+                       Model model) {
+        YearMonth current = service.currentMonth();
+        Period selected = new Period(month(year, month, current), "quarter".equals(period));
+        model.addAttribute("view", service.view(user, selected));
+        // План вводится по месяцам, в квартале только итоги
+        model.addAttribute("canEdit", !selected.quarter() && service.canEditPlan(user));
+        model.addAttribute("ym", selected.month());
+        model.addAttribute("prev", selected.shift(-1).month());
+        model.addAttribute("next", selected.shift(1).month());
+        model.addAttribute("current", current);
         return "crm/plan";
     }
 
@@ -68,7 +73,7 @@ public class SalesPlanController {
 
     private static YearMonth month(Integer year, Integer month, YearMonth fallback) {
         try {
-            return year == null || month == null ? fallback : YearMonth.of(year, month);
+            return year == null || month == null || year < 2000 || year > 2100 ? fallback : YearMonth.of(year, month);
         } catch (java.time.DateTimeException e) {
             return fallback;
         }

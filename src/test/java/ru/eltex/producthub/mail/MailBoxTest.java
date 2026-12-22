@@ -175,7 +175,10 @@ class MailBoxTest {
         mail.assignDeal(head, letter.id(), deal);
         assertEquals(1, mail.dealTalks(head, deal).size());
         // Коллега видит карточку, но не чужую переписку
-        assertTrue(mail.companyTalks(users.loadUserByUsername("product"), company).isEmpty());
+        HubUserDetails colleague = users.loadUserByUsername("product");
+        db.update("delete from crm_member where user_id = ?", colleague.getId());
+        db.update("insert into crm_member (user_id, team_code, is_lead) select ?, team_code, true from crm_member where user_id = ?", colleague.getId(), head.getId());
+        assertTrue(mail.companyTalks(colleague, company).isEmpty());
 
         mail.send(head, new Draft(null, account, letter.email(), "", "", "Re", "Ответ", letter.id(), null));
         assertFalse(mail.dealTalks(head, deal).getFirst().incoming());
@@ -199,7 +202,8 @@ class MailBoxTest {
 
     @Test
     void onlyExternalMaterialsCanBeAttachedAndSent() {
-        long type = db.queryForObject("select min(id) from artifact_type", Long.class);
+        db.update("insert into artifact_type (name) values ('Тип для писем')");
+        long type = db.queryForObject("select id from artifact_type where name = 'Тип для писем'", Long.class);
         long external = material(type, "EXTERNAL");
         long internal = material(type, "INTERNAL");
         long id = mail.save(head, draft(null, account, "a@example.test", "Текст"));

@@ -62,6 +62,7 @@ public class SearchIndexer {
         docs.addAll(firmware(null));
         docs.addAll(cases(null));
         docs.addAll(faq(null));
+        docs.addAll(deals(null));
         index.replaceAll(docs);
         log.info("Поиск: проиндексировано {} документов за {} мс", docs.size(), (System.nanoTime() - start) / 1_000_000);
         return docs.size();
@@ -95,6 +96,7 @@ public class SearchIndexer {
             case FIRMWARE -> firmware(id);
             case CASE -> cases(id);
             case FAQ -> faq(id);
+            case SearchService.DEAL -> deals(id);
             default -> List.of();
         };
         for (Document d : docs) {
@@ -263,6 +265,60 @@ public class SearchIndexer {
                     null, join(question, str(r, "answer"), label), null));
         }
         return out;
+    }
+
+    // ------------------------------------------------------------ сделки CRM
+
+    /** Сделка ищется по своим полям, комментариям, записанным событиям, спецификации и участникам. */
+    private List<Document> deals(Long id) {
+        String only = id == null ? "" : " and x.deal_id = ?";
+        Map<Long, List<String>> texts = grouped("select x.deal_id k, x.body v from crm_deal_comment x where x.deleted = false" + only
+                + " order by x.id desc", id);
+        merge(texts, grouped("select x.deal_id k, x.details v from crm_deal_event x"
+                + " where x.kind in ('NOTE', 'CALL', 'MEETING', 'PILOT', 'TENDER')" + only + " order by x.id desc", id));
+        merge(texts, grouped("select x.deal_id k, x.article || ' ' || x.note v from crm_deal_item x where 1 = 1" + only, id));
+        merge(texts, grouped("select x.deal_id k, x.name || ' ' || x.party_role v from crm_deal_party x where 1 = 1" + only, id));
+        Map<Long, List<String>> members = grouped("select x.deal_id k, cast(x.user_id as varchar(20)) v from crm_deal_team x where 1 = 1"
+                + only, id);
+        List<Map<String, Object>> rows = jdbc.queryForList("select d.id, d.name, d.description, d.direction, d.product_class,"
+                + " d.legacy_number, d.registration_ref, d.owner_id, c.name company, c.team_code, st.name stage, p.name partner"
+                + " from crm_deal d join crm_company c on c.id = d.company_id join crm_stage st on st.id = d.stage_id"
+                + " left join crm_company p on p.id = d.partner_company_id where d.deleted = false and c.deleted = false"
+                + (id == null ? "" : " and d.id = ?"), args(id));
+        List<Document> out = new ArrayList<>();
+        for (Map<String, Object> r : rows) {
+            long did = num(r, "id");
+            String text = join(str(r, "description"), str(r, "direction"), str(r, "product_class"), str(r, "registration_ref"),
+                    str(r, "legacy_number"), str(r, "company"), str(r, "partner"), String.join(" ", texts.getOrDefault(did, List.of())));
+            Document d = doc(SearchService.DEAL, did, "INTERNAL", ModelNormalizer.normalize("CRM-" + did), str(r, "name"),
+                    joinWith(" · ", "CRM-" + did, str(r, "company"), str(r, "stage")), snippet(str(r, "description")),
+                    "/crm/deals/" + did, null, text, null);
+            if (str(r, "legacy_number") != null) {
+                d.add(new StringField("code", ModelNormalizer.normalize(str(r, "legacy_number")), Field.Store.NO));
+            }
+            d.add(new StringField("crm_team", str(r, "team_code"), Field.Store.NO));
+            d.add(new StringField("crm_member", String.valueOf(num(r, "owner_id")), Field.Store.NO));
+            members.getOrDefault(did, List.of()).forEach(m -> d.add(new StringField("crm_member", m, Field.Store.NO)));
+            out.add(d);
+        }
+        return out;
+    }
+
+    private static void merge(Map<Long, List<String>> target, Map<Long, List<String>> more) {
+        more.forEach((k, v) -> target.computeIfAbsent(k, x -> new ArrayList<>()).addAll(v));
+    }
+
+    /** В индексе прежней версии нет сделок, хотя в базе они есть: такой индекс надо собрать заново. */
+    boolean missesDeals() {
+        long indexed = index.use(searcher -> {
+            try {
+                return (long) searcher.getIndexReader().docFreq(new org.apache.lucene.index.Term("type", SearchService.DEAL));
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException("Ошибка поиска", e);
+            }
+        });
+        Long stored = indexed > 0 ? 0L : jdbc.queryForObject("select count(*) from crm_deal where deleted = false", Long.class);
+        return stored != null && stored > 0;
     }
 
     // ------------------------------------------------------------ документ

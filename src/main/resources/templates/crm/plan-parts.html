@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Крупные суммы в миллионах с одним знаком, меньше миллиона - в рублях целиком -->
+<span th:fragment="money(value)" th:text="${value == null} ? '-' : (${value.doubleValue() >= 1000000}
+      ? #{crm.plan.million(${#numbers.formatDecimal(value.doubleValue() / 1000000, 1, 'WHITESPACE', 1, 'COMMA')})}
+      : ${#numbers.formatDecimal(value, 1, 'WHITESPACE', 0, 'POINT')} + ' ₽')"></span>
+<th:block th:fragment="cells(line)">
+    <td class="num" th:text="${line.plan == null} ? '' : ${#numbers.formatDecimal(line.plan, 1, 'WHITESPACE', 0, 'POINT')}"></td>
+    <td class="num" th:text="${#numbers.formatDecimal(line.fact, 1, 'WHITESPACE', 0, 'POINT')}"></td>
+    <td class="num" th:text="${line.percent == null} ? '' : ${line.percent} + '%'"></td>
+</th:block>
+<th:block th:fragment="inputs(line, label)">
+    <td class="num"><input type="text" inputmode="decimal" th:name="${'plan_' + line.userId}" th:value="${line.plan}" th:aria-label="${label}"></td>
+    <td class="num" th:text="${#numbers.formatDecimal(line.fact, 1, 'WHITESPACE', 0, 'POINT')}"></td>
+    <td class="num" th:text="${line.percent == null} ? '' : ${line.percent} + '%'"></td>
+</th:block>
+</body>
+</html>

@@ -2,10 +2,13 @@ package ru.eltex.producthub.crm.web;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -28,15 +31,18 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import ru.eltex.producthub.crm.domain.DealData.Comment;
 import ru.eltex.producthub.crm.domain.DealData.Deal;
 import ru.eltex.producthub.crm.domain.DealData.DealType;
 import ru.eltex.producthub.crm.domain.DealData.EventKind;
+import ru.eltex.producthub.crm.domain.DealData.Feed;
 import ru.eltex.producthub.crm.domain.DealData.LineShare;
 import ru.eltex.producthub.crm.domain.DealData.ManagerCategory;
 import ru.eltex.producthub.crm.domain.DealData.Option;
 import ru.eltex.producthub.crm.domain.DealData.Outcome;
 import ru.eltex.producthub.crm.domain.DealData.PartyKind;
 import ru.eltex.producthub.crm.domain.DealData.Pipeline;
+import ru.eltex.producthub.crm.domain.DealData.Priority;
 import ru.eltex.producthub.crm.domain.DealData.Sort;
 import ru.eltex.producthub.crm.domain.DealData.Stage;
 import ru.eltex.producthub.crm.domain.DealData.State;
@@ -47,11 +53,19 @@ import ru.eltex.producthub.crm.domain.DealForms.Filter;
 import ru.eltex.producthub.crm.domain.DealForms.PartyForm;
 import ru.eltex.producthub.crm.domain.DealForms.ProposalForm;
 import ru.eltex.producthub.crm.domain.DealForms.TaskForm;
+import ru.eltex.producthub.crm.repo.DealExtrasRepository;
+import ru.eltex.producthub.crm.repo.DealExtrasRepository.MarketingTarget;
 import ru.eltex.producthub.crm.repo.LossRepository.Kind;
 import ru.eltex.producthub.crm.service.CrmAccess;
 import ru.eltex.producthub.crm.service.CrmRuleException;
+import ru.eltex.producthub.crm.service.DealCommentService;
+import ru.eltex.producthub.crm.service.DealDictionaryService;
 import ru.eltex.producthub.crm.service.DealService;
+import ru.eltex.producthub.crm.service.DealSpecificationService;
 import ru.eltex.producthub.crm.service.LossService;
+import ru.eltex.producthub.crm.service.MarketingEventService;
+import ru.eltex.producthub.crm.service.PortalStatusService;
+import ru.eltex.producthub.crm.service.SavedViewService;
 import ru.eltex.producthub.security.HubUserDetails;
 import ru.eltex.producthub.web.Toasts;
 
@@ -61,13 +75,29 @@ public class DealController {
 
     private static final String BASE = "/crm/deals";
     private static final List<String> FILTERS = List.of("q", "company", "site", "owner", "state", "direction", "partner",
-            "from", "through", "registrationThrough", "registrationExpired", "noNext", "resumeDue", "sort", "mine");
+            "from", "through", "registrationThrough", "registrationExpired", "noNext", "resumeDue", "article", "priority", "priceType",
+            "marketing", "deep", "sort", "mine");
+    static final Locale RU = Locale.forLanguageTag("ru");
     private final DealService service;
     private final CrmAccess access;
     private final MessageSource messages;
     private final LossService losses;
+    private final DealDictionaryService dictionary;
+    private final MarketingEventService marketing;
+    private final DealSpecificationService specification;
+    private final DealCommentService comments;
+    private final PortalStatusService portalStatuses;
+    private final SavedViewService views;
 
-    public DealController(DealService service, CrmAccess access, MessageSource messages, LossService losses) {
+    public DealController(DealService service, CrmAccess access, MessageSource messages, LossService losses,
+                          DealDictionaryService dictionary, MarketingEventService marketing, DealSpecificationService specification,
+                          DealCommentService comments, PortalStatusService portalStatuses, SavedViewService views) {
+        this.dictionary = dictionary;
+        this.marketing = marketing;
+        this.specification = specification;
+        this.comments = comments;
+        this.portalStatuses = portalStatuses;
+        this.views = views;
         this.losses = losses;
         this.service = service;
         this.access = access;
@@ -119,6 +149,24 @@ public class DealController {
         optionLabel(values, "company", companies, filter.company());
         optionLabel(values, "site", locations, filter.site());
         optionLabel(values, "owner", managers, filter.owner());
+        var priceTypes = dictionary.all(user, DealExtrasRepository.Kind.PRICE_TYPE).stream().map(i -> new Option(i.id(), i.name())).toList();
+        var events = marketing.options(user);
+        optionLabel(values, "priceType", priceTypes, filter.priceType());
+        optionLabel(values, "marketing", events, filter.marketing());
+        if (filter.priority() != null) {
+            values.put("priority", messages.getMessage("crm.deal.priority." + filter.priority(), null, locale));
+        }
+        model.addAttribute("priceTypes", priceTypes);
+        model.addAttribute("marketingEvents", events);
+        model.addAttribute("priorities", Priority.values());
+        model.addAttribute("views", views.views(user));
+        model.addAttribute("counters", service.counters(user, scoped));
+        model.addAttribute("columnOptions", DealRegistryUi.Column.values());
+        var shown = DealRegistryUi.columns(request);
+        model.addAttribute("shown", shown.stream().map(Enum::name).toList());
+        model.addAttribute("customColumns", !shown.equals(DealRegistryUi.DEFAULT_COLUMNS));
+        String address = DealRegistryUi.registryAddress(request, "page");
+        model.addAttribute("exportAddress", BASE + "/export" + address.substring(BASE.length()));
         if (filter.state() != null) {
             values.put("state", messages.getMessage("crm.deal.state." + filter.state(), null, locale));
         }
@@ -127,7 +175,9 @@ public class DealController {
                 Map.entry("company", "crm.deal.company"), Map.entry("site", "crm.deal.site"), Map.entry("partner", "crm.deal.partner"),
                 Map.entry("from", "crm.deal.from"), Map.entry("through", "crm.deal.through"),
                 Map.entry("registrationThrough", "crm.deal.registrationThrough"), Map.entry("registrationExpired", "crm.deal.registrationExpired"),
-                Map.entry("noNext", "crm.deal.noNext"), Map.entry("resumeDue", "crm.deal.resumeDue"));
+                Map.entry("noNext", "crm.deal.noNext"), Map.entry("resumeDue", "crm.deal.resumeDue"),
+                Map.entry("article", "crm.item.article"), Map.entry("priority", "crm.deal.priority"),
+                Map.entry("priceType", "crm.deal.priceType"), Map.entry("marketing", "crm.marketing"));
         Map<String, String> localized = new LinkedHashMap<>();
         labels.forEach((key, message) -> localized.put(key, messages.getMessage(message, null, locale)));
         model.addAttribute("chips", DealRegistryUi.chips(request, localized, values));
@@ -177,8 +227,12 @@ public class DealController {
 
     @GetMapping("/{id}")
     public String card(@AuthenticationPrincipal HubUserDetails user, @PathVariable long id,
-                       @RequestParam(required = false) EventKind event, Model model) {
-        var card = service.card(user, id, event);
+                       @RequestParam(required = false) EventKind event, @RequestParam(required = false) Feed feed,
+                       Model model) {
+        // Вид события уточняет только историю изменений; выбор другой ленты его отменяет
+        Feed shown = feed != null ? feed : event != null ? Feed.CHANGES : Feed.ALL;
+        EventKind kind = shown == Feed.CHANGES ? event : null;
+        var card = service.card(user, id, kind, shown);
         var scope = access.require(user);
         boolean canManage = scope.leading() || card.deal().ownerId() == user.getId();
         model.addAttribute("card", card);
@@ -196,8 +250,25 @@ public class DealController {
         model.addAttribute("lossReasons", losses.options(user, Kind.REASON));
         model.addAttribute("competitors", losses.options(user, Kind.COMPETITOR));
         model.addAttribute("manualEvents", DealService.MANUAL_EVENTS);
-        model.addAttribute("eventKinds", EventKind.values());
-        model.addAttribute("eventFilter", event);
+        model.addAttribute("eventKinds", Arrays.stream(EventKind.values()).filter(k -> k != EventKind.COMMENT).toList());
+        model.addAttribute("eventFilter", kind);
+        model.addAttribute("feed", shown.name());
+        model.addAttribute("comments", comments.comments(user, id).stream().collect(Collectors.toMap(Comment::eventId, c -> c)));
+        model.addAttribute("items", specification.items(user, id));
+        model.addAttribute("marketing", marketing.links(user, MarketingTarget.DEAL, id));
+        model.addAttribute("portalStatus", portalStatuses.resolve(user, card.deal().legacyStatus()).orElse(null));
+        var contacts = service.contactOptions(user, card.deal());
+        model.addAttribute("contacts", contacts);
+        model.addAttribute("partnerContacts", contacts.stream()
+                .filter(c -> Objects.equals(c.companyId(), card.deal().partnerCompanyId())).toList());
+        model.addAttribute("canOpenPartner", card.deal().partnerCompanyId() != null
+                && service.canOpenCompany(user, card.deal().partnerCompanyId()));
+        if (canManage) {
+            model.addAttribute("roles", dictionary.all(user, DealExtrasRepository.Kind.TEAM_ROLE));
+            model.addAttribute("priceTypes", dictionary.all(user, DealExtrasRepository.Kind.PRICE_TYPE));
+            model.addAttribute("priorities", Priority.values());
+            model.addAttribute("companies", service.companies(user));
+        }
         return "crm/deals/card";
     }
 
@@ -420,8 +491,8 @@ public class DealController {
 
     @PostMapping("/{id}/team")
     public String addTeam(@AuthenticationPrincipal HubUserDetails user, @PathVariable long id, @RequestParam long member,
-                          @RequestParam(required = false) String back, RedirectAttributes redirect) {
-        return action(id, back, redirect, () -> service.addTeam(user, id, member));
+                          @RequestParam(required = false) Long role, @RequestParam(required = false) String back, RedirectAttributes redirect) {
+        return action(id, back, redirect, () -> service.addTeam(user, id, member, role));
     }
 
     @PostMapping("/{id}/parties")
@@ -480,7 +551,7 @@ public class DealController {
         return action(id, back, redirect, operation);
     }
 
-    private static String action(long id, String back, RedirectAttributes redirect, Runnable operation) {
+    static String action(long id, String back, RedirectAttributes redirect, Runnable operation) {
         try {
             operation.run();
         } catch (CrmRuleException error) {
@@ -489,7 +560,7 @@ public class DealController {
         return redirect(id, back);
     }
 
-    private static String redirect(long id, String back) {
+    static String redirect(long id, String back) {
         String safe = DealRegistryUi.backAddress(back);
         return "redirect:" + BASE + "/" + id + (safe == null ? "" : "?back=" + DealRegistryUi.encode(safe));
     }
