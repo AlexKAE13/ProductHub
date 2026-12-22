@@ -10,6 +10,7 @@
         <h1 th:text="#{menu.tasks}">Задачи</h1>
     </div>
     <nav th:replace="~{tasks/tabs :: tabs}"></nav>
+    <div class="tab-panel">
     <p class="empty-note" th:if="${questions.isEmpty()}" th:text="#{qa.my.empty}">Вы пока ничего не спрашивали.</p>
     <table class="table" th:if="${!questions.isEmpty()}">
         <thead><tr>
@@ -41,6 +42,7 @@
         </tr>
         </tbody>
     </table>
+    </div>
 </main>
 </body>
 </html>

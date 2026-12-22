@@ -4,7 +4,7 @@
 <body><main class="content wide crm-content" th:with="crmSection='work'">
     <div class="page-head"><h1 th:text="#{crm.task.archive}"></h1></div>
     <div class="crm-shell-nav"><nav th:replace="~{crm/navigation :: links}"></nav></div>
-    <div class="crm-tab-panel">
+    <div class="tab-panel">
     <form class="filters crm-archive-search" th:action="@{/crm/deals/work/archive}" method="get" role="search">
         <input type="search" name="q" th:value="${query}" th:placeholder="#{crm.task.archive.search}" th:aria-label="#{crm.task.archive.search}">
         <button class="btn" type="submit" th:text="#{common.show}"></button>

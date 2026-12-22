@@ -17,6 +17,7 @@
     --st-gray: #5d5d62; --st-gray-bg: rgba(120, 120, 128, 0.16);
     --green: var(--st-green); --green-soft: var(--st-green-bg); --orange: var(--st-orange); --orange-soft: var(--st-orange-bg);
     --red: var(--st-red); --red-soft: var(--st-red-bg); --gray-soft: var(--st-gray-bg); --gray-text: var(--st-gray);
+    --tab-bg: var(--surface); --tab-line: var(--hair-strong); --tab-radius: var(--r-md);
     --r-lg: 18px; --r-md: 12px; --r-sm: 9px;
     --shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 10px 30px rgba(31, 41, 90, 0.08);
     --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.08);
@@ -285,7 +286,7 @@ select:focus, input:focus, textarea:focus { outline: none; border-color: var(--a
 :is(.btn, button).primary { color: #fff; border-color: rgba(255, 255, 255, 0.3); font-weight: 600; background-origin: border-box;
     background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 82%, #fff), var(--accent-press)); background-origin: border-box !important;
     box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 45%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.4); }
-.lang-filter button, .tabs a, .sel-clear { box-shadow: none; }
+.lang-filter button, .sel-clear { box-shadow: none; }
 .lang-filter button { border-radius: 0; height: 28px; padding: 0 10px; }
 .lang-filter button:first-child { border-radius: 14px 0 0 14px; }
 .lang-filter button:last-child { border-radius: 0 14px 14px 0; }
@@ -328,8 +329,6 @@ select:focus, input:focus, textarea:focus { outline: none; border-color: var(--a
 .tag-line .tag:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .tag-picker { background: var(--field); border-color: var(--hair-strong); border-radius: 12px; }
 .col-side .block.editing { background: var(--surface); }
-.tabs { border-bottom-color: var(--hair); }
-.tabs a.active { border-bottom-color: var(--accent); }
 .column { padding: 12px; background: var(--col); box-shadow: none; }
 .task-card { background: var(--surface-solid); border: 1px solid var(--hair); border-radius: 14px; box-shadow: var(--shadow-sm); }
 .case-card:hover { background: var(--surface-solid); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
@@ -951,7 +950,7 @@ html[data-theme="dark"] .prio-flag.prio-LOW { color: #5b97ee; } html[data-theme=
 
 
 
-.crm-content { --crm-surface: var(--surface-solid); --crm-subtle: var(--surface-solid); --crm-tab-bg: var(--surface); --crm-tab-line: var(--hair-strong); --crm-tab-radius: var(--r-md); }
+.crm-content { --crm-surface: var(--surface-solid); --crm-subtle: var(--surface-solid); }
 .crm-stepper { border-color: var(--hair-strong); border-radius: 999px; background: var(--field); }
 .crm-stepper > a, .crm-period-pick > summary { border-radius: 999px; }
 .crm-period-pop { border-color: var(--hair-strong); border-radius: var(--r-md); box-shadow: var(--shadow); }
@@ -1069,3 +1068,7 @@ html[data-theme="dark"] .crm-content :is(input, textarea)::placeholder {
 .mail-page :is(.mail-tool, .mail-folder, .mail-account-head, .mail-filter button) { border-radius: var(--r-sm); }
 .mail-page .link-btn.mail-copy { color: var(--link); }
 .mail-item .mail-item-client { color: var(--link); }
+
+/* Вкладка-кнопка в конструкторе схем: без подъема и блика обычных кнопок */
+.scheme-tabs > button.scheme-tab, .scheme-tabs > button.scheme-tab:hover, .scheme-tabs > button.scheme-tab:active { transform: none; box-shadow: none; }
+.scheme-tabs > button.scheme-tab::after { content: none; }

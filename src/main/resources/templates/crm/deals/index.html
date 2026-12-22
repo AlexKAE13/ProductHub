@@ -17,7 +17,7 @@
     <div class="crm-shell-nav">
         <nav th:replace="~{crm/navigation :: links}"></nav>
     </div>
-    <div class="crm-tab-panel">
+    <div class="tab-panel">
     <th:block th:if="${pipelines.isEmpty()}"><div th:replace="~{components/empty-state :: state('base', #{crm.pipeline.empty},
             ${leading} ? #{crm.pipeline.empty.lead} : #{crm.pipeline.empty.other}, ${leading} ? #{crm.pipelines} : null,
             ${leading} ? '/crm/pipelines' : null)}"></div></th:block>

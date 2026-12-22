@@ -13,6 +13,7 @@
         </div>
     </div>
     <nav th:replace="~{tasks/tabs :: tabs}"></nav>
+    <div class="tab-panel">
     <nav th:replace="~{tasks/tabs :: boardnav}"></nav>
     <p class="notice" th:if="${param.saved != null}" th:text="#{boards.saved}">Сохранено</p>
 
@@ -86,6 +87,7 @@
             <button type="submit" class="danger" th:text="#{boards.delete}">Удалить доску</button>
         </form>
     </section>
+    </div>
 </main>
 </body>
 </html>

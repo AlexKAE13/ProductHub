@@ -13,12 +13,14 @@
         </div>
     </div>
     <nav th:replace="~{tasks/tabs :: tabs}"></nav>
+    <div class="tab-panel">
     <nav th:replace="~{tasks/tabs :: boardnav}"></nav>
     <section class="block">
         <div class="block-head"><h2 th:text="#{log.title}">История изменений</h2></div>
         <p class="muted" th:if="${events.isEmpty()}" th:text="#{log.empty}">Пока ничего не менялось</p>
         <th:block th:if="${!events.isEmpty()}"><div th:replace="~{tasks/chat :: events(${events}, true)}"></div></th:block>
     </section>
+    </div>
 </main>
 </body>
 </html>

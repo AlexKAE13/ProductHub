@@ -5,6 +5,7 @@
 <main class="content wide crm-content" th:with="crmSection='events'">
     <h1 th:text="#{crm.marketing}"></h1>
     <div class="crm-shell-nav"><nav th:replace="~{crm/navigation :: links}"></nav></div>
+    <div class="tab-panel">
     <p class="error" role="alert" th:if="${error != null}" th:text="#{${error}}"></p>
     <p class="empty-note" th:if="${events.isEmpty()}" th:text="${leading} ? #{crm.marketing.empty.lead} : #{crm.marketing.empty}"></p>
     <table class="table" th:unless="${events.isEmpty()}">
@@ -28,6 +29,7 @@
         <label><span th:text="#{crm.marketing.place}"></span><input name="place" maxlength="200"></label>
         <button class="btn primary" type="submit" th:text="#{crm.marketing.add}"></button>
     </form>
+    </div>
 </main>
 <!-- Мероприятия сделки или компании: список с отвязкой и выбор нового -->
 <div th:fragment="links(address, links)">

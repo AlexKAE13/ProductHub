@@ -13,6 +13,7 @@
     --accent-soft: #e8eff6;
     --danger: #b3261e;
     --radius: 6px;
+    --tab-bg: var(--bg); --tab-line: var(--line-strong); --tab-radius: 4px;
     /* Цвета статусов: классическая тема (современная переопределяет) */
     --st-green: #1e7b34; --st-green-bg: #e6f3e9;
     --st-orange: #a35400; --st-orange-bg: #fbefe0;
@@ -109,10 +110,6 @@ form.inline { display: inline; margin: 0; }
 .scheme-heading { margin-bottom: 20px; }
 .scheme-heading > div:first-child { min-width: 0; overflow-wrap: anywhere; }
 .scheme-heading p, .scheme-footer p { margin: 0; }
-.scheme-modes { display: flex; gap: 4px; padding: 3px; width: fit-content; max-width: 100%; margin-bottom: 14px; }
-.scheme-modes button { border-color: transparent; background: transparent; }
-.scheme-modes button:hover { background: var(--bg-hover); }
-.scheme-modes button[aria-pressed="true"] { color: var(--text); border-color: var(--line); background: var(--accent-soft); }
 .scheme-workspace {
     border: 1px solid var(--line-strong);
     border-radius: var(--radius);
@@ -192,7 +189,6 @@ form.inline { display: inline; margin: 0; }
 
 @media (max-width: 600px) {
     .content.scheme-builder { padding-right: 14px; padding-left: 14px; }
-    .scheme-modes { flex-wrap: wrap; }
     .scheme-toolbar, .scheme-footer { padding: 8px 10px; }
 }
 .page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 18px; }
@@ -522,10 +518,6 @@ details > summary { cursor: pointer; }
 .check-line input { margin: 0; }
 
 /* Вопросы, FAQ, задачи */
-.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 0 0 16px; }
-.tabs a { padding: 8px 14px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
-.tabs a:hover { color: var(--text); text-decoration: none; }
-.tabs a.active { color: var(--text); font-weight: 600; border-bottom-color: var(--accent); }
 .badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 6px;
     border-radius: 9px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 600; line-height: 1; }
 .sidebar-collapsed .badge { position: absolute; margin: -16px 0 0 16px; }
@@ -948,7 +940,6 @@ td .inline .link-btn.danger { margin-left: 12px; }
 .case-upload .dropzone { padding: 22px; margin: 10px 0 0; }
 
 /* ---------- Доски: вкладки, плитки, настройки, архив ---------- */
-.task-tabs { flex-wrap: wrap; }
 .board-desc { margin: 2px 0 0; }
 .board-members { margin: 2px 0 0; }
 .board-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
@@ -1099,17 +1090,6 @@ td .inline .link-btn.danger { margin-left: 12px; }
 .games-frame iframe { width: 100%; height: 760px; border: 0; }
 @media (max-width: 800px) { .games-layout { grid-template-columns: 1fr; } }
 
-/* Активные вкладки: цвет акцента + подчеркивание + фон, текст остается --text (контраст) */
-.scheme-modes.scheme-tabs > button {
-    border: 0; border-bottom: 3px solid transparent; border-radius: 6px 6px 0 0; margin-bottom: -1px;
-    background: transparent; color: color-mix(in srgb, var(--text) 80%, transparent); text-decoration: none; padding: 6px 12px;
-}
-.scheme-modes.scheme-tabs > button:hover { background: var(--bg-hover); color: var(--text); }
-.scheme-modes.scheme-tabs > button[aria-pressed="true"] {
-    color: var(--text); font-weight: 700; border-bottom-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 12%, transparent);
-}
-.scheme-modes.scheme-tabs { padding: 0; gap: 2px; border-bottom: 1px solid var(--line); width: auto; }
 .crm-company-summary .specs-grid { margin: 0; }
 .crm-map-context { margin-bottom: 10px; }
 .crm-map-context label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -1119,45 +1099,37 @@ td .inline .link-btn.danger { margin-left: 12px; }
 .crm-company-map .crm-map-list { margin: 0; overflow-x: auto; }
 .crm-company-map .scheme-toolbar > div { gap: 8px; }
 
+/* Вкладки: CRM, карточка компании, задачи, поиск, конструктор схем. Активная - карточка, которая сливается с панелью .tab-panel под ней.
+   Отступ сбоку равен скруглению панели: крайняя вкладка встает на прямой участок ее верхнего края.
+   Класс wrapped ставит js/tabs.js, когда вкладки не вошли в строку: активная становится отдельной карточкой, без слияния. */
+:is(.crm-section-nav, .tabs, .scheme-tabs) { display: flex; flex-wrap: wrap; gap: 2px; margin: 0; }
+:is(.tabs, .scheme-tabs) { padding: 0 var(--tab-radius); }
+:is(.crm-section-nav, .tabs) > a, .scheme-tabs > button.scheme-tab {
+    height: auto; padding: 8px 13px; margin-bottom: -1px; border: 1px solid transparent; border-bottom: 0;
+    border-radius: var(--tab-radius) var(--tab-radius) 0 0; background: transparent; box-shadow: none; font-weight: 400; line-height: inherit;
+    color: color-mix(in srgb, var(--text) 80%, transparent); text-decoration: none;
+}
+:is(.crm-section-nav, .tabs) > a:hover, .scheme-tabs > button.scheme-tab:hover { color: var(--text); background: var(--bg-hover); }
+.crm-section-nav > a[aria-current="page"], .tabs > a.active, .scheme-tabs > button.scheme-tab[aria-pressed="true"] {
+    position: relative; color: var(--text); font-weight: 700; background: var(--tab-bg); border-color: var(--tab-line);
+}
+.tab-panel { padding: 14px 16px; background: var(--tab-bg); border: 1px solid var(--tab-line); border-radius: var(--tab-radius); }
+.tab-panel > :last-child { margin-bottom: 0; }
+:is(.crm-section-nav, .tabs, .scheme-tabs).wrapped { padding-bottom: 6px; }
+:is(.crm-section-nav, .tabs).wrapped > a, .scheme-tabs.wrapped > button.scheme-tab { margin-bottom: 0; border-bottom: 1px solid transparent; border-radius: var(--tab-radius); }
+.crm-section-nav.wrapped > a[aria-current="page"], .tabs.wrapped > a.active, .scheme-tabs.wrapped > button.scheme-tab[aria-pressed="true"] { border-color: var(--tab-line); }
+.tab-panel > .board-nav { margin-top: 0; }
+/* Панель забирает часть ширины: колонки чуть уже, чтобы четыре по-прежнему входили в ряд на ноутбуке */
+.tab-panel > .kanban:not(.crm-task-board) { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+
 /* CRM */
-.crm-content { --crm-surface: var(--bg); --crm-subtle: var(--bg-soft); --crm-tab-bg: var(--bg); --crm-tab-line: var(--line-strong); --crm-tab-radius: 4px; }
+.crm-content { --crm-surface: var(--bg); --crm-subtle: var(--bg-soft); }
 .crm-content .page-head { align-items: flex-start; margin-bottom: 10px; }
 .crm-data-scope { margin: 3px 0 0; color: var(--muted); }
 .crm-shell-nav, .crm-query-tools, .crm-work-tools, .crm-results-bar {
     display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px;
 }
-/* Вкладки раздела: активная - карточка, которая сливается с панелью содержимого под ней */
-/* Отступ сбоку равен скруглению панели: крайняя вкладка встает на прямой участок ее верхнего края */
-.crm-shell-nav { padding: 0 var(--crm-tab-radius); }
-.crm-section-nav { display: flex; flex-wrap: wrap; gap: 2px; }
-.crm-section-nav a {
-    padding: 8px 13px; margin-bottom: -1px; border: 1px solid transparent; border-bottom: 0;
-    border-radius: var(--crm-tab-radius) var(--crm-tab-radius) 0 0;
-    color: color-mix(in srgb, var(--text) 80%, transparent); text-decoration: none;
-}
-.crm-section-nav a:hover { color: var(--text); background: var(--bg-hover); }
-.crm-section-nav a[aria-current="page"] {
-    position: relative; color: var(--text); font-weight: 700; background: var(--crm-tab-bg);
-    border-color: var(--crm-tab-line);
-}
-.crm-tab-panel {
-    padding: 14px 16px; background: var(--crm-tab-bg); border: 1px solid var(--crm-tab-line);
-    border-radius: var(--crm-tab-radius);
-}
-.crm-tab-panel > :last-child { margin-bottom: 0; }
-
-/* Вкладки не входят в одну строку: активная становится отдельной карточкой, без слияния с панелью */
-@container content (max-width: 920px) {
-    .crm-section-nav:not(.crm-company-nav) { padding-bottom: 6px; }
-    .crm-section-nav:not(.crm-company-nav) a { margin-bottom: 0; border-radius: var(--crm-tab-radius); }
-    .crm-section-nav:not(.crm-company-nav) a[aria-current="page"] { border-bottom: 1px solid var(--crm-tab-line); }
-}
-/* В карточке компании вкладок мало, они переносятся только на очень узком экране */
-@container content (max-width: 440px) {
-    .crm-company-nav { padding-bottom: 6px; }
-    .crm-company-nav a { margin-bottom: 0; border-radius: var(--crm-tab-radius); }
-    .crm-company-nav a[aria-current="page"] { border-bottom: 1px solid var(--crm-tab-line); }
-}
+.crm-shell-nav { padding: 0 var(--tab-radius); }
 
 /* План продаж: период, плитки, предстоящие сделки */
 .crm-period { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 14px; }
@@ -1183,7 +1155,7 @@ td .inline .link-btn.danger { margin-left: 12px; }
 .crm-period-grid a { padding: 6px 0; border-radius: var(--radius); text-align: center; color: var(--text); text-decoration: none; }
 .crm-period-grid a[aria-current="date"]:not(.other-year) { background: var(--accent); color: #fff; }
 .crm-plan-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0 0 14px; }
-.crm-plan-tiles > div { display: flex; flex-direction: column-reverse; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--crm-tab-radius); background: var(--crm-surface); }
+.crm-plan-tiles > div { display: flex; flex-direction: column-reverse; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--tab-radius); background: var(--crm-surface); }
 .crm-plan-tiles > .forecast { border: 1px dashed var(--accent); }
 .crm-plan-tiles dt { font-size: 12px; color: var(--muted); }
 .crm-plan-tiles dd { margin: 0; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -1200,7 +1172,7 @@ td .inline .link-btn.danger { margin-left: 12px; }
 .crm-probability { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; background: var(--accent-soft); }
 @container content (max-width: 640px) { .crm-plan-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-.crm-section-nav a:focus-visible, .scheme-modes.scheme-tabs > button:focus-visible {
+:is(.crm-section-nav, .tabs) > a:focus-visible, .scheme-tabs > button:focus-visible {
     outline: 2px solid var(--accent); outline-offset: 1px;
 }
 .crm-secondary-link { text-decoration: underline; text-underline-offset: 3px; }
@@ -1531,8 +1503,8 @@ td .inline .link-btn.danger { margin-left: 12px; }
 .chat-msg.deleted .chat-bubble { opacity: .75; }
 
 /* Задачи: фильтры - кнопка в правом краю строки вкладок */
-.task-tabs { align-items: center; }
-.task-tabs > form.filters.in-tabs { margin: 0 0 2px auto; padding: 0; border: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; flex: none; }
+.task-tabs { align-items: flex-end; }
+.task-tabs > form.filters.in-tabs { margin: 0 0 4px auto; padding: 0; border: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; flex: none; }
 .task-tabs > form.filters.in-tabs .list-filter-panel { max-width: calc(100vw - 48px); }
 
 /* ---------- Дашборд из виджетов. Строгая сетка: клетка S, M - две клетки в ширину, L - квадрат 2 x 2
