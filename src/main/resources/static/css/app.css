@@ -1682,7 +1682,7 @@ button:disabled, .btn:disabled, button[aria-disabled=true] { opacity: .5; cursor
 
 /* Быстрый просмотр строки списка (peek.js). Фоны и рамки берут переменные современной темы, если они есть. */
 .peek-panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 100vw); z-index: 40; overflow: auto;
-    padding: 16px 20px; background: var(--surface-solid, var(--bg)); border-left: 1px solid var(--hair-strong, var(--line-strong)); }
+    padding: 16px 20px 64px; background: var(--surface-solid, var(--bg)); border-left: 1px solid var(--hair-strong, var(--line-strong)); }
 .peek-panel[hidden] { display: none; }
 .peek-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 .peek-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 20px; margin: 0; }
