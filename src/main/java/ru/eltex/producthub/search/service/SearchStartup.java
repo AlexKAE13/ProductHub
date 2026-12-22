@@ -4,7 +4,7 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
-/** Если индекс пуст (первый запуск или удалена папка индекса), строит его из базы. */
+/** Если индекс пуст (первый запуск или удалена папка индекса) или собран версией без сделок, строит его из базы. */
 @Component
 public class SearchStartup {
 
@@ -18,7 +18,7 @@ public class SearchStartup {
 
     @EventListener(ApplicationReadyEvent.class)
     public void buildIfEmpty() {
-        if (index.docCount() == 0) {
+        if (index.docCount() == 0 || indexer.missesDeals()) {
             indexer.reindexAll();
         }
     }

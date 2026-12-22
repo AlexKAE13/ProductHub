@@ -86,7 +86,7 @@ public class SearchController {
     }
 
     private static List<String> allTypes() {
-        return java.util.stream.Stream.concat(SearchIndexer.TYPES.stream(), java.util.stream.Stream.of(SearchService.COMPANY)).toList();
+        return java.util.stream.Stream.concat(SearchIndexer.TYPES.stream(), java.util.stream.Stream.of(SearchService.COMPANY, SearchService.DEAL)).toList();
     }
 
     static String safe(String to) {

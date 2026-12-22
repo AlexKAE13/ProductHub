@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title th:text="#{crm.portalStatus}"></title></head>
+<body>
+<main class="content wide crm-content">
+    <p class="crm-back"><a th:href="@{/crm/deals}" th:text="#{crm.backToDeals}"></a></p>
+    <h1 th:text="#{crm.portalStatus}"></h1>
+    <p class="muted" th:text="#{crm.portalStatus.hint}"></p>
+    <p class="error" role="alert" th:if="${error != null}" th:text="#{${error}}"></p>
+    <section class="block" th:unless="${data.unmapped.isEmpty()}">
+        <h2 th:text="#{crm.portalStatus.unmapped}"></h2>
+        <ul><li th:each="u : ${data.unmapped}"><span th:text="${u.name}"></span> <small class="muted" th:text="#{crm.portalStatus.deals(${u.deals})}"></small></li></ul>
+    </section>
+    <p class="empty-note" th:if="${data.statuses.isEmpty()}" th:text="#{crm.portalStatus.empty}"></p>
+    <table class="table" th:unless="${data.statuses.isEmpty()}">
+        <thead><tr><th th:text="#{crm.portalStatus.name}"></th><th th:text="#{crm.portalStatus.group}"></th><th th:text="#{crm.deal.stage}"></th>
+            <th th:text="#{crm.deal.state}"></th><th th:text="#{crm.deal.outcome}"></th><th></th></tr></thead>
+        <tbody><tr th:each="row : ${data.statuses}">
+            <td th:text="${row.name}"></td><td th:text="${row.groupName}"></td>
+            <td><span th:text="${row.stageName}"></span> <small class="error" th:unless="${row.stageActive}" th:text="#{crm.portalStatus.stageOff}"></small></td>
+            <td th:text="#{${'crm.deal.state.' + row.state.name()}}"></td>
+            <td th:text="${row.outcome.isEmpty()} ? '' : #{${'crm.deal.outcome.' + (row.outcome.isEmpty() ? 'WON' : row.outcome)}}"></td>
+            <td><details class="crm-row-edit">
+                <summary th:text="#{common.edit}" th:aria-label="#{crm.portalStatus.edit(${row.name})}"></summary>
+                <form class="filters" method="post" th:action="@{/crm/portal-statuses/{id}(id=${row.id})}">
+                    <th:block th:replace="~{::fields(${row})}"></th:block>
+                    <button class="btn" type="submit" th:text="#{common.save}"></button>
+                    <button class="btn" type="submit" formnovalidate th:formaction="@{/crm/portal-statuses/{id}/remove(id=${row.id})}" th:text="#{crm.delete}"></button>
+                </form>
+            </details></td>
+        </tr></tbody>
+    </table>
+    <h2 th:text="#{crm.portalStatus.add}"></h2>
+    <form class="filters" method="post" th:action="@{/crm/portal-statuses}">
+        <th:block th:replace="~{::fields(null)}"></th:block>
+        <button class="btn primary" type="submit" th:text="#{crm.loss.add}"></button>
+    </form>
+</main>
+<th:block th:fragment="fields(s)">
+        <label><span th:text="#{crm.portalStatus.name}"></span><input name="name" maxlength="120" th:value="${s?.name}" required></label>
+        <label><span th:text="#{crm.portalStatus.group}"></span><input name="groupName" maxlength="120" th:value="${s?.groupName}"></label>
+        <label><span th:text="#{crm.deal.stage}"></span><select name="stageId" required>
+            <option value=""></option>
+            <option th:each="st : ${data.stages}" th:value="${st.id}" th:text="${st.name}" th:selected="${s != null and s.stageId == st.id}"></option>
+        </select></label>
+        <label><span th:text="#{crm.deal.state}"></span><select name="state" data-plain required>
+            <option th:each="v : ${states}" th:value="${v}" th:text="#{${'crm.deal.state.' + v.name()}}" th:selected="${s != null and s.state == v}"></option>
+        </select></label>
+        <label><span th:text="#{crm.deal.outcome}"></span><select name="outcome">
+            <option value="" th:text="#{crm.portalStatus.noOutcome}"></option>
+            <option th:each="v : ${outcomes}" th:value="${v}" th:text="#{${'crm.deal.outcome.' + v.name()}}" th:selected="${s != null and s.outcome == v.name()}"></option>
+        </select></label>
+</th:block>
+</body>
+</html>

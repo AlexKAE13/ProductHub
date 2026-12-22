@@ -1679,3 +1679,31 @@ button:disabled, .btn:disabled, button[aria-disabled=true] { opacity: .5; cursor
 .cmp-how summary { cursor: pointer; font-size: 12.5px; color: var(--muted); }
 .cmp-how .cmp-parts { max-width: 640px; margin: 6px 0 4px; font-size: 13px; }
 .cmp-how .cmp-parts td .muted { display: block; }
+
+/* Сделки: спецификация, комментарии, колонки и виды */
+.crm-deal-columns { min-width: 850px; }
+.crm-deal-columns td small { display: block; }
+.crm-column-panel { max-height: 56vh; overflow: auto; margin: 0; }
+.crm-column-panel legend { float: left; font-weight: 600; }
+.crm-column-panel label.check { display: flex; align-items: center; gap: 8px; }
+.crm-view-panel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.crm-view-panel li { display: flex; justify-content: space-between; gap: 8px; overflow-wrap: anywhere; }
+.crm-counters { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.crm-counters:empty { display: none; }
+.crm-row-edit > summary { cursor: pointer; color: var(--accent); font-size: 13px; }
+.crm-comment-form { display: grid; gap: 8px; margin-bottom: 10px; }
+.crm-comment-form textarea { width: 100%; box-sizing: border-box; }
+.crm-comment-form input[type="file"] { max-width: 100%; }
+.crm-comment-body { white-space: pre-line; overflow-wrap: anywhere; }
+.crm-comment-files { list-style: none; margin: 4px 0; padding: 0; overflow-wrap: anywhere; }
+.crm-linked-events { list-style: none; margin: 0 0 8px; padding: 0; }
+.crm-linked-events li { display: flex; align-items: center; gap: 10px; }
+.crm-linked-events form { margin: 0; }
+.crm-content .table th.right, #block-deals .table th.right { text-align: right; }
+.crm-column-panel > .btn, .crm-view-panel > .btn { justify-self: start; }
+.crm-content .crm-deal-columns td { overflow-wrap: break-word; }
+@media (max-width: 700px) {
+    #deal-items > .table, #deal-team > .table { display: block; overflow-x: auto; }
+}
+/* В классической теме блоки без фона, а выпадающая панель лежит поверх таблицы */
+.crm-content .block:is(.crm-filter-panel, .crm-sort-panel) { background: var(--crm-surface); border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 12px; }

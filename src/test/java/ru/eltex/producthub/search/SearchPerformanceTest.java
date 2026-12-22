@@ -25,7 +25,8 @@ class SearchPerformanceTest {
     void p95BelowHundredMillisOnFullSizeIndex() throws Exception {
         SearchProperties props = new SearchProperties("", 5, 20, 2, 200);
         SearchIndex index = new SearchIndex(props);
-        SearchService search = new SearchService(index, props, new org.springframework.beans.factory.support.DefaultListableBeanFactory().getBeanProvider(ru.eltex.producthub.search.service.CompanySearchProvider.class));
+        SearchService search = new SearchService(index, props, new org.springframework.beans.factory.support.DefaultListableBeanFactory().getBeanProvider(ru.eltex.producthub.search.service.CompanySearchProvider.class),
+                new org.springframework.beans.factory.support.DefaultListableBeanFactory().getBeanProvider(ru.eltex.producthub.search.service.DealSearchProvider.class));
         Random rnd = new Random(7);
         List<Document> docs = new ArrayList<>();
         String[] lines = {"WEP", "WOP", "WLC", "LTP", "NTU", "MES", "ESR"};
