@@ -54,9 +54,24 @@ public class SecurityConfig {
                         .requestMatchers("/directories/import", "/directories/daily-checks", "/directories/reindex").hasRole("ADMIN")
                         .requestMatchers("/directories/**").hasAnyRole("PRODUCT", "ADMIN")
                         .anyRequest().hasAnyRole(Role.INTERNAL))
-                .exceptionHandling(e -> e.authenticationEntryPoint(entryPoint))
+                .exceptionHandling(e -> e.authenticationEntryPoint(htmxAware(entryPoint)))
                 .csrf(c -> {
                 });
         return http.build();
+    }
+
+    /**
+     * Запрос HTMX без сессии получает 401 и заголовок HX-Redirect вместо переадресации на страницу входа:
+     * иначе страница входа вставлялась бы внутрь поиска, колокольчика или блока карточки.
+     */
+    static AuthenticationEntryPoint htmxAware(AuthenticationEntryPoint delegate) {
+        return (request, response, ex) -> {
+            if ("true".equals(request.getHeader("HX-Request"))) {
+                response.setHeader("HX-Redirect", request.getContextPath() + "/login");
+                response.sendError(HttpStatus.UNAUTHORIZED.value());
+                return;
+            }
+            delegate.commence(request, response, ex);
+        };
     }
 }

@@ -8,6 +8,25 @@ document.addEventListener('htmx:configRequest', function (event) {
 });
 
 
+// Сессия закончилась (перезапуск сервера, выход в другой вкладке): запрос HTMX получает страницу входа.
+// Не вставляем ее в шапку, поиск или колокольчик, а отправляем пользователя на страницу входа.
+function hubSessionLost(event) {
+    var xhr = event.detail && (event.detail.xhr || event.detail.requestConfig && event.detail.requestConfig.xhr);
+    var url = xhr && xhr.responseURL;
+    if (!url) { return false; }
+    try {
+        var path = new URL(url, location.href).pathname;
+        if (path === '/login' && location.pathname !== '/login') { return true; }
+    } catch (err) { /* не разобрали адрес: считаем ответ обычным */ }
+    return false;
+}
+document.addEventListener('htmx:beforeSwap', function (event) {
+    if (hubSessionLost(event)) {
+        event.detail.shouldSwap = false;
+        window.location.assign('/login');
+    }
+});
+
 // Форма с data-confirm спрашивает подтверждение перед отправкой (удаление и другие необратимые действия).
 document.addEventListener('submit', function (e) {
     var text = e.target && e.target.getAttribute && e.target.getAttribute('data-confirm');
