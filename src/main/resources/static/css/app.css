@@ -577,7 +577,7 @@ details > summary { cursor: pointer; }
 
 /* ---------- Поиск ---------- */
 /* Единый размер поиска везде. Верхнее меню: строка заполняет свободное место и не меняет ширину.
-   Боковое меню: строка по центру страницы, при фокусе растет вправо и сдвигает колокольчик, зазор между ними сохраняется. */
+   Боковое меню: строка по центру страницы, при фокусе растет равномерно в обе стороны и сдвигает колокольчик на половину прироста, зазор между ними сохраняется. */
 .hub-search { --hs-closed: 200px; --hs-open: 340px; position: relative; }
 .hub-search form { margin: 0; position: relative; }
 .hub-search-icon { position: absolute; left: 13px; top: 50%; width: 16px; height: 16px; margin-top: -8px; color: #8e8e93; pointer-events: none; }
@@ -586,10 +586,10 @@ details > summary { cursor: pointer; }
 .topbar .hub-search { flex: 1 1 220px; min-width: 140px; }
 .searchbar { display: grid; grid-template-columns: 1fr var(--hs-closed, 200px) 1fr; --hs-closed: 200px; --hs-open: 340px; align-items: center; }
 .searchbar .hub-search { grid-column: 2; width: var(--hs-closed); }
-.searchbar .hub-search form { width: var(--hs-closed); transition: width 0.22s cubic-bezier(.2, .7, .2, 1); }
-.searchbar .hub-search:focus-within form { width: var(--hs-open); }
+.searchbar .hub-search form { width: var(--hs-closed); margin-left: 0; transition: width 0.22s cubic-bezier(.2, .7, .2, 1), margin-left 0.22s cubic-bezier(.2, .7, .2, 1); }
+.searchbar .hub-search:focus-within form { width: var(--hs-open); margin-left: calc((var(--hs-closed) - var(--hs-open)) / 2); }
 .searchbar .notif { grid-column: 3; justify-self: start; margin-left: 8px; transition: transform 0.22s cubic-bezier(.2, .7, .2, 1); }
-.searchbar:has(.hub-search:focus-within) .notif { transform: translateX(calc(var(--hs-open) - var(--hs-closed))); }
+.searchbar:has(.hub-search:focus-within) .notif { transform: translateX(calc((var(--hs-open) - var(--hs-closed)) / 2)); }
 .hub-search-input { width: 100%; padding-left: 38px; padding-right: 36px; }
 .hub-search-drop { position: absolute; left: 0; top: calc(100% + 4px); z-index: 30; width: 100%; min-width: 300px; max-width: 92vw; max-height: 70vh; overflow-y: auto;
     background: var(--bg); border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1); }
