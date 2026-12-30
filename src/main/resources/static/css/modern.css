@@ -1080,3 +1080,32 @@ html[data-theme="dark"] .crm-content :is(input, textarea)::placeholder {
 /* MCP: шрифт гайда и без стекла (плоские поверхности) */
 html[data-palette="mcp"] body { font-family: "Anthropic Sans", -apple-system, "Inter", system-ui, "Segoe UI", sans-serif; }
 html[data-palette="mcp"] * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* MCP: плоские элементы по гайду MCP Apps. Без градиентов и цветных теней; основная кнопка - инверсная (фон text-primary, текст inverse);
+   рамка 0.5px, радиусы 6/8/12, активный пункт меню - нейтральная подсветка. Статусные цвета --st-* не меняются. */
+html[data-palette="mcp"] { --btn-bg: #141413; --btn-fg: #ffffff; --btn-bg-hover: #3d3d3a; }
+html[data-theme="dark"][data-palette="mcp"] { --btn-bg: #faf9f5; --btn-fg: #141413; --btn-bg-hover: #c2c0b6; }
+html[data-palette="mcp"][data-bgtype="mesh"] #bg .layer, html[data-palette="mcp"][data-bgtype="flat"] #bg .layer { background: var(--base1); }
+html[data-palette="mcp"] :is(.btn, button:not(.link-btn, .sidebar-toggle, .sel-clear, .fb-x, .fb-pin, .more > summary)) { border-radius: var(--r-md); border-width: 0.5px; box-shadow: none; font-weight: 500; }
+html[data-palette="mcp"] :is(.btn, button).primary, html[data-palette="mcp"] button.primary.primary, html[data-palette="mcp"] .btn.primary.primary,
+html[data-palette="mcp"] button.fb-toggle.fb-toggle, html[data-palette="mcp"] button.fb-btn.primary.primary, html[data-palette="mcp"] .fb-toggle,
+html[data-palette="mcp"] .content.card.editing .edit-toggle {
+    background: var(--btn-bg) !important; background-image: none !important; color: var(--btn-fg) !important; border-color: transparent; box-shadow: none; font-weight: 600; border-radius: var(--r-md); }
+html[data-palette="mcp"] :is(.btn, button).primary:hover, html[data-palette="mcp"] button.primary.primary:hover, html[data-palette="mcp"] .btn.primary.primary:hover,
+html[data-palette="mcp"] button.fb-toggle.fb-toggle:hover, html[data-palette="mcp"] button.fb-btn.primary.primary:hover {
+    background: var(--btn-bg-hover) !important; background-image: none !important; box-shadow: none; }
+html[data-palette="mcp"] :is(.btn, button).primary:active, html[data-palette="mcp"] button.primary.primary:active, html[data-palette="mcp"] .btn.primary.primary:active {
+    background: var(--btn-bg-hover) !important; background-image: none !important; box-shadow: none; }
+html[data-palette="mcp"] :is(.btn, button).primary:focus-visible, html[data-palette="mcp"] :is(.btn, button):focus-visible, html[data-palette="mcp"] a:focus-visible { outline: 2px solid color-mix(in srgb, var(--text) 70%, transparent); outline-offset: 2px; }
+html[data-palette="mcp"] :is(.btn, button):disabled, html[data-palette="mcp"] :is(.btn, button)[aria-disabled="true"] { opacity: 0.5; box-shadow: none; }
+html[data-palette="mcp"] :is(.btn, button).danger.solid { background: var(--st-red) !important; background-image: none !important; color: #fff; border-color: transparent; }
+html[data-palette="mcp"] :is(.btn, button).success { background: var(--st-green) !important; background-image: none !important; border-color: transparent !important; }
+html[data-palette="mcp"] .brand-mark { background: var(--btn-bg); color: var(--btn-fg); border-radius: var(--r-sm); }
+html[data-palette="mcp"] .meter-fill, html[data-palette="mcp"] .dash-grid .meter-fill, html[data-palette="mcp"] .dash-grid .meter-fill *, html[data-palette="mcp"] .dash-bar i { background: var(--accent); border-radius: 3px; }
+html[data-palette="mcp"] .menu a.active, html[data-palette="mcp"] .menu a.active:hover,
+html[data-theme="dark"][data-palette="mcp"] .menu a.active, html[data-theme="dark"][data-palette="mcp"] .menu a.active:hover { background: var(--hover); box-shadow: none; color: var(--text); font-weight: 600; }
+html[data-palette="mcp"] .menu a.active svg.ico { color: var(--text); }
+html[data-palette="mcp"] .seg-row, html[data-palette="mcp"] .seg-opt { border-radius: var(--r-md); }
+html[data-palette="mcp"] .seg-row input:checked + span, html[data-palette="mcp"] .seg-opt input:checked + span { box-shadow: var(--shadow-sm); border-radius: var(--r-sm); }
+html[data-palette="mcp"] .swatch input:checked + span { box-shadow: 0 0 0 2px var(--text); }
+html[data-palette="mcp"] .table, html[data-palette="mcp"] .card, html[data-palette="mcp"] .sidebar { box-shadow: none; border: 0.5px solid var(--hair); }
