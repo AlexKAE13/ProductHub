@@ -1109,3 +1109,6 @@ html[data-palette="mcp"] .seg-row, html[data-palette="mcp"] .seg-opt { border-ra
 html[data-palette="mcp"] .seg-row input:checked + span, html[data-palette="mcp"] .seg-opt input:checked + span { box-shadow: var(--shadow-sm); border-radius: var(--r-sm); }
 html[data-palette="mcp"] .swatch input:checked + span { box-shadow: 0 0 0 2px var(--text); }
 html[data-palette="mcp"] .table, html[data-palette="mcp"] .card, html[data-palette="mcp"] .sidebar { box-shadow: none; border: 0.5px solid var(--hair); }
+/* MCP: заголовки колонок доски - сплошной цвет колонки, без градиента и свечения */
+html[data-palette="mcp"] .column[class*="col-"] .column-head, html[data-palette="mcp"] .col-chip { background: var(--col-c, #6b7785); box-shadow: none; border-radius: var(--r-md); }
+html[data-palette="mcp"] .column[class*="col-"] { box-shadow: none; }
