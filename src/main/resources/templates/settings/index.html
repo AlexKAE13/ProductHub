@@ -38,7 +38,7 @@
                         <label class="swatch" th:each="p : ${palettes}" th:title="#{'settings.palette.' + ${p}}">
                             <input type="radio" name="palette" th:value="${p}" th:checked="${p == form.palette}">
                             <span th:attr="data-palette=${p.css()}"></span>
-                            <small th:text="#{'settings.palette.' + ${p}}">Eltex</small>
+                            <small th:text="#{'settings.palette.' + ${p}}">MCP</small>
                         </label>
                     </div>
                 </div>

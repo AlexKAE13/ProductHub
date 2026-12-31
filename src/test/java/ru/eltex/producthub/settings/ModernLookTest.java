@@ -66,7 +66,7 @@ class ModernLookTest {
         UserSettingsView d = UserSettingsView.DEFAULTS;
         service.save(userId, new UserSettingsView(d.menuLayout(), d.sidebarCollapsed(), d.density(), d.startPage(),
                 d.catalogOnlyMine(), d.catalogIncludeEol(),
-                new Look(UiTheme.CLASSIC, ColorMode.AUTO, Palette.ELTEX, Background.MESH, "dunes", null, 18, 0)));
+                new Look(UiTheme.CLASSIC, ColorMode.AUTO, Palette.MCP, Background.MESH, "dunes", null, 18, 0)));
     }
 
     @Test
@@ -129,7 +129,7 @@ class ModernLookTest {
         assertEquals(40, bad.blur());
         assertEquals(0, bad.dim());
         assertEquals(Look.DEFAULT.theme(), bad.theme());
-        Look custom = new Look(UiTheme.MODERN, ColorMode.AUTO, Palette.ELTEX, Background.PHOTO, "custom", null, 18, 0).sanitized();
+        Look custom = new Look(UiTheme.MODERN, ColorMode.AUTO, Palette.MCP, Background.PHOTO, "custom", null, 18, 0).sanitized();
         assertEquals("dunes", custom.wallpaper(), "custom без загруженного файла недопустим");
     }
 
